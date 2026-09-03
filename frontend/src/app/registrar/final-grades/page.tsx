@@ -195,7 +195,7 @@ export default function FinalGradeApprovalsPage() {
               <th>Student</th>
               <th>Section</th>
               <th>Term</th>
-              <th className={styles.centerCell}>Overall Avg</th>
+              <th>Overall Avg</th>
               <th>Status</th>
               <th className={styles.thAction} />
             </tr>
@@ -222,7 +222,7 @@ export default function FinalGradeApprovalsPage() {
                   </td>
                   <td className={styles.cell}>{formatSection(s.section)}</td>
                   <td className={styles.cell}>{s.term}</td>
-                  <td className={`${styles.mono} ${styles.leftCell}`}>{s.overall}</td>
+                   <td className={styles.leftCell}>{s.overall}</td>
                   <td>
                     <Badge variant="default" className={styles.statusBadge}>
                       Complete
