@@ -213,7 +213,7 @@ export function StudentTable({ students, loading }: StudentTableProps) {
                 <TableRow
                   key={s.studentId}
                   className={styles.clickableRow}
-                  onClick={() => router.push(`/teacher/advisory/students/${s.studentId}/anecdotal`)}
+                  onClick={() => router.push(`/teacher/anecdotal/folders/student/${s.studentId}`)}
                 >
                   <TableCell>
                     <span className={styles.student}>
@@ -255,7 +255,7 @@ export function StudentTable({ students, loading }: StudentTableProps) {
                         <DropdownMenuItem
                           onClick={(e) => {
                             e.stopPropagation();
-                            router.push(`/teacher/advisory/students/${s.studentId}/anecdotal`);
+                            router.push(`/teacher/anecdotal/folders/student/${s.studentId}`);
                           }}
                         >
                           View anecdotal
