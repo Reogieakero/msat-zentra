@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,11 @@ import {
 import { apiClient } from "@/lib/api/client";
 import { toast } from "@/components/ui/sonner";
 import { apiErrorMessage } from "./coordinator-data";
+import {
+  coordinatorNotificationTarget,
+  formatBellDate,
+  prettifyNotificationType,
+} from "@/lib/notifications/label";
 import styles from "../coordinator.module.css";
 
 interface CoordinatorNotificationItem {
@@ -38,17 +44,12 @@ async function fetchCoordinatorNotifications(
   return Array.isArray(data) ? data : [];
 }
 
-function formatBellDate(iso: string): string {
-  const d = new Date(iso);
-  if (!Number.isFinite(d.getTime())) return iso.slice(0, 10);
-  return `${d.toISOString().slice(0, 10)} ${d.toTimeString().slice(0, 5)}`;
-}
-
 /* Persistent notification bell — the inbox behind the realtime toasts.
    Missed toasts stay here with an unread badge; reading reuses the same
    backend inbox as the other desks. Realtime/poll invalidation keeps the
    count live without manual refresh. */
 export function CoordinatorNotificationsBell() {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const notificationsQuery = useQuery({
     queryKey: ["coordinator-notifications"],
@@ -69,16 +70,18 @@ export function CoordinatorNotificationsBell() {
   };
 
   const readOneMutation = useMutation({
-    mutationFn: async (id: string) => {
+    mutationFn: async ({ id, href }: { id: string; href: string | null }) => {
       const { data } = await apiClient.post(`/api/notifications/read/${id}`, {});
-      return data;
+      return { data, href };
     },
-    onSuccess: () => {
+    onSuccess: ({ href }) => {
       refresh();
-      toast.success({
-        title: "Notification updated",
-        description: "The notification was marked as read.",
-      });
+      if (href) router.push(href);
+      else
+        toast.success({
+          title: "Notification updated",
+          description: "The notification was marked as read.",
+        });
     },
     onError: (err) =>
       toast.error({
@@ -107,7 +110,7 @@ export function CoordinatorNotificationsBell() {
   });
 
   const readingId = readOneMutation.isPending
-    ? ((readOneMutation.variables as string | undefined) ?? null)
+    ? ((readOneMutation.variables as { id: string } | undefined)?.id ?? null)
     : null;
 
   return (
@@ -124,8 +127,8 @@ export function CoordinatorNotificationsBell() {
         >
           <Bell className={styles.bellIcon} aria-hidden="true" />
           {unread > 0 ? (
-            <span className={styles.bellBadge} aria-hidden="true">
-              {unread > 9 ? "9+" : unread}
+            <span className={styles.bellBadge} aria-hidden="true" aria-live="polite">
+              {unread > 99 ? "99+" : unread}
             </span>
           ) : null}
         </button>
@@ -167,29 +170,36 @@ export function CoordinatorNotificationsBell() {
         ) : notifications.length === 0 ? (
           <DropdownMenuItem disabled>No notifications yet.</DropdownMenuItem>
         ) : (
-          notifications.slice(0, 10).map((n) => (
-            <DropdownMenuItem
-              key={n.id}
-              disabled={n.isRead || readingId === n.id}
-              onSelect={(e) => {
-                e.preventDefault();
-                if (!n.isRead) readOneMutation.mutate(n.id);
-              }}
-              className={styles.bellItem}
-            >
-              <span
-                className={`${styles.bellDot} ${!n.isRead ? styles.bellDotUnread : ""}`}
-                aria-hidden="true"
-              />
-              <span className={styles.bellMain}>
-                <span className={styles.bellMsg}>{n.message}</span>
-                <span className={styles.bellDate}>
-                  {formatBellDate(n.createdAt)}
-                  {readingId === n.id ? " · Marking…" : ""}
+          notifications.slice(0, 10).map((n) => {
+            const target = coordinatorNotificationTarget(n);
+            return (
+              <DropdownMenuItem
+                key={n.id}
+                disabled={readingId === n.id || (n.isRead && !target)}
+                onSelect={(e) => {
+                  e.preventDefault();
+                  if (readingId === n.id) return;
+                  if (!n.isRead)
+                    readOneMutation.mutate({ id: n.id, href: target?.href ?? null });
+                  else if (target) router.push(target.href);
+                }}
+                className={styles.bellItem}
+              >
+                <span
+                  className={`${styles.bellDot} ${!n.isRead ? styles.bellDotUnread : ""}`}
+                  aria-hidden="true"
+                />
+                <span className={styles.bellMain}>
+                  <span className={styles.bellTitle}>{prettifyNotificationType(n.type)}</span>
+                  <span className={styles.bellMsg}>{n.message}</span>
+                  <span className={styles.bellDate}>
+                    {formatBellDate(n.createdAt)}
+                    {readingId === n.id ? " · Marking…" : ""}
+                  </span>
                 </span>
-              </span>
-            </DropdownMenuItem>
-          ))
+              </DropdownMenuItem>
+            );
+          })
         )}
       </DropdownMenuContent>
     </DropdownMenu>
