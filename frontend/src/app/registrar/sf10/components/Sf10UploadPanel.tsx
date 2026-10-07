@@ -1,12 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { UploadCloud, Paperclip } from "lucide-react";
+import { UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
+import assign from "@/app/principal/academics/assign/components/section-assignments.module.css";
 import styles from "../sf10.module.css";
 
-export function Sf10UploadPanel({ onUpload }: { onUpload: (file: File) => Promise<void> }) {
+export function Sf10UploadPanel({
+  onUpload,
+}: {
+  onUpload: (file: File) => Promise<void>;
+}) {
   const [dragging, setDragging] = React.useState(false);
   const [file, setFile] = React.useState<File | null>(null);
   const [uploading, setUploading] = React.useState(false);
@@ -37,13 +42,22 @@ export function Sf10UploadPanel({ onUpload }: { onUpload: (file: File) => Promis
   };
 
   return (
-    <div className={styles.panel}>
-      <div className={styles.panelHead}>
-        <h3 className={styles.panelTitle}>Upload SF10</h3>
+    <section className={assign.card} aria-labelledby="sf10-upload">
+      <span className={assign.glowClip} aria-hidden="true">
+        <span className={assign.cardGlow} />
+      </span>
+      <div className="relative">
+        <h2 id="sf10-upload" className="text-base font-semibold">
+          Upload SF10
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Attach an SF10 file (PDF, JPG or PNG). Learner matching via OCR
+          lands in a future build.
+        </p>
       </div>
 
       <div
-        className={`${styles.dropzone} ${dragging ? styles.dropzoneActive : ""}`}
+        className={`${styles.dropzone} ${dragging ? styles.dropzoneActive : ""} relative`}
         onDragOver={(e) => {
           e.preventDefault();
           setDragging(true);
@@ -57,6 +71,7 @@ export function Sf10UploadPanel({ onUpload }: { onUpload: (file: File) => Promis
         onClick={() => inputRef.current?.click()}
         role="button"
         tabIndex={0}
+        aria-label="Attach SF10 file"
       >
         <input
           ref={inputRef}
@@ -72,32 +87,28 @@ export function Sf10UploadPanel({ onUpload }: { onUpload: (file: File) => Promis
         <p className={styles.dropHint}>PDF, JPG or PNG · or click to browse</p>
       </div>
 
-      <div className={styles.uploadBody}>
-        <div className={styles.uploadActions}>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setFile(null);
-              if (inputRef.current) inputRef.current.value = "";
-            }}
-            disabled={!file}
-          >
-            Clear
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleUpload}
-            disabled={!canSubmit}
-            className="gap-1.5"
-          >
-            <Paperclip />
-            {uploading ? "Uploading…" : "Upload & attach"}
-          </Button>
-        </div>
+      <div className={`${styles.uploadActions} relative`}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setFile(null);
+            if (inputRef.current) inputRef.current.value = "";
+          }}
+          disabled={!file}
+        >
+          Clear
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          onClick={handleUpload}
+          disabled={!canSubmit}
+        >
+          {uploading ? "Uploading…" : "Upload & attach"}
+        </Button>
       </div>
-    </div>
+    </section>
   );
 }
