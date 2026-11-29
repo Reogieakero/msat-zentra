@@ -8,7 +8,7 @@ services:
   - type: web
     name: zentra-api
     runtime: docker
-    plan: starter          # free instances sleep and stop the hourly sweeps
+    plan: free             # sleeps after 15 min idle -> keep it awake with a cron ping
     region: singapore      # closest to PH; change if you prefer another
     rootDir: backend
     dockerfilePath: ./Dockerfile
