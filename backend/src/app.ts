@@ -60,7 +60,17 @@ export function createApp() {
     app.set("trust proxy", 1);
   }
   app.use(helmet());
-  app.use(cors({ origin: [env.WEB_ORIGIN, env.MOBILE_ORIGIN], credentials: true }));
+  // WEB_ORIGIN may list several browser origins (comma-separated): split hosting
+  // commonly exposes more than one alias for the same deployment (a Vercel
+  // project, for example, answers on both <project>-<team>.vercel.app and a
+  // short <project>-<suffix>.vercel.app). Credentials (the refresh cookie) are
+  // only sent when the request's Origin is echoed back exactly, so every alias
+  // the desk can be opened from has to be listed.
+  const allowedOrigins = [env.WEB_ORIGIN, env.MOBILE_ORIGIN]
+    .flatMap((value) => value.split(","))
+    .map((value) => value.trim())
+    .filter(Boolean);
+  app.use(cors({ origin: allowedOrigins, credentials: true }));
   if (env.NODE_ENV !== "test") {
     app.use(
       pinoHttp({
