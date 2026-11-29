@@ -1,0 +1,9 @@
+# Local build/dev artifacts and QA screenshots that must not be uploaded.
+/.next
+/node_modules
+/.vercel
+tsconfig.tsbuildinfo
+*.tmp.mjs
+.tmp-*
+tmp-*.mjs
+/*.png

@@ -1,0 +1,55 @@
+# Render Blueprint — Zentra backend.
+#
+# Deploys backend/ with the existing Dockerfile (LibreOffice + native argon2).
+# Create the service from the Render dashboard: New > Blueprint > pick this repo.
+# Secrets are `sync: false`, so Render prompts for each one on first deploy and
+# never stores them in git.
+services:
+  - type: web
+    name: zentra-api
+    runtime: docker
+    plan: starter          # free instances sleep and stop the hourly sweeps
+    region: singapore      # closest to PH; change if you prefer another
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: CACHE_ENABLED
+        value: "true"
+      # --- secrets: prompted on first deploy -------------------------------
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: CONTACT_ENCRYPTION_KEY
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: MOBILE_ORIGIN
+        sync: false
+      - key: STORAGE_BUCKET
+        sync: false
+      - key: SF10_STORAGE_BUCKET
+        sync: false
+      - key: REFERRAL_STORAGE_BUCKET
+        sync: false
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
