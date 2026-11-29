@@ -36,6 +36,10 @@ const envSchema = z.object({
   TRUST_PROXY: z.string().min(1).optional(),
   // Base64 32-byte key for AES-256-GCM contact-number encryption.
   CONTACT_ENCRYPTION_KEY: z.string().min(1).optional(),
+  // Refresh-cookie SameSite policy. Leave unset (Lax) when the web app and this
+  // API share a registrable domain; set "none" when they are on unrelated hosts
+  // (e.g. *.vercel.app + *.onrender.com), which forces the cookie Secure.
+  COOKIE_SAMESITE: z.enum(["lax", "none"]).optional(),
 }).superRefine((value, ctx) => {
   // Never ship to production with plaintext contact numbers.
   if (value.NODE_ENV === "production" && !value.CONTACT_ENCRYPTION_KEY) {

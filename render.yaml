@@ -24,6 +24,10 @@ services:
         value: "1"
       - key: CACHE_ENABLED
         value: "true"
+      # Split hosting (Vercel web app + this API on *.onrender.com) is cross-site,
+      # so the refresh cookie must be SameSite=None;Secure or it is never sent.
+      - key: COOKIE_SAMESITE
+        value: none
       # --- secrets: prompted on first deploy -------------------------------
       - key: DATABASE_URL
         sync: false

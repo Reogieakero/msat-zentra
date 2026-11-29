@@ -7,19 +7,37 @@ export interface CookieOptions {
   maxAge?: number;
 }
 
+// `SameSite=Lax` is the default and is correct whenever the web app and this
+// API share a registrable domain (e.g. zentra.school.ph + api.zentra.school.ph),
+// because those are same-site even though they are cross-origin.
+//
+// On split hosting with no shared domain (a *.vercel.app frontend calling a
+// *.onrender.com API) every request is cross-site, and a Lax cookie is simply
+// not sent: login succeeds, then every refresh 401s. Such a deployment must set
+// COOKIE_SAMESITE=none, which browsers only honour together with Secure.
+function sameSiteSetting(): { value: "Lax" | "None"; requiresSecure: boolean } {
+  const none = (process.env.COOKIE_SAMESITE ?? "").trim().toLowerCase() === "none";
+  return none
+    ? { value: "None", requiresSecure: true }
+    : { value: "Lax", requiresSecure: false };
+}
+
 function serialize(
   name: string,
   value: string,
   { secure, maxAge }: CookieOptions,
 ): string {
+  const sameSite = sameSiteSetting();
   const parts = [
     `${name}=${encodeURIComponent(value)}`,
     "Path=/api/auth",
     "HttpOnly",
-    "SameSite=Lax",
+    `SameSite=${sameSite.value}`,
   ];
   if (maxAge !== undefined) parts.push(`Max-Age=${maxAge}`);
-  if (secure) parts.push("Secure");
+  // SameSite=None without Secure is dropped by every browser, so a cross-site
+  // deployment is forced secure even if a caller passed secure: false.
+  if (secure || sameSite.requiresSecure) parts.push("Secure");
   return parts.join("; ");
 }
 
