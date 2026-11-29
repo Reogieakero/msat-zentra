@@ -83,6 +83,7 @@ const ACTION_ORDER = [
   "followup",
   "done",
   "rejected",
+  "cancelled",
   "escalated",
 ];
 
@@ -131,17 +132,35 @@ function titleCase(raw: string): string {
     .join(" ");
 }
 
+/** A dismissed referral reads differently depending on who closed it: the
+    filing teacher withdrawing it is "Cancelled", the desk rejecting it is
+    "Rejected". Both store `status: "dismissed"`; only the audit trail's actor
+    role separates them. */
+function dismissalBucket(
+  status: string,
+  dismissedByRole?: string | null,
+): { key: string; label: string } | null {
+  if (status !== "dismissed") return null;
+  const withdrawn =
+    dismissedByRole === "adviser" || dismissedByRole === "subject_teacher";
+  return withdrawn
+    ? { key: "cancelled", label: "Cancelled" }
+    : { key: "rejected", label: "Rejected" };
+}
+
 export function deriveGuidanceActionStatus(
   type: string,
   status: string,
-  sessions: { status?: string | null }[]
+  sessions: { status?: string | null }[],
+  dismissedByRole?: string | null,
 ): { key: string; label: string } {
   const hasScheduled = sessions.some((s) => s.status === "scheduled");
   const hasCompleted = sessions.some((s) => s.status === "completed");
   const isEndorsedCase = type === "ADM" && status === "in_progress";
 
   if (isEndorsedCase) return { key: "endorsed", label: "Endorsed" };
-  if (status === "dismissed") return { key: "rejected", label: "Rejected" };
+  const dismissal = dismissalBucket(status, dismissedByRole);
+  if (dismissal) return dismissal;
   if (status === "resolved") return { key: "done", label: "Done" };
   if (status === "follow_up") return { key: "followup", label: "Follow-up" };
   if (hasScheduled) return { key: "booked", label: "Booked session" };
@@ -169,7 +188,12 @@ export function buildGuidanceAdmReferrals(
 
   const counts = new Map<string, { label: string; count: number }>();
   for (const row of desk) {
-    const action = deriveGuidanceActionStatus(row.type, row.status, row.sessions);
+    const action = deriveGuidanceActionStatus(
+      row.type,
+      row.status,
+      row.sessions,
+      row.dismissedByRole,
+    );
 
     const key = action.key === "done_session" ? "done" : action.key;
     const label = key === "done" ? "Done" : action.label;
@@ -239,12 +263,23 @@ export function buildGuidanceAdmInsights(
   const avgWaiting =
     waits.length === 0 ? null : waits.reduce((sum, d) => sum + d, 0) / waits.length;
   const endorsed = rows.filter(
-    (r) => deriveGuidanceActionStatus(r.type, r.status, r.sessions).key === "endorsed"
+    (r) =>
+      deriveGuidanceActionStatus(
+        r.type,
+        r.status,
+        r.sessions,
+        r.dismissedByRole,
+      ).key === "endorsed"
   ).length;
   const rejected = rows.filter(
     (r) =>
       r.type === "ADM" &&
-      deriveGuidanceActionStatus(r.type, r.status, r.sessions).key === "rejected"
+      deriveGuidanceActionStatus(
+        r.type,
+        r.status,
+        r.sessions,
+        r.dismissedByRole,
+      ).key === "rejected"
   ).length;
   const decided = endorsed + rejected;
   const endorsementRate = decided === 0 ? null : Math.round((endorsed / decided) * 100);

@@ -1,12 +1,10 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ListFilter, ShieldAlert } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
-import { Button } from "@/components/ui/button";
+import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import { usePersistentState } from "@/lib/hooks/usePersistentState";
 import { PrincipalPageHeader } from "../../../components/PrincipalPageHeader";
 import {
@@ -56,46 +54,33 @@ export default function PrincipalAttendanceHeatmapsPage() {
   const isEmpty = !isPending && (data?.sections ?? []).length === 0;
 
   return (
-    <section className={styles.page}>
-      <PrincipalPageHeader
-        title="Attendance Heatmap"
-        description="Adviser-shared sections for the active term. Track the daily present share, see which sections slip below 80%, and open any section for its per-student table."
-        actions={
+    <ShimmerGroup>
+      <section className={styles.page}>
+        <PrincipalPageHeader
+          title="Attendance Heatmap"
+          description="Adviser-shared sections for the active term. Track the daily present share, see which sections slip below 80%, and open any section for its per-student table."
+          divider={false}
+        />
+
+        {isEmpty ? (
+          <PageEmptyCallout>
+            No attendance data for adviser-shared sections in the active term yet.
+            Records will appear here once school days elapse.
+          </PageEmptyCallout>
+        ) : (
           <>
-            <Button size="sm" className="h-6 px-2 text-[12px]" asChild>
-              <Link href="/principal/risk/students">
-                <ShieldAlert aria-hidden="true" />
-                At-risk learners
-              </Link>
-            </Button>
-            <Button variant="secondary" size="sm" className="h-6 px-2 text-[12px]" asChild>
-              <Link href="/principal/risk">
-                <ListFilter aria-hidden="true" />
-                Risk board
-              </Link>
-            </Button>
+            <AttendanceStatsDeck
+              rateFilter={rateFilter}
+              onSelectFilter={setRateFilter}
+              onOpenSections={scrollToSections}
+            />
+
+            <div ref={sectionsRef} className={styles.sectionsAnchor}>
+              <SectionTrends />
+            </div>
           </>
-        }
-      />
-
-      {isEmpty ? (
-        <PageEmptyCallout>
-          No attendance data for adviser-shared sections in the active term yet.
-          Records will appear here once school days elapse.
-        </PageEmptyCallout>
-      ) : (
-        <>
-          <AttendanceStatsDeck
-            rateFilter={rateFilter}
-            onSelectFilter={setRateFilter}
-            onOpenSections={scrollToSections}
-          />
-
-          <div ref={sectionsRef} className={styles.sectionsAnchor}>
-            <SectionTrends />
-          </div>
-        </>
-      )}
-    </section>
+        )}
+      </section>
+    </ShimmerGroup>
   );
 }

@@ -3,11 +3,14 @@
 import * as React from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
+  Activity,
   ArrowRight,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  CircleAlert,
   HeartHandshake,
-  Search,
+  Layers,
   X,
 } from "lucide-react";
 import { useTerm } from "@/lib/term/TermContext";
@@ -16,7 +19,9 @@ import { usePersistentState } from "@/lib/hooks/usePersistentState";
 import { useNowTick } from "@/lib/clock";
 import { Button } from "@/components/ui/button";
 import { FilterTabs } from "@/components/ui/filter-tabs";
-import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/search-field";
+import { StatDeck, type StatDeckItem } from "@/components/ui/stat-deck";
+import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { toast } from "@/components/ui/sonner";
@@ -52,6 +57,20 @@ const RISK_TABS: { value: RiskFilter; label: string }[] = [
   { value: "Moderate", label: "Moderate" },
   { value: "Low", label: "Low" },
 ];
+
+const LANE_ICON: Record<CaseLane, typeof CircleAlert> = {
+  "needs-plan": CircleAlert,
+  "in-progress": Activity,
+  recovering: CheckCircle2,
+  all: Layers,
+};
+
+const LANE_TONE: Record<CaseLane, StatDeckItem["tone"]> = {
+  "needs-plan": "amber",
+  "in-progress": undefined,
+  recovering: "green",
+  all: undefined,
+};
 
 function firstName(name: string): string {
   const part = name.trim().split(/\s+/)[0] ?? name;
@@ -194,22 +213,29 @@ export function InterventionBriefing() {
 
   if (isPending) {
     return (
-      <div className={styles.page} aria-busy="true" aria-label="Loading intervention briefing">
-        <div className={styles.skeletonHero}>
-          <Skeleton className="h-3 w-36" />
-          <Skeleton className="mt-3 h-7 w-96 max-w-full" />
-          <Skeleton className="mt-3 h-4 w-[34rem] max-w-full" />
-          <div className={styles.skeletonLanes}>
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-16 w-full" />
-            ))}
+      <ShimmerGroup>
+        <div className={styles.page} aria-busy="true" aria-label="Loading intervention briefing">
+          <div className={styles.skeletonHero}>
+            <Skeleton className="h-3 w-36" />
+            <Skeleton className="mt-3 h-7 w-96 max-w-full" />
+            <Skeleton className="mt-3 h-4 w-[34rem] max-w-full" />
+            <div className={styles.skeletonLanes}>
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className={styles.skeletonStatTile}>
+                  <Skeleton className="h-3 w-24" />
+                  <Skeleton className="mt-2 h-7 w-12" />
+                  <Skeleton className="mt-2 h-2.5 w-32 max-w-full" />
+                </div>
+              ))}
+            </div>
+          </div>
+          <Skeleton className="h-8 w-full max-w-md" />
+          <div className={styles.skeletonWorkspace}>
+            <Skeleton className="h-[34rem] w-full" />
+            <Skeleton className="h-[34rem] w-full" />
           </div>
         </div>
-        <div className={styles.skeletonWorkspace}>
-          <Skeleton className="h-[34rem] w-full" />
-          <Skeleton className="h-[34rem] w-full" />
-        </div>
-      </div>
+      </ShimmerGroup>
     );
   }
 
@@ -237,9 +263,25 @@ export function InterventionBriefing() {
   const maxSection = Math.max(1, ...insights.sections.map((item) => item.count));
   const topSubject = insights.subjects[0] ?? null;
 
+  const laneTiles: StatDeckItem[] = LANES.map((item) => ({
+    key: item.key,
+    icon: LANE_ICON[item.key],
+    label: item.label,
+    unit: "cases",
+    value: laneCounts[item.key],
+    hint: item.hint,
+    onClick: () => setLane(item.key),
+    active: lane === item.key,
+    tone: LANE_TONE[item.key],
+    ariaLabel: `${item.label}: ${laneCounts[item.key]} case${
+      laneCounts[item.key] === 1 ? "" : "s"
+    } — show these cases`,
+  }));
+
   return (
     <>
-      <div className={styles.page}>
+      <ShimmerGroup>
+        <div className={styles.page}>
         <header className={styles.brief}>
           <div className={styles.briefTop}>
             <div className={styles.briefLead}>
@@ -263,40 +305,24 @@ export function InterventionBriefing() {
             </div>
           </div>
 
-          <div className={styles.lanes} role="group" aria-label="Choose which cases to review">
-            {LANES.map((item) => {
-              const active = lane === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  className={cn(styles.lane, active && styles.laneActive)}
-                  aria-pressed={active}
-                  onClick={() => setLane(item.key)}
-                >
-                  <span className={styles.laneCount}>{laneCounts[item.key]}</span>
-                  <span className={styles.laneLabel}>{item.label}</span>
-                  <span className={styles.laneHint}>{item.hint}</span>
-                </button>
-              );
-            })}
-          </div>
+          <StatDeck
+            items={laneTiles}
+            ariaLabel="Intervention cases by stage"
+            className={styles.laneDeck}
+          />
         </header>
 
         <div className={styles.controls}>
-          <div className={styles.search}>
-            <Search className={styles.searchIcon} aria-hidden="true" />
-            <Input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Find a learner by name, LRN or section"
-              aria-label="Search learners"
-              className={styles.searchInput}
-            />
-          </div>
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder="Find a learner by name, LRN or section"
+            aria-label="Search learners"
+            className="w-72 max-w-full"
+          />
           <FilterTabs
             label="Filter by risk level"
+            variant="tags"
             options={RISK_TABS}
             value={risk}
             onChange={(next) => setRisk(next as RiskFilter)}
@@ -569,7 +595,8 @@ export function InterventionBriefing() {
             </section>
           </aside>
         </div>
-      </div>
+        </div>
+      </ShimmerGroup>
 
       <AlertGuidanceDialog
         target={alertTarget}

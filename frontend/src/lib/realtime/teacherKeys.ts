@@ -189,6 +189,8 @@ const SCOPES_BY_TYPE: Record<string, readonly TeacherInvalidateScope[]> = {
   sf10_needs_validation: ["sf10"],
   sf10_validated: ["sf10"],
   sf10_released: ["sf10"],
+  sf10_submission: ["sf10"],
+  sf10_submission_decision: ["sf10"],
 
   // ADM / meetings / devices
   new_adm_case: ["adm"],

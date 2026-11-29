@@ -15,6 +15,8 @@ export interface CertRecord {
   student: string;
   lrn: string;
   grade: string;
+  /** Persisted sprite mascot, so the row matches every other learner surface. */
+  mascot?: string | null;
   eligibilityStatus: AdmEligibility;
   status: CertStatus;
   datePrepared: string | null;

@@ -1,0 +1,143 @@
+/* Sticker wall — the AI Canvas look: pastel sticker chips with a glossy
+   highlight, casual tilt and a soft drop shadow, scattered on a plain wall.
+   The component owns position/rotation; this module only owns the material. */
+
+.wall {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 12rem;
+  overflow: hidden;
+}
+
+.sticker {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 15rem;
+  padding: 0.42rem 0.7rem;
+  border: 1px solid rgb(23 23 23 / 0.1);
+  border-radius: 999px;
+  color: #1c1917;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  translate: -50% -50%;
+  transform-origin: 50% 50%;
+  box-shadow:
+    0 1px 2px rgb(23 23 23 / 0.18),
+    0 10px 20px -12px rgb(23 23 23 / 0.5);
+  will-change: transform;
+}
+
+.sticker::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 100% at 30% 0%,
+    rgb(255 255 255 / 0.55),
+    transparent 62%
+  );
+}
+
+.sticker:active {
+  cursor: grabbing;
+}
+
+.circle {
+  width: 2.9rem;
+  height: 2.9rem;
+  padding: 0;
+  justify-content: center;
+  border-radius: 999px;
+}
+
+.icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.icon svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.circle .icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.label {
+  position: relative;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Pastel palette from the AI Canvas demo, tuned to stay readable on the
+   dark scrim and in light mode (dark ink on every chip). */
+.yellow {
+  background: #ffe680;
+  border-color: #f2cf4d;
+}
+.green {
+  background: #bdf7cf;
+  border-color: #8fe5aa;
+}
+.blue {
+  background: #cfe3ff;
+  border-color: #a9c9f5;
+}
+.violet {
+  background: #ded1ff;
+  border-color: #beaaf2;
+}
+.pink {
+  background: #ffd1e4;
+  border-color: #f2a9c7;
+}
+.orange {
+  background: #ffd9b0;
+  border-color: #f2b880;
+}
+.mint {
+  background: #bff7ea;
+  border-color: #90e4d1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticker {
+    will-change: auto;
+  }
+}
+
+@media (max-width: 40rem) {
+  .sticker {
+    /* Phones get the icon-only circle form — a 15rem pill would clip on the
+       wall's edge and the copy above already says everything. */
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    justify-content: center;
+    border-radius: 999px;
+  }
+  .label {
+    display: none;
+  }
+  .circle {
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+  }
+}

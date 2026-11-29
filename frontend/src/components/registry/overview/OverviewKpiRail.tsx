@@ -150,12 +150,12 @@ export function OverviewKpiRail({ desk }: { desk: RegistryDesk }) {
     {
       key: "finals",
       icon: FileSignature,
-      title: "Final Grade Approvals",
+      title: "Final Locked Grades",
       count: data?.lockedFinalsAwaiting ?? 0,
       href: `/${desk}/final-grades`,
       hint: "Ready to view",
       cta: "Open queue",
-      description: `Locked finals ready for the ${deskLabel} queue.`,
+      description: `Grades locked by teachers, ready for the ${deskLabel} queue.`,
       accent: "text-primary",
     },
     {

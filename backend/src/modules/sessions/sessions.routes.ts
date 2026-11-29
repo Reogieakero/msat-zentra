@@ -330,6 +330,7 @@ router.get("/upcoming", requireAuth, async (req, res, next) => {
       const meetings = await prisma.admParentMeeting.findMany({
         where: {
           attended: false,
+          parentConfirmedAt: null,
           ...archivedMeetings,
           OR: [
             {
@@ -361,6 +362,7 @@ router.get("/upcoming", requireAuth, async (req, res, next) => {
           userId: me,
           meeting: {
             attended: false,
+            parentConfirmedAt: null,
             ...archivedMeetings,
             OR: [
               { referral: { status: { notIn: ["dismissed", "resolved"] } } },

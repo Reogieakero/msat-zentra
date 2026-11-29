@@ -1,39 +1,13 @@
-/* Full-record ADM referral overlay — the same information-card anatomy as the
-   device record: status-tinted header band, learner identity, fact grid,
-   meeting / latest-update panels, forms and the row's actions in the footer. */
+/* Full-record ADM referral drawer — the same information-card anatomy as the
+   device record: status-tinted header band, learner identity, a glass-tag
+   filter for the case documents and the row's actions in the footer. */
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
+/* SidePanel content shell: fixed header/footer, scrolling body. */
+.drawer {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-}
-
-.backdrop {
-  position: absolute;
-  inset: 0;
-  background-color: rgb(0 0 0 / 0.42);
-  backdrop-filter: blur(3px);
-  animation: detail-fade-in 140ms ease-out;
-}
-
-.card {
-  position: relative;
-  display: flex;
-  width: min(44rem, 100%);
-  max-height: min(88vh, 48rem);
+  height: 100%;
+  min-height: 0;
   flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 0.875rem;
-  background-color: var(--card);
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.06),
-    0 24px 60px -20px rgb(0 0 0 / 0.35);
-  animation: detail-pop-in 170ms ease-out;
 }
 
 /* ── Header band ─────────────────────────────────────────────────────────── */
@@ -41,6 +15,7 @@
 .head {
   --accent: #64748b;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.625rem;
   padding: 0.75rem 0.875rem;
@@ -123,6 +98,8 @@
 
 .body {
   display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
   flex-direction: column;
   gap: 0.75rem;
   padding: 0.875rem;
@@ -163,20 +140,6 @@
   color: var(--foreground);
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.identityLrn {
-  margin: 0;
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem;
 }
 
 /* ── Fact grid ───────────────────────────────────────────────────────────── */
@@ -383,43 +346,171 @@
   text-overflow: ellipsis;
 }
 
+/* ── Detail tabs ─────────────────────────────────────────────────────────── */
+
+.tabs {
+  align-self: stretch;
+}
+
+.tabBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* Forms tab: GCForm-01 and GCForm-03 folders sit side by side in one row. */
+.formsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+@media (max-width: 440px) {
+  .formsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.formEmpty {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px dashed color-mix(in oklch, var(--border) 80%, transparent);
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+/* Forms-tab loading mirror — two folder cards side by side, same anatomy as
+   the GCForm-01 / GCForm-03 cards the tab renders once the case loads. */
+.formCardSkel {
+  display: flex;
+  min-height: 15.5rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background-color: color-mix(in oklch, var(--muted) 60%, transparent);
+}
+
+:global(.dark) .formCardSkel {
+  background-color: color-mix(in oklch, var(--muted) 20%, transparent);
+}
+
+.formHeadSkel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.formHeadTitle {
+  width: 5rem;
+  height: 0.75rem;
+}
+
+.formHeadBadge {
+  width: 3.5rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+}
+
+.formBodySkel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--card);
+}
+
+.formIdentitySkel {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.formMascotSkel {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+}
+
+.formIdentityCopy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.formNameSkel {
+  width: 65%;
+  height: 0.75rem;
+}
+
+.formMetaSkel {
+  width: 40%;
+  height: 0.625rem;
+}
+
+.formFolderSkel {
+  width: 7.5rem;
+  height: 6.25rem;
+  margin: 0.25rem auto 0;
+  border-radius: 0.75rem;
+}
+
+.tabError {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.tabError p {
+  margin: 0;
+}
+
+.checklistWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
+  border-radius: 0.625rem;
+}
+
+.tabSectionTitle {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
 /* ── Footer ──────────────────────────────────────────────────────────────── */
 
 .actions {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
   padding: 0.75rem 0.875rem;
   border-top: 1px solid var(--border);
   background-color: color-mix(in oklch, var(--card) 88%, var(--muted));
-}
-
-/* ── Motion ──────────────────────────────────────────────────────────────── */
-
-@keyframes detail-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes detail-pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .backdrop,
-  .card {
-    animation: none;
-  }
 }

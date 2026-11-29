@@ -152,6 +152,87 @@ export async function fetchSf10Detail(
   return res.data;
 }
 
+/* --------------------- Adviser → registry submissions --------------------- */
+
+export interface Sf10SubmissionSubject {
+  subject: string;
+  quarters: Array<number | null>;
+  rating: number | null;
+  remarks: string | null;
+}
+
+export type Sf10SubmissionStatus = "pending" | "approved" | "rejected";
+
+export interface Sf10Submission {
+  id: string;
+  lrn: string;
+  learnerName: string | null;
+  gradeLevel: string | null;
+  desk: "registrar" | "record_keeper";
+  sectionName: string | null;
+  termNumber: number | null;
+  schoolYearName: string | null;
+  versionNumber: number;
+  fileUrl: string;
+  subjects: Sf10SubmissionSubject[];
+  status: Sf10SubmissionStatus;
+  note: string | null;
+  adviserName: string;
+  reviewerName: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+export interface Sf10SubmissionsResponse {
+  submissions: Sf10Submission[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  counts: { pending: number; approved: number; rejected: number };
+}
+
+export async function fetchSf10Submissions(params: {
+  page: number;
+  pageSize: number;
+  status?: Sf10SubmissionStatus;
+  q?: string;
+  signal?: AbortSignal;
+}): Promise<Sf10SubmissionsResponse> {
+  const { signal, ...query } = params;
+  const res = await apiClient.get<Sf10SubmissionsResponse>("/api/sf10/submissions", {
+    params: query,
+    signal,
+  });
+  return res.data;
+}
+
+export async function fetchSf10Submission(id: string): Promise<Sf10Submission> {
+  const res = await apiClient.get<Sf10Submission>(`/api/sf10/submissions/${id}`);
+  return res.data;
+}
+
+export async function approveSf10Submission(id: string): Promise<void> {
+  await apiClient.post(`/api/sf10/submissions/${id}/approve`);
+}
+
+/**
+ * Inline preview of the sent render. The API converts an XLSX render to PDF, so
+ * the drawer always gets something the browser can display inside the panel
+ * instead of a file it would download.
+ */
+export async function fetchSf10SubmissionPreview(id: string, signal?: AbortSignal): Promise<Blob> {
+  const res = await apiClient.get<Blob>(`/api/sf10/submissions/${id}/render`, {
+    responseType: "blob",
+    signal,
+  });
+  return res.data;
+}
+
+export async function rejectSf10Submission(id: string, note?: string): Promise<void> {
+  await apiClient.post(`/api/sf10/submissions/${id}/reject`, { note: note ?? "" });
+}
+
 export type UploadableStudent = {
   studentId: string;
   lrn: string;

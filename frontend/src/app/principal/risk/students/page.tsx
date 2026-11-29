@@ -1,15 +1,14 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, CircleAlert, ListFilter, School, ShieldAlert, TriangleAlert } from "lucide-react";
+import { CircleAlert, School, ShieldAlert, TriangleAlert } from "lucide-react";
 import { fetchAllRiskStudents, fetchHeatmap } from "@/services/principal/riskStudents.service";
 import type { RiskFactor, RiskLevelKey } from "@/services/principal/riskStudents.types";
 import { usePersistentState } from "@/lib/hooks/usePersistentState";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
-import { Button } from "@/components/ui/button";
 import { StatDeck } from "@/components/ui/stat-deck";
+import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import { PrincipalPageHeader } from "../../components/PrincipalPageHeader";
 import { RiskInsightRow } from "./components/RiskInsightRow";
 import { StudentHeatmap } from "./components/StudentHeatmap";
@@ -139,113 +138,100 @@ export default function RiskBoardStudentsPage() {
   const isEmpty = !heatLoading && sections.length === 0;
 
   return (
-    <section className={styles.page} aria-busy={heatLoading || undefined}>
-      <PrincipalPageHeader
-        title="At-Risk Learners"
-        description="Adviser-shared sections for the active term. Flagged by the live rules — subject average below 75, attendance below 80%, or at least one anecdotal record."
-        actions={
+    <ShimmerGroup>
+      <section className={styles.page} aria-busy={heatLoading || undefined}>
+        <PrincipalPageHeader
+          title="At-Risk Learners"
+          description="Adviser-shared sections for the active term. Flagged by the live rules — subject average below 75, attendance below 80%, or at least one anecdotal record."
+          divider={false}
+        />
+
+        {isEmpty ? (
+          <PageEmptyCallout>
+            No sections with risk data for the active term yet. Sections and their
+            flagged students will appear here once detected.
+          </PageEmptyCallout>
+        ) : (
           <>
-            <Button size="sm" className="h-6 px-2 text-[12px]" asChild>
-              <Link href="/principal/risk">
-                <ListFilter aria-hidden="true" />
-                Risk board
-              </Link>
-            </Button>
-            <Button variant="secondary" size="sm" className="h-6 px-2 text-[12px]" asChild>
-              <Link href="/principal/risk/interventions">
-                Interventions
-                <ArrowUpRight aria-hidden="true" />
-              </Link>
-            </Button>
-          </>
-        }
-      />
-
-      {isEmpty ? (
-        <PageEmptyCallout>
-          No sections with risk data for the active term yet. Sections and their
-          flagged students will appear here once detected.
-        </PageEmptyCallout>
-      ) : (
-        <>
-          <StatDeck
-            title="Risk at a glance"
-            icon={ShieldAlert}
-            ariaLabel="Risk at a glance"
-            loading={statsPending}
-            items={[
-              {
-                key: "atRisk",
-                label: "At risk",
-                unit: "learners",
-                value: students.length,
-                hint: "High + moderate flags",
-                icon: ShieldAlert,
-                tone: "amber" as const,
-              },
-              {
-                key: "high",
-                label: "High",
-                unit: "learners",
-                value: high,
-                hint: "Two or more rules fired",
-                icon: TriangleAlert,
-              },
-              {
-                key: "moderate",
-                label: "Moderate",
-                unit: "learners",
-                value: moderate,
-                hint: "One rule fired",
-                icon: CircleAlert,
-              },
-              {
-                key: "sections",
-                label: "Sections",
-                unit: "sections",
-                value: sections.length,
-                hint: "Adviser-shared",
-                icon: School,
-              },
-            ]}
-            footer={
-              topDriver
-                ? `Most common driver this term: ${topDriver.factor} — ${topDriver.count} flagged.`
-                : "No risk driver flagged yet this term."
-            }
-          />
-
-          <RiskInsightRow
-            students={students}
-            loading={statsPending}
-            selectedSection={activeSection}
-            riskFilter={riskFilter}
-            factorFilter={factorFilter}
-            onSelectRisk={handleInsightRisk}
-            onSelectFactor={handleInsightFactor}
-            onSelectSection={handleInsightSection}
-          />
-
-          <StudentHeatmap
-            heat={heat ?? null}
-            students={students}
-            loading={heatLoading}
-            selectedSection={activeSection === "all" ? null : activeSection}
-            onSelect={handleSelectSection}
-          />
-
-          <div ref={tableRef} className={styles.tableAnchor}>
-            <StudentsListTable
-              selectedSection={activeSection}
-              onClearSection={() => setSelectedSection("all")}
-              riskFilter={riskFilter}
-              onRiskFilterChange={setRiskFilter}
-              factorFilter={factorFilter}
-              onFactorFilterChange={setFactorFilter}
+            <StatDeck
+              title="Risk at a glance"
+              icon={ShieldAlert}
+              ariaLabel="Risk at a glance"
+              loading={statsPending}
+              items={[
+                {
+                  key: "atRisk",
+                  label: "At risk",
+                  unit: "learners",
+                  value: students.length,
+                  hint: "High + moderate flags",
+                  icon: ShieldAlert,
+                  tone: "amber" as const,
+                },
+                {
+                  key: "high",
+                  label: "High",
+                  unit: "learners",
+                  value: high,
+                  hint: "Two or more rules fired",
+                  icon: TriangleAlert,
+                },
+                {
+                  key: "moderate",
+                  label: "Moderate",
+                  unit: "learners",
+                  value: moderate,
+                  hint: "One rule fired",
+                  icon: CircleAlert,
+                },
+                {
+                  key: "sections",
+                  label: "Sections",
+                  unit: "sections",
+                  value: sections.length,
+                  hint: "Adviser-shared",
+                  icon: School,
+                },
+              ]}
+              footer={
+                topDriver
+                  ? `Most common driver this term: ${topDriver.factor} — ${topDriver.count} flagged.`
+                  : "No risk driver flagged yet this term."
+              }
             />
-          </div>
-        </>
-      )}
-    </section>
+
+            <RiskInsightRow
+              students={students}
+              loading={statsPending}
+              selectedSection={activeSection}
+              riskFilter={riskFilter}
+              factorFilter={factorFilter}
+              onSelectRisk={handleInsightRisk}
+              onSelectFactor={handleInsightFactor}
+              onSelectSection={handleInsightSection}
+            />
+
+            <StudentHeatmap
+              heat={heat ?? null}
+              students={students}
+              loading={heatLoading}
+              selectedSection={activeSection === "all" ? null : activeSection}
+              onSelect={handleSelectSection}
+            />
+
+            <div ref={tableRef} className={styles.tableAnchor}>
+              <StudentsListTable
+                selectedSection={activeSection}
+                onClearSection={() => setSelectedSection("all")}
+                riskFilter={riskFilter}
+                onRiskFilterChange={setRiskFilter}
+                factorFilter={factorFilter}
+                onFactorFilterChange={setFactorFilter}
+              />
+            </div>
+          </>
+        )}
+      </section>
+    </ShimmerGroup>
   );
 }

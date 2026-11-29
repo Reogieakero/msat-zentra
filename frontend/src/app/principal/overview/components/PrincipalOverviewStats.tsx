@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { StatDeck, type StatDeckItem } from "@/components/ui/stat-deck";
+import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import { useTerm } from "@/lib/term/TermContext";
 import { fetchOverview } from "@/services/principal/overview.service";
 
@@ -114,15 +115,19 @@ export function PrincipalOverviewStats() {
   ];
 
   return (
-    <StatDeck
-      title="School at a glance"
-      icon={School}
-      ariaLabel="School health"
-      items={items}
-      loading={isPending}
-      error={isError}
-      errorMessage="Could not load school health figures."
-      footer="Only learners whose section adviser has turned on data sharing are counted here."
-    />
+    // The deck draws pulsing placeholders while it loads; the shimmer group
+    // turns them into the same sweep every other principal board uses.
+    <ShimmerGroup>
+      <StatDeck
+        title="School at a glance"
+        icon={School}
+        ariaLabel="School health"
+        items={items}
+        loading={isPending}
+        error={isError}
+        errorMessage="Could not load school health figures."
+        footer="Only learners whose section adviser has turned on data sharing are counted here."
+      />
+    </ShimmerGroup>
   );
 }

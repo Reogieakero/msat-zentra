@@ -19,7 +19,6 @@ import { MonitoringSkeleton } from "@/app/teacher/advisory/adm-cases/[slug]/comp
 import { CaseJourney } from "@/app/teacher/advisory/adm-cases/[slug]/components/case-journey";
 import { CaseSupport } from "@/app/teacher/advisory/adm-cases/[slug]/components/case-support";
 import { CaseNextStep } from "@/app/teacher/advisory/adm-cases/[slug]/components/case-next-step";
-import { CaseFile } from "../[slug]/components/case-file";
 
 /**
  * Read-only monitoring workspace for one enrolled learner, rendered inside the
@@ -123,18 +122,7 @@ export function CoordinatorEnrolledWorkspace({
 
       {tab === "modules" ? <ModulesPanel modules={modules} /> : null}
 
-      {tab === "documents" ? (
-        <div
-          className={
-            compact
-              ? "flex min-w-0 flex-col gap-4"
-              : "grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
-          }
-        >
-          <CaseSupport data={data} />
-          <CaseFile data={data} />
-        </div>
-      ) : null}
+      {tab === "documents" ? <CaseSupport data={data} /> : null}
 
       {tab === "report" ? (
         <div

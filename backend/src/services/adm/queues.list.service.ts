@@ -11,10 +11,12 @@ import type { AdmContext } from "./adm.types.js";
 export async function listReferrals(ctx: AdmContext) {
   const archivedLearners = await archivedAdvisoryLearnerIds();
   const profiles = await prisma.admLearnerProfile.findMany({
-    where:
-      archivedLearners.studentIds.length > 0
+    where: {
+      ...(archivedLearners.studentIds.length > 0
         ? { studentId: { notIn: archivedLearners.studentIds } }
-        : {},
+        : {}),
+      ...(ctx.schoolYearId ? { term: { schoolYearId: ctx.schoolYearId } } : {}),
+    },
     include: {
       student: { include: { user: true } },
       preparedByUser: true,
@@ -53,10 +55,20 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
   // adviser restores them — cases, pre-profile referrals and counts alike.
   const archivedLearners = await archivedAdvisoryLearnerIds();
   const archivedRows = excludeArchivedLearnerRows(archivedLearners);
-  const notArchivedProfile: Prisma.AdmLearnerProfileWhereInput =
-    archivedLearners.studentIds.length > 0
+  // The desk follows the school year picked in Settings: cases and pre-profile
+  // referrals belong to the year of the term they were filed in.
+  const yearProfileWhere: Prisma.AdmLearnerProfileWhereInput = ctx.schoolYearId
+    ? { term: { schoolYearId: ctx.schoolYearId } }
+    : {};
+  const yearReferralWhere: Prisma.ReferralWhereInput = ctx.schoolYearId
+    ? { term: { schoolYearId: ctx.schoolYearId } }
+    : {};
+  const notArchivedProfile: Prisma.AdmLearnerProfileWhereInput = {
+    ...(archivedLearners.studentIds.length > 0
       ? { studentId: { notIn: archivedLearners.studentIds } }
-      : {};
+      : {}),
+    ...yearProfileWhere,
+  };
   const ACTIVE_STAGES: AdmStage[] = [...REFERRAL_STAGES, "consultation", ...ENROLLED_STAGES];
   const stageFilter: AdmStage | "" =
     stageParam && (ACTIVE_STAGES as string[]).includes(stageParam)
@@ -185,6 +197,7 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
         referredToRole: "adm_coordinator",
         admProfiles: { none: {} },
         ...endorsedEarlyReferralWhere,
+        ...yearReferralWhere,
         ...archivedRows,
         ...(qReferralWhere ? { OR: qReferralWhere } : {}),
       }
@@ -195,6 +208,7 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
           status: "pending",
           consultReviewer: { in: ["nurse", "guidance_counselor"] },
         },
+        ...yearReferralWhere,
         ...archivedRows,
         ...(qReferralWhere ? { OR: qReferralWhere } : {}),
       };
@@ -323,6 +337,33 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
           select: { moduleId: true, studentId: true },
         })
       : [];
+  // The roster keeps the learner's original mascot pick; the account profile can
+  // carry a different character (profiles created before the mascot was copied
+  // over, or a student re-pick). Both the referrals and the enrolled desks read
+  // this list, so the roster pick wins for enlisted learners — otherwise the
+  // same learner wears two different mascots across the two desks.
+  const rosterLrns = [
+    ...new Set(
+      [
+        ...profileItems.map((p) => p.student.lrn),
+        ...earlyItems.map((r) => r.student?.lrn ?? r.roster?.lrn),
+      ].filter((v): v is string => !!v),
+    ),
+  ];
+  const rosterMascotByLrn = new Map<string, string>();
+  if (rosterLrns.length > 0) {
+    const rosterMascots = await prisma.studentRoster.findMany({
+      where: { lrn: { in: rosterLrns }, mascot: { not: null } },
+      select: { lrn: true, mascot: true },
+      orderBy: { createdAt: "desc" },
+    });
+    for (const r of rosterMascots) {
+      if (r.mascot && !rosterMascotByLrn.has(r.lrn)) {
+        rosterMascotByLrn.set(r.lrn, r.mascot);
+      }
+    }
+  }
+
   const sectionByModule = new Map(sectionModules.map((m) => [m.id, m]));
   const sectionModuleCount = new Map<string, number>();
   for (const m of sectionModules) {
@@ -354,7 +395,7 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
 
   const profileRows = profileItems.map((p) => {
     const stage = p.stage;
-    const latestMeeting = (p as unknown as { parentMeetings?: { id: string; meetingDatetime: Date; venue: string; attended: boolean; invitees?: { userId: string }[] }[] }).parentMeetings?.[0] ?? null;
+    const latestMeeting = (p as unknown as { parentMeetings?: { id: string; meetingDatetime: Date; venue: string; attended: boolean; parentConfirmedAt: Date | null; invitees?: { userId: string }[] }[] }).parentMeetings?.[0] ?? null;
     // Prefer the section's grade — StudentProfile.gradeLevel is set at
     // registration and can be stale after a mid-year transfer.
     const currentGradeLevel =
@@ -372,7 +413,7 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
       lrn: p.student.lrn,
       student: p.student.user.fullName,
       grade: GRADE_LABEL[currentGradeLevel] ?? currentGradeLevel,
-      mascot: p.student.mascot ?? null,
+      mascot: rosterMascotByLrn.get(p.student.lrn) ?? p.student.mascot ?? null,
       section: p.student.section?.name ?? "",
       anecdotalRecordId: p.referral?.anecdotalRecordId ?? null,
       anecdotalCategory: p.referral?.anecdotalRecord?.category ?? null,
@@ -409,6 +450,9 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
             datetime: latestMeeting.meetingDatetime.toISOString(),
             venue: latestMeeting.venue,
             attended: latestMeeting.attended,
+            parentConfirmedAt: latestMeeting.parentConfirmedAt
+              ? latestMeeting.parentConfirmedAt.toISOString()
+              : null,
             inviteeIds: (latestMeeting.invitees ?? []).map((i) => i.userId),
           }
         : null,
@@ -437,7 +481,7 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
     }
   }
 
-  const meetingByReferralId = new Map<string, { id: string; datetime: string; venue: string; attended: boolean; inviteeIds: string[] }>();
+  const meetingByReferralId = new Map<string, { id: string; datetime: string; venue: string; attended: boolean; parentConfirmedAt: string | null; inviteeIds: string[] }>();
   if (earlyItems.length > 0) {
     const referralMeetings = await prisma.admParentMeeting.findMany({
       where: { referralId: { in: earlyItems.map((r) => r.id) } },
@@ -451,6 +495,7 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
           datetime: m.meetingDatetime.toISOString(),
           venue: m.venue,
           attended: m.attended,
+          parentConfirmedAt: m.parentConfirmedAt ? m.parentConfirmedAt.toISOString() : null,
           inviteeIds: m.invitees.map((i) => i.userId),
         });
       }
@@ -464,12 +509,13 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
       r.student?.gradeLevel ??
       r.roster?.gradeLevel ??
       "";
+    const lrn = r.student?.lrn ?? r.roster?.lrn ?? "";
     const base = {
       id: `referral:${r.id}`,
-      lrn: r.student?.lrn ?? r.roster?.lrn ?? "",
+      lrn,
       student: r.student?.user.fullName ?? r.roster?.fullName ?? "",
       grade: GRADE_LABEL[currentGradeLevel] ?? "",
-      mascot: r.student?.mascot ?? r.roster?.mascot ?? null,
+      mascot: rosterMascotByLrn.get(lrn) ?? r.student?.mascot ?? r.roster?.mascot ?? null,
       section: r.student?.section?.name ?? r.roster?.section?.name ?? "",
       anecdotalRecordId: r.anecdotalRecordId ?? null,
       anecdotalCategory: r.anecdotalRecord.category ?? null,

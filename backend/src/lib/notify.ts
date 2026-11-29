@@ -34,6 +34,9 @@ const TYPE_MAP: Record<string, string> = {
   "sf10_records:autofill": "sf10_needs_validation",
   "sf10_records:validate_self": "sf10_validated",
   "sf10_records:release_self": "sf10_released",
+  "sf10_submissions:submit": "sf10_submission",
+  "sf10_submissions:approve": "sf10_submission_decision",
+  "sf10_submissions:reject": "sf10_submission_decision",
   "subjects:mutate_self": "academics_updated",
   "sections:adviser_assigned": "adviser_assigned",
   "teacher_subject_assignments:assigned": "assignment_created",
@@ -101,6 +104,10 @@ const TYPE_MAP: Record<string, string> = {
   "grade_flags:resolve": "grade_flag_resolved",
   "grade_flags:resolve_self": "grade_flag_resolved_self",
   "advisory_module_submissions:submit": "module_submitted",
+  "parent_student_links:create": "account_link_requested",
+  "parent_student_links:approve": "child_linked",
+  "parent_student_links:reject": "child_link_declined",
+  "parent_student_links:unlink": "child_unlinked",
 };
 
 export function deriveNotifType(sourceTable: string, action: string): string {

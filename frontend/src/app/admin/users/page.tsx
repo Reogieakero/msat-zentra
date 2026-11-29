@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Clock, ShieldCheck, UserCheck, Users, UserX } from "lucide-react";
+import { Clock, ShieldCheck, UserCheck, UserPlus, Users, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InsightCallout } from "@/components/ui/insight-callout";
 import { FilterTabs } from "@/components/ui/filter-tabs";
@@ -224,6 +225,13 @@ function AdminUsersPageInner() {
           bare
           description="Search every account, then suspend or restore access."
           ariaLabel="User accounts"
+          actions={
+            <Button asChild size="sm" className="px-2.5 text-[12px]">
+              <Link href="/admin/users/create">
+                <UserPlus size={13} aria-hidden /> Create account
+              </Link>
+            </Button>
+          }
           headerToolbar={
             <>
               <FilterTabs

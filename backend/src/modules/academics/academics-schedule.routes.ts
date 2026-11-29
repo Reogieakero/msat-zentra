@@ -38,13 +38,16 @@ router.get(
           name: true,
           gradeLevel: true,
           adviser: { select: { fullName: true } },
+          // Learner count feeds the principal's read-only section workspace table.
+          _count: { select: { students: true } },
           timetableEntries: {
             where: { termId, status: "APPROVED" },
             select: {
               day: true,
               period: true,
               status: true,
-              subject: { select: { id: true, name: true, code: true } },
+              // `category` labels the subject chip in the read-only grid.
+              subject: { select: { id: true, name: true, code: true, category: true } },
               teacherName: { select: { id: true, name: true } },
               reviewedAt: true,
               reviewer: { select: { fullName: true } },

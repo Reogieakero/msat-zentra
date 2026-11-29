@@ -249,6 +249,11 @@ export type Sf10Record = Prisma.Sf10RecordModel
  */
 export type Sf10RecordVersion = Prisma.Sf10RecordVersionModel
 /**
+ * Model Sf10Submission
+ * 
+ */
+export type Sf10Submission = Prisma.Sf10SubmissionModel
+/**
  * Model AuditLog
  * 
  */

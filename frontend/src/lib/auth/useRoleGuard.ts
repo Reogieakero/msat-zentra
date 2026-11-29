@@ -1,12 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { useSession } from "./useSession";
+import { emitStatus } from "@/lib/errors/status";
 
+/**
+ * Keeps a desk's content gated without navigating away. The page stays put and
+ * the unified status overlay explains, in plain language, what happened — the
+ * person can sign in again or return to their own workspace from there.
+ */
 export function useRoleGuard(allowedRoles: readonly string[]) {
   const session = useSession();
-  const router = useRouter();
 
   const [mounted, setMounted] = React.useState(false);
   React.useEffect(() => {
@@ -21,13 +25,13 @@ export function useRoleGuard(allowedRoles: readonly string[]) {
   React.useEffect(() => {
     if (!mounted) return;
     if (session === null) {
-      router.replace("/login");
+      emitStatus({ code: "401" });
     } else if (!allowedRoles.includes(session.role)) {
-      router.replace("/errors/403");
+      emitStatus({ code: "403" });
     }
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mounted, session, router, allowedRoles.join(",")]);
+  }, [mounted, session, allowedRoles.join(",")]);
 
   return { session, allowed };
 }

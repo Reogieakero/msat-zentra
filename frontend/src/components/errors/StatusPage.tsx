@@ -2,11 +2,16 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, RotateCw, LifeBuoy } from "lucide-react";
+import { ArrowLeft, RotateCw, LogIn } from "lucide-react";
 import { FluidBackground } from "@/components/auth/FluidBackground";
+import {
+  STATUS_PRESETS,
+  type StatusCode,
+} from "@/lib/errors/status";
+import { STATUS_ICONS } from "./status-icons";
 import styles from "./status.module.css";
 
-export type StatusVariant = "401" | "403" | "404" | "500" | "generic";
+export type StatusVariant = StatusCode;
 
 export interface StatusPageProps {
   code?: StatusVariant;
@@ -17,44 +22,18 @@ export interface StatusPageProps {
   backHref?: string;
 }
 
-const PRESETS: Record<
-  Exclude<StatusVariant, "generic">,
-  { code: string; title: string; description: string; icon: React.ComponentType<{ className?: string }>; showRetry: boolean }
-> = {
-  "401": {
-    code: "401",
-    title: "Session expired",
-    description:
-      "Your sign-in session is no longer valid. Re-authenticate to continue working with learner records.",
-    icon: LifeBuoy,
-    showRetry: false,
-  },
-  "403": {
-    code: "403",
-    title: "Access restricted",
-    description:
-      "Your role does not have permission to view this section. If you believe this is an error, contact your school administrator.",
-    icon: LifeBuoy,
-    showRetry: false,
-  },
-  "404": {
-    code: "404",
-    title: "Page not found",
-    description:
-      "The page or record you are looking for has moved or does not exist. Check the address or return to your workspace.",
-    icon: LifeBuoy,
-    showRetry: false,
-  },
-  "500": {
-    code: "500",
-    title: "Something went wrong",
-    description:
-      "The server encountered an unexpected error while processing your request. Your data is safe — please try again.",
-    icon: LifeBuoy,
-    showRetry: true,
-  },
-};
+const SHOW_RETRY: ReadonlySet<StatusVariant> = new Set([
+  "429",
+  "500",
+  "offline",
+  "generic",
+]);
 
+/**
+ * Standalone status screen — what a direct visit to `/errors/<code>` (or a
+ * root-level crash boundary) renders. Inside the app, the same copy is shown
+ * by `StatusOverlay` over the user's own desk instead of navigating here.
+ */
 export function StatusPage({
   code = "generic",
   title,
@@ -63,18 +42,13 @@ export function StatusPage({
   onBack,
   backHref,
 }: StatusPageProps) {
-  const preset =
-    code === "generic"
-      ? null
-      : PRESETS[code];
+  const preset = STATUS_PRESETS[code];
+  const Icon = STATUS_ICONS[code];
 
-  const heading = title ?? preset?.title ?? "Unexpected error";
-  const body =
-    description ??
-    preset?.description ??
-    "An unexpected problem occurred. Please try again or return to your workspace.";
-  const Icon = preset?.icon ?? LifeBuoy;
-  const showRetry = Boolean(onRetry) || (preset?.showRetry ?? false);
+  const heading = title ?? preset.title;
+  const body = description ?? preset.description;
+  const showRetry = Boolean(onRetry) || SHOW_RETRY.has(code);
+  const isSignIn = code === "401";
 
   return (
     <main className={styles.wrap} role="alert" aria-live="assertive">
@@ -82,38 +56,55 @@ export function StatusPage({
 
       <div className={styles.card}>
         <div className={styles.codeBlock} aria-hidden="true">
-          <span className={styles.code}>{preset?.code ?? "—"}</span>
+          <Icon className={styles.codeIcon} />
         </div>
 
         <div className={styles.content}>
           <div className={styles.iconRow}>
-            <Icon className={styles.icon} />
             <span className={styles.eyebrow}>Zentra</span>
+            <span className={styles.codeLabel}>
+              {code === "offline" || code === "generic" ? "System" : code}
+            </span>
           </div>
 
           <h1 className={styles.title}>{heading}</h1>
           <p className={styles.description}>{body}</p>
+          <p className={styles.hint}>{preset.hint}</p>
 
           <div className={styles.actions}>
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={onBack ?? (backHref ? () => (window.location.href = backHref) : () => history.back())}
-            >
-              <ArrowLeft />
-              Back
-            </Button>
-
-            {showRetry ? (
-              <Button
-                variant="default"
-                size="lg"
-                onClick={onRetry ?? (() => location.reload())}
-              >
-                <RotateCw />
-                Try again
+            {isSignIn ? (
+              <Button variant="default" size="lg" onClick={() => (window.location.href = backHref ?? "/login")}>
+                <LogIn />
+                Sign in again
               </Button>
-            ) : null}
+            ) : (
+              <>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={
+                    onBack ??
+                    (backHref
+                      ? () => (window.location.href = backHref)
+                      : () => history.back())
+                  }
+                >
+                  <ArrowLeft />
+                  Back
+                </Button>
+
+                {showRetry ? (
+                  <Button
+                    variant="default"
+                    size="lg"
+                    onClick={onRetry ?? (() => location.reload())}
+                  >
+                    <RotateCw />
+                    Try again
+                  </Button>
+                ) : null}
+              </>
+            )}
           </div>
         </div>
       </div>

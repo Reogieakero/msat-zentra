@@ -42,7 +42,7 @@ const NAV: NavGroup[] = [
         icon: NAV_ICONS.academics,
         subItems: [
           { title: "Assigning", href: "/principal/academics/assign" },
-          { title: "Schedule Approval", href: "/principal/academics/schedule" },
+          { title: "Timetable", href: "/principal/academics/schedule" },
         ],
       },
       {
@@ -70,12 +70,6 @@ const NAV: NavGroup[] = [
         href: "/principal/honor-roll",
         icon: NAV_ICONS.honorRoll,
       },
-    ],
-  },
-  {
-    label: "Reports & Admin",
-    items: [
-      { title: "Audit Log", href: "/principal/audit", icon: NAV_ICONS.auditLog },
     ],
   },
 ];

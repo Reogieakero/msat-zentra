@@ -36,6 +36,7 @@ const ACTION_ORDER = [
   "followup",
   "done",
   "rejected",
+  "cancelled",
   "escalated",
 ];
 

@@ -7,7 +7,7 @@ import {
   excludeArchivedLearnerRows,
 } from "../../lib/learnerVisibility.js";
 
-export async function getDashboard(role?: string) {
+export async function getDashboard(role?: string, schoolYearId?: string | null) {
   const ACTIVE_STAGES: AdmStage[] = [
     "meeting_parents",
     "home_visitation",
@@ -26,10 +26,17 @@ export async function getDashboard(role?: string) {
   // their cases, referrals or devices either.
   const archivedLearners = await archivedAdvisoryLearnerIds();
   const excludeArchivedRows = excludeArchivedLearnerRows(archivedLearners);
-  const notArchivedProfile: Prisma.AdmLearnerProfileWhereInput =
-    archivedLearners.studentIds.length > 0
+  // Every board follows the school year picked in the coordinator's Settings:
+  // a case belongs to the year of the term it was filed in.
+  const yearProfileWhere: Prisma.AdmLearnerProfileWhereInput = schoolYearId
+    ? { term: { schoolYearId } }
+    : {};
+  const notArchivedProfile: Prisma.AdmLearnerProfileWhereInput = {
+    ...(archivedLearners.studentIds.length > 0
       ? { studentId: { notIn: archivedLearners.studentIds } }
-      : {};
+      : {}),
+    ...yearProfileWhere,
+  };
 
   const [
     stageGroups,
@@ -60,6 +67,7 @@ export async function getDashboard(role?: string) {
           consultReviewer: { in: ["nurse", "guidance_counselor"] },
         },
         ...excludeArchivedRows,
+        ...(schoolYearId ? { term: { schoolYearId } } : {}),
       },
     }),
 
@@ -198,12 +206,81 @@ export async function getDashboard(role?: string) {
     if (idx >= 0 && idx < trend.length) trend[idx].count += 1;
   }
 
+  // ADM endorsements per day over the last 30 days. An endorsement is the
+  // referral's pending → in_progress transition (guidance's consultation
+  // review / the clinic's forward), recorded in the audit trail; only one
+  // endorsement per referral counts, and only referrals addressed to the ADM
+  // coordinator.
+  const TREND_DAYS = 30;
+  const dayStart = new Date(nowMs);
+  dayStart.setHours(0, 0, 0, 0);
+  const windowStart = new Date(dayStart.getTime() - (TREND_DAYS - 1) * DAY_MS);
+
+  const endorsementAudits = await prisma.auditLog.findMany({
+    where: {
+      sourceTable: "referrals",
+      actionType: "referral_status_change",
+      createdAt: { gte: windowStart },
+    },
+    select: { sourceId: true, createdAt: true, newValue: true },
+    orderBy: { createdAt: "asc" },
+  });
+  const endorsedIds = [
+    ...new Set(
+      endorsementAudits
+        .filter(
+          (a) =>
+            (a.newValue as { status?: string } | null)?.status === "in_progress",
+        )
+        .map((a) => a.sourceId),
+    ),
+  ];
+  const admReferrals =
+    endorsedIds.length > 0
+      ? await prisma.referral.findMany({
+          where: {
+            id: { in: endorsedIds },
+            referredToRole: "adm_coordinator",
+            ...(schoolYearId ? { term: { schoolYearId } } : {}),
+          },
+          select: { id: true },
+        })
+      : [];
+  const admReferralIds = new Set(admReferrals.map((r) => r.id));
+
+  const endorsementTrend = Array.from({ length: TREND_DAYS }, (_, i) => {
+    const d = new Date(windowStart.getTime() + i * DAY_MS);
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return {
+      date: `${d.getFullYear()}-${month}-${day}`,
+      label: `${month}/${day}`,
+      count: 0,
+    };
+  });
+  const countedEndorsements = new Set<string>();
+  for (const audit of endorsementAudits) {
+    if (countedEndorsements.has(audit.sourceId)) continue;
+    if (!admReferralIds.has(audit.sourceId)) continue;
+    if ((audit.newValue as { status?: string } | null)?.status !== "in_progress") {
+      continue;
+    }
+    countedEndorsements.add(audit.sourceId);
+    const idx = Math.floor(
+      (audit.createdAt.getTime() - windowStart.getTime()) / DAY_MS,
+    );
+    if (idx >= 0 && idx < endorsementTrend.length) {
+      endorsementTrend[idx].count += 1;
+    }
+  }
+
   return {
     kpis: { pendingSignature, signed, active: totalProfiles },
     stageBreakdown,
     sectionBreakdown,
     latestReferred,
     trend,
+    endorsementTrend,
 
     totalReferred: totalReferredProfiles + earlyConsultation,
     needsRevision,

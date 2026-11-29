@@ -72,7 +72,7 @@ import { AdvisoryListSkeleton } from "./components/advisory-list-skeleton";
 import { StudentMascot } from "../referrals/components/StudentMascot";
 import listStyles from "./components/advisory-list.module.css";
 import cardStyles from "@/app/principal/academics/assign/components/sections-kanban.module.css";
-import scheduleCardStyles from "@/app/admin/academics/schedule/components/schedule-overview-board.module.css";
+import scheduleCardStyles from "@/components/schedule/section-overview.module.css";
 
 function getErrorMessage(err: unknown, fallback: string): string {
   const data = (err as { response?: { data?: { error?: { message?: unknown }; message?: unknown } } })?.response?.data;

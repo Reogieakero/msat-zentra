@@ -387,3 +387,12 @@ export const AdvisorySubmissionKind = {
 } as const
 
 export type AdvisorySubmissionKind = (typeof AdvisorySubmissionKind)[keyof typeof AdvisorySubmissionKind]
+
+
+export const Sf10SubmissionStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected'
+} as const
+
+export type Sf10SubmissionStatus = (typeof Sf10SubmissionStatus)[keyof typeof Sf10SubmissionStatus]

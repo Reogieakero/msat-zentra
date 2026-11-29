@@ -1,10 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import { ArrowUpRight, CalendarClock, CalendarPlus, History, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Pill, type PillTone } from "@/components/ui/pill";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import {
   Table,
@@ -17,27 +15,29 @@ import {
 import {
   admCaseStatusVariant,
   deriveAdmCaseStatus,
-  eligibilityLabel,
   formatManilaDateLong,
-  formatManilaTime,
-  stageLabel,
-  venueLabel,
 } from "@/services/coordinator/labels";
 import { formatElapsedShort, msSinceDate } from "@/lib/clock";
 import type { AdmCaseRow } from "@/services/coordinator/coordinator.types";
 import type { HistoryTarget } from "../../components/CaseHistoryDialog";
 import { historyTargetFor } from "../../components/CaseHistoryDialog";
-import { isBookableRow, latestUpdateFor } from "./coordinator-referrals-interpretation";
+import {
+  isBookableRow,
+  isClosedCase,
+  latestUpdateFor,
+} from "./coordinator-referrals-interpretation";
 import styles from "./coordinator-referrals-table.module.css";
 
-const STATUS_TONE: Record<ReturnType<typeof admCaseStatusVariant>, PillTone> = {
-  amber: "amber",
-  success: "green",
-  default: "blue",
-  destructive: "red",
-  secondary: "violet",
-  outline: "neutral",
-  red: "red",
+// Status colours for plain (non-pill) status text. `--destructive` is the
+// theme's monochrome ink, so cancelled/rejected statuses need an explicit red.
+const STATUS_COLOR: Record<ReturnType<typeof admCaseStatusVariant>, string> = {
+  amber: "oklch(0.769 0.188 70.08)",
+  success: "oklch(0.62 0.15 150)",
+  default: "oklch(0.6 0.16 250)",
+  destructive: "oklch(0.577 0.245 27.325)",
+  secondary: "oklch(0.58 0.18 300)",
+  outline: "var(--muted-foreground)",
+  red: "oklch(0.577 0.245 27.325)",
 };
 
 /**
@@ -61,8 +61,6 @@ export function CoordinatorReferralsTable({
   onBook: (row: AdmCaseRow) => void;
   onOpenDetail: (row: AdmCaseRow) => void;
 }) {
-  const router = useRouter();
-
   return (
     <div className={styles.tableWrap}>
       <Table aria-label="ADM referrals">
@@ -70,10 +68,7 @@ export function CoordinatorReferralsTable({
           <TableRow>
             <TableHead>Learner</TableHead>
             <TableHead>Grade</TableHead>
-            <TableHead>ADM stage</TableHead>
-            <TableHead>Eligibility</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead>Parent meeting</TableHead>
             <TableHead>Latest update</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
@@ -87,13 +82,17 @@ export function CoordinatorReferralsTable({
               r.referralStatus,
             );
             const meeting = r.meeting ?? null;
+            // Missed bookings keep their row but no longer count as an open
+            // booking — the desk books a fresh meeting instead of moving it.
+            const openMeeting =
+              meeting && !meeting.attended && !meeting.parentConfirmedAt
+                ? meeting
+                : null;
             const bookingThis = bookPendingId === r.id;
             const bookable = isBookableRow(r);
-            const closedRow =
-              r.referralStatus === "dismissed" || r.referralStatus === "resolved";
+            const closedRow = isClosedCase(r);
             const latest = latestUpdateFor(r);
             const latestMs = latest.at ? msSinceDate(latest.at, now) : null;
-            const detailsHref = `/coordinator/referrals/${encodeURIComponent(r.id)}`;
 
             return (
               <TableRow
@@ -112,7 +111,12 @@ export function CoordinatorReferralsTable({
               >
                 <TableCell>
                   <div className={styles.learnerCell}>
-                    <StudentMascot name={r.student} seed={r.lrn} size={28} />
+                    <StudentMascot
+                      name={r.student}
+                      seed={r.lrn}
+                      character={r.mascot ?? undefined}
+                      size={28}
+                    />
                     <span className={styles.learnerMeta}>
                       <span className={styles.learnerName} title={r.student}>
                         {r.student}
@@ -121,50 +125,16 @@ export function CoordinatorReferralsTable({
                     </span>
                   </div>
                 </TableCell>
+                <TableCell className={styles.cellText}>{r.grade}</TableCell>
                 <TableCell>
-                  <Pill tone="blue" label="Grade level">
-                    {r.grade}
-                  </Pill>
-                </TableCell>
-                <TableCell className={styles.stageCell}>{stageLabel(r.stage)}</TableCell>
-                <TableCell>
-                  <Pill
-                    tone={r.eligibilityStatus === "eligible" ? "green" : "neutral"}
-                    label="Eligibility"
-                  >
-                    {eligibilityLabel(r.eligibilityStatus)}
-                  </Pill>
-                </TableCell>
-                <TableCell>
-                  <Pill
-                    tone={STATUS_TONE[admCaseStatusVariant(caseStatus.key)]}
-                    label="Case status"
+                  <span
+                    className={styles.statusText}
+                    style={{
+                      color: STATUS_COLOR[admCaseStatusVariant(caseStatus.key)],
+                    }}
                   >
                     {caseStatus.label}
-                  </Pill>
-                </TableCell>
-                <TableCell>
-                  {meeting ? (
-                    <span className={styles.meetingCell}>
-                      <span className={styles.meetingWhen}>
-                        {formatManilaDateLong(meeting.datetime)}
-                        {formatManilaTime(meeting.datetime)
-                          ? ` · ${formatManilaTime(meeting.datetime)}`
-                          : ""}
-                      </span>
-                      <span className={styles.meetingMeta}>
-                        {venueLabel(meeting.venue)}
-                        <span
-                          className={styles.meetingState}
-                          data-attended={meeting.attended || undefined}
-                        >
-                          {meeting.attended ? "Attended" : "Booked"}
-                        </span>
-                      </span>
-                    </span>
-                  ) : (
-                    <span className={styles.muted}>Not booked</span>
-                  )}
+                  </span>
                 </TableCell>
                 <TableCell>
                   <span className={styles.updateCell}>
@@ -184,7 +154,7 @@ export function CoordinatorReferralsTable({
                     onClick={(e) => e.stopPropagation()}
                     onKeyDown={(e) => e.stopPropagation()}
                   >
-                    {meeting === null ? (
+                    {openMeeting === null ? (
                       <Button
                         size="sm"
                         className="h-7 px-2 text-xs"
@@ -205,7 +175,7 @@ export function CoordinatorReferralsTable({
                         )}
                         {bookingThis ? "Booking…" : "Book"}
                       </Button>
-                    ) : !meeting.attended && bookable ? (
+                    ) : openMeeting && bookable ? (
                       <Button
                         size="sm"
                         variant="outline"
@@ -228,7 +198,7 @@ export function CoordinatorReferralsTable({
                       className="h-7 gap-1 px-2 text-xs"
                       aria-label={`Open case details for ${r.student}`}
                       title="Open case"
-                      onClick={() => router.push(detailsHref)}
+                      onClick={() => onOpenDetail(r)}
                     >
                       Open
                       <ArrowUpRight className="size-3.5" aria-hidden="true" />

@@ -4,10 +4,12 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { History, Loader2 } from "lucide-react";
+import { History, Loader2, Share2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
+import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { AdmTrackingTimeline } from "@/components/adm-tracker/AdmTrackingTimeline";
 import type {
   StageTimelineEntry,
@@ -25,7 +27,6 @@ import type {
   AdmHistoryEvent,
 } from "@/services/coordinator/coordinator.types";
 import { stageOrder } from "@/lib/labels/adm-pipeline";
-import { toSlug } from "@/lib/slug";
 
 export interface HistoryTarget {
   title: string;
@@ -46,6 +47,17 @@ const STATUS_TONE: Record<
   secondary: "violet",
   outline: "neutral",
   red: "red",
+};
+
+/** Header accent rail per case status — same palette as the case drawer. */
+const STATUS_ACCENT: Record<ReturnType<typeof admCaseStatusVariant>, string> = {
+  amber: "#f59e0b",
+  success: "#22c55e",
+  default: "#3b82f6",
+  destructive: "#ef4444",
+  secondary: "#8b5cf6",
+  outline: "#64748b",
+  red: "#ef4444",
 };
 
 export function historyTargetFor(row: AdmCaseRow): HistoryTarget {
@@ -121,9 +133,9 @@ function trackInputFor(row: AdmCaseRow, events: AdmHistoryEvent[]): TrackerCaseI
 }
 
 /**
- * Track-case overlay — the same full-screen portal board the teacher / nurse
- * referral trackers use (compact header, status chip, progress bar, then the
- * `variant="cards"` kanban step grid) instead of the old card modal.
+ * Track-case overlay — the same `variant="cards"` pipeline the other desks
+ * render, wrapped in the drawer's status-tinted header, learner identity and
+ * segmented stage rail.
  */
 export function CaseHistoryDialog({
   target,
@@ -191,6 +203,10 @@ export function CaseHistoryDialog({
     row.approvedBy,
     row.referralStatus,
   );
+  const variant = admCaseStatusVariant(caseStatus.key);
+  const accent = STATUS_ACCENT[variant];
+  const closed = row.referralStatus === "dismissed" || row.referralStatus === "resolved";
+  const filledSegments = Math.min(Math.max(currentOrder, 0), 8);
 
   return createPortal(
     <div
@@ -205,103 +221,163 @@ export function CaseHistoryDialog({
         aria-modal="true"
         aria-labelledby="case-track-title"
         tabIndex={-1}
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl min-w-0 flex-col gap-2 overflow-y-auto rounded-xl border border-border bg-muted p-2.5 shadow-xl [font-family:var(--font-inter)] animate-in fade-in-0 zoom-in-95 duration-150 dark:bg-background"
+        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl [font-family:var(--font-inter)] animate-in fade-in-0 zoom-in-95 duration-150"
       >
-        <div className="-mx-2.5 flex min-w-0 items-start gap-1.5 border-b border-border px-3.5 pb-2">
-          <div className="min-w-0 flex-1">
-            <h2 id="case-track-title" className="truncate text-[13px] font-semibold">
-              {row.student} — tracking
+        {/* Status-tinted header band — same anatomy as the case drawer. */}
+        <div
+          className="flex flex-shrink-0 items-center gap-2.5 border-b border-border px-4 py-3"
+          style={{
+            backgroundImage: `linear-gradient(120deg, color-mix(in oklch, ${accent} 14%, transparent), transparent 62%)`,
+            backgroundColor: "color-mix(in oklch, var(--card) 88%, var(--muted))",
+          }}
+        >
+          <span
+            className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border"
+            style={{
+              borderColor: `color-mix(in oklch, ${accent} 32%, transparent)`,
+              backgroundColor: `color-mix(in oklch, ${accent} 12%, transparent)`,
+            }}
+            aria-hidden
+          >
+            <StudentMascot name={row.student} seed={row.lrn} size={34} />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p className="m-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              ADM referral tracking
+            </p>
+            <h2
+              id="case-track-title"
+              className="m-0 truncate text-[15px] font-semibold leading-snug text-foreground"
+              title={row.student}
+            >
+              {row.student}
             </h2>
-            <p className="truncate text-[12px] text-muted-foreground">
-              LRN {row.lrn} · {row.grade}
+            <p className="m-0 truncate text-[12px] text-muted-foreground">
+              LRN {row.lrn} · {row.grade || "—"}
             </p>
           </div>
-        </div>
-
-        <div className="flex min-w-0 flex-wrap items-center gap-2 px-1">
           <Pill
-            tone={STATUS_TONE[admCaseStatusVariant(caseStatus.key)]}
-            className="rounded-md"
+            tone={STATUS_TONE[variant]}
             label="Case status"
+            className="shrink-0"
           >
             {caseStatus.label}
           </Pill>
-          <div className="flex min-w-0 flex-1 items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-7 w-7 shrink-0 px-0"
+            onClick={onClose}
+            aria-label="Close dialog"
+          >
+            <X size={15} strokeWidth={1.8} aria-hidden />
+          </Button>
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-3 overflow-y-auto px-4 py-3.5">
+          {/* Segmented stage rail — filled segments follow the case stage. */}
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <div className="flex min-w-0 items-center justify-between gap-2">
+              <span className="text-[12px] font-medium text-muted-foreground">
+                {closed ? "Closed at" : "Stage"} {currentOrder} of 8
+              </span>
+              <span className="inline-flex items-center gap-1 text-[12px] font-medium text-muted-foreground">
+                <Share2 size={13} aria-hidden />
+                {closed ? "Case finished" : "Case in progress"}
+              </span>
+            </div>
             <div
-              className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
+              className="flex min-w-0 items-center gap-1"
               role="progressbar"
-              aria-valuenow={Math.round((currentOrder / 8) * 100)}
+              aria-valuenow={filledSegments}
               aria-valuemin={0}
-              aria-valuemax={100}
+              aria-valuemax={8}
               aria-label="Overall pipeline progress"
             >
-              <div
-                className="h-full rounded-full bg-primary transition-all"
-                style={{ width: `${Math.round((currentOrder / 8) * 100)}%` }}
-              />
+              {Array.from({ length: 8 }).map((_, i) => (
+                <span
+                  key={i}
+                  className="h-1.5 min-w-0 flex-1 rounded-full transition-colors duration-200"
+                  style={{
+                    backgroundColor:
+                      i < filledSegments ? accent : "var(--muted)",
+                  }}
+                />
+              ))}
             </div>
-            <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
-              Stage {currentOrder} of 8
-            </span>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className="m-0 flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+              <History size={14} aria-hidden />
+              Pipeline tracking
+            </p>
+            {historyQuery.isPending ? (
+              <ShimmerGroup>
+                <div
+                  className="grid min-w-0 grid-cols-1 gap-1.5 md:grid-cols-2"
+                  aria-busy="true"
+                  aria-label="Loading case tracking"
+                >
+                  {Array.from({ length: 8 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="flex min-w-0 items-start gap-2.5 rounded-lg border border-border/80 bg-muted/30 px-3 py-2.5 dark:bg-muted/10"
+                    >
+                      <Skeleton className="mt-0.5 size-5 shrink-0 rounded-full" />
+                      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <Skeleton className="h-3 w-32 max-w-[60%]" />
+                          <Skeleton className="h-5 w-16 rounded-md" />
+                        </div>
+                        <Skeleton className="h-2.5 w-full max-w-[85%]" />
+                        <Skeleton className="h-2.5 w-24" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </ShimmerGroup>
+            ) : historyQuery.isError ? (
+              <div className="flex flex-col items-start gap-2" role="alert">
+                <p className="text-sm">
+                  We couldn&apos;t load the tracking timeline. Please try again.
+                </p>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={historyQuery.isRefetching}
+                  onClick={() => historyQuery.refetch()}
+                >
+                  {historyQuery.isRefetching ? (
+                    <Loader2 className="animate-spin" aria-hidden />
+                  ) : null}
+                  {historyQuery.isRefetching ? "Loading…" : "Try again"}
+                </Button>
+              </div>
+            ) : trackInput ? (
+              <AdmTrackingTimeline
+                input={trackInput}
+                reader="coordinator"
+                variant="cards"
+              />
+            ) : null}
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-1.5 px-1">
-          <p className="flex items-center gap-1.5 text-[12px] font-medium tracking-wide text-muted-foreground uppercase">
-            <History size={14} aria-hidden />
-            Pipeline tracking
-          </p>
-          {historyQuery.isPending ? (
-            <div
-              className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
-              aria-busy="true"
-              aria-label="Loading case tracking"
-            >
-              {[0, 1, 2, 3].map((i) => (
-                <Skeleton key={i} style={{ height: "8rem" }} />
-              ))}
-            </div>
-          ) : historyQuery.isError ? (
-            <div className="flex flex-col items-start gap-2" role="alert">
-              <p className="text-sm">
-                We couldn&apos;t load the tracking timeline. Please try again.
-              </p>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={historyQuery.isRefetching}
-                onClick={() => historyQuery.refetch()}
-              >
-                {historyQuery.isRefetching ? (
-                  <Loader2 className="animate-spin" aria-hidden />
-                ) : null}
-                {historyQuery.isRefetching ? "Loading…" : "Try again"}
-              </Button>
-            </div>
-          ) : trackInput ? (
-            <AdmTrackingTimeline
-              input={trackInput}
-              reader="coordinator"
-              variant="cards"
-            />
-          ) : null}
-        </div>
-
-        <div className="-mx-2.5 flex justify-end gap-2 border-t border-border px-3.5 pt-2">
+        <div className="flex flex-shrink-0 justify-end gap-2 border-t border-border bg-muted/30 px-4 py-2.5">
           <Button
             type="button"
             variant="outline"
-            className="h-6 px-2.5 text-xs"
+            className="h-8 px-3 text-xs"
             onClick={onClose}
           >
             Close
           </Button>
-          <Button
-            type="button"
-            className="h-6 px-2.5 text-xs"
-            asChild
-          >
-            <Link href={`/coordinator/referrals/${encodeURIComponent(toSlug(row.student))}`}>
+          <Button type="button" className="h-8 px-3 text-xs" asChild>
+            <Link
+              href={`/coordinator/referrals?highlight=${encodeURIComponent(row.id)}`}
+              onClick={onClose}
+            >
               Open case file
             </Link>
           </Button>

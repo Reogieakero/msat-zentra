@@ -91,7 +91,7 @@ export function OverviewShortcuts({
     {
       key: "finals",
       icon: FileSignature,
-      title: "Final Grade Approvals",
+      title: "Final Locked Grades",
       count: data?.lockedFinalsAwaiting ?? 0,
       href: `/${desk}/final-grades`,
       hint: "Ready to view",

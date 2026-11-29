@@ -49,7 +49,7 @@ export function coordinatorNotificationTarget(
   if (n.sourceTable === "adm_devices") return { href: "/coordinator/devices" };
   if (n.sourceTable === "adm_parent_meetings") return { href: "/coordinator/referrals" };
   if (n.sourceTable === "adm_learner_profiles" && n.sourceId)
-    return { href: `/coordinator/referrals/${n.sourceId}` };
+    return { href: `/coordinator/referrals?highlight=${encodeURIComponent(n.sourceId)}` };
   if (n.sourceTable === "referrals" && n.sourceId) return { href: "/coordinator/referrals" };
   return null;
 }
@@ -296,6 +296,11 @@ export function teacherNotificationTitle(n: {
       return "SF10 missing";
     return "SF10 access update";
   }
+  if (n.sourceTable === "sf10_submissions") {
+    if (/^SF10 approved/i.test(n.message ?? "")) return "SF10 approved";
+    if (/^SF10 returned/i.test(n.message ?? "")) return "SF10 returned";
+    return "SF10 review update";
+  }
   if (n.sourceTable === "sf10_records" || n.type === "sf10_needs_validation")
     return "SF10 update";
   if (n.sourceTable === "interventions") {
@@ -346,6 +351,7 @@ export function teacherNotificationTarget(
   if (n.sourceTable === "adviser_sf10_access_requests")
     return { href: "/teacher/advisory/sf10-access" };
   if (n.sourceTable === "sf10_records") return { href: "/teacher/advisory/sf10-access" };
+  if (n.sourceTable === "sf10_submissions") return { href: "/teacher/advisory/sf10-access" };
   if (n.sourceTable === "adm_parent_meetings") return { href: "/teacher/advisory/referrals" };
   if (n.sourceTable === "adm_profiles") return { href: "/teacher/advisory/referrals" };
   if (n.sourceTable === "adm_learner_profiles" && n.sourceId)
@@ -397,6 +403,7 @@ export function registryNotificationTitle(
   if (/teacher sign-up/i.test(msg)) return "New teacher sign-up";
   if (/parent\/guardian sign-up/i.test(msg)) return "New parent sign-up";
   if (/sign-up.*awaiting approval/i.test(msg)) return "New student sign-up";
+  if (/sf10 sent for review/i.test(msg)) return "SF10 sent for review";
   if (/sf10 access requested/i.test(msg)) return "SF10 access requested";
   if (/grades locked/i.test(msg) || n.type === "grade_locked") return gradeLockedTitle(msg);
   if (/finals ready/i.test(msg)) return "Finals ready for review";
@@ -437,6 +444,7 @@ export function registrarNotificationTarget(n: {
   if (n.sourceTable === "final_grades") return { href: "/registrar/final-grades" };
   if (n.sourceTable === "adviser_sf10_access_requests") return { href: "/registrar/adviser-access" };
   if (n.sourceTable === "sf10_records") return { href: "/registrar/sf10" };
+  if (n.sourceTable === "sf10_submissions") return { href: "/registrar/sf10/review" };
   if (n.sourceTable === "subjects" || n.sourceTable === "sections" || n.sourceTable === "teacher_subject_assignments")
     return { href: "/registrar/academics" };
   return null;
@@ -456,6 +464,7 @@ export function recordKeeperNotificationTarget(n: {
   if (n.sourceTable === "final_grades") return { href: "/record-keeper/final-grades" };
   if (n.sourceTable === "adviser_sf10_access_requests") return { href: "/record-keeper/adviser-access" };
   if (n.sourceTable === "sf10_records") return { href: "/record-keeper/sf10" };
+  if (n.sourceTable === "sf10_submissions") return { href: "/record-keeper/sf10/review" };
   if (n.sourceTable === "subjects" || n.sourceTable === "sections" || n.sourceTable === "teacher_subject_assignments")
     return { href: "/record-keeper/academics" };
   return null;

@@ -38,7 +38,11 @@ export function useCoordinatorBooking({ selected, meetings, invalidateReferrals 
     const target = bookTarget ?? selected;
     if (!target) return null;
     if (selected && target.id === selected.id && meetings.length > 0) {
-      const pending = meetings.find((m) => !m.attended);
+      // Only an open, unconfirmed booking can be moved. A missed booking keeps
+      // its row and a new meeting is booked instead.
+      const pending = meetings.find(
+        (m) => !m.attended && !m.parentConfirmedAt,
+      );
       if (pending) {
         return {
           id: pending.id,
@@ -51,7 +55,7 @@ export function useCoordinatorBooking({ selected, meetings, invalidateReferrals 
       return null;
     }
     const rowMeeting = target.meeting ?? null;
-    if (rowMeeting && !rowMeeting.attended && rowMeeting.id) {
+    if (rowMeeting && !rowMeeting.attended && !rowMeeting.parentConfirmedAt && rowMeeting.id) {
       return {
         id: rowMeeting.id,
         datetime: rowMeeting.datetime,

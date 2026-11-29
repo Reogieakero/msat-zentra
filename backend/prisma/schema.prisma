@@ -296,6 +296,8 @@ model User {
   sf10Records         Sf10Record[]           @relation("Sf10VerifiedBy")
   sf10Validated       Sf10Record[]           @relation("Sf10ValidatedBy")
   sf10Versions        Sf10RecordVersion[]
+  sf10SubmissionsSent Sf10Submission[]       @relation("Sf10SubmissionAdviser")
+  sf10SubmissionsReviewed Sf10Submission[]   @relation("Sf10SubmissionReviewer")
   auditLogs           AuditLog[]
   notifications       Notification[]
   refreshTokens       RefreshToken[]
@@ -1460,9 +1462,19 @@ model Sf10Record {
   verifiedByUser    User?          @relation("Sf10VerifiedBy", fields: [verifiedBy], references: [id])
   validatedByUser   User?          @relation("Sf10ValidatedBy", fields: [validatedBy], references: [id])
   versions          Sf10RecordVersion[]
+  submissions       Sf10Submission[]
 
-  @@unique([lrn, desk])
+  /**
+   * One record per (LRN, desk) — but only while it is OPEN. A released record
+   * is archived (`archivedAt` set) and stays in the vault as that school year's
+   * form; the next school year opens a new record for the same learner, seeded
+   * from the released copy by `carryForwardReleasedRecord`. The unique
+   * constraint is therefore a partial index in SQL
+   * (`Sf10Record_open_lrn_desk_key`), which Prisma cannot express:
+   * `UNIQUE (lrn, desk) WHERE "archivedAt" IS NULL`.
+   */
   @@index([lrn])
+  @@index([lrn, desk])
 }
 
 model Sf10RecordVersion {
@@ -1475,6 +1487,47 @@ model Sf10RecordVersion {
   changedAt       DateTime  @default(now())
   sf10Record      Sf10Record @relation(fields: [sf10RecordId], references: [id], onDelete: Cascade)
   changer         User      @relation(fields: [changedBy], references: [id])
+}
+
+/// An adviser's auto-fill render sent to its banded registry desk for review.
+/// Approving copies the render onto the record's original file and moves the
+/// submission into the desk's vault.
+enum Sf10SubmissionStatus {
+  pending
+  approved
+  rejected
+}
+
+model Sf10Submission {
+  id             String                @id @default(uuid())
+  recordId       String
+  versionNumber  Int
+  lrn            String
+  learnerName    String?
+  gradeLevel     GradeLevel?
+  desk           Sf10Desk
+  sectionId      String?
+  sectionName    String?
+  termNumber     Int?
+  schoolYearName String?
+  adviserId      String
+  /// The auto-fill render this version produced (PDF/XLSX public URL).
+  fileUrl        String
+  /// Subjects read off the render, shown as the extraction on the review desk.
+  extraction     Json?
+  status         Sf10SubmissionStatus  @default(pending)
+  note           String?
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  record         Sf10Record @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  adviser        User       @relation("Sf10SubmissionAdviser", fields: [adviserId], references: [id])
+  reviewer       User?      @relation("Sf10SubmissionReviewer", fields: [reviewedBy], references: [id])
+
+  @@unique([recordId, versionNumber])
+  @@index([desk, status])
+  @@index([adviserId])
 }
 
 model AuditLog {

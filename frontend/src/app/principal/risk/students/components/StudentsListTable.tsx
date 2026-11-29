@@ -2,25 +2,14 @@
 
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Search,
-  ShieldCheck,
-  X,
-} from "lucide-react";
+import { Search, ShieldCheck, X } from "lucide-react";
 import { PrincipalEmptyState } from "../../../components/PrincipalEmptyCard";
 import { useTerm } from "@/lib/term/TermContext";
 import { usePersistentState } from "@/lib/hooks/usePersistentState";
 import { Button } from "@/components/ui/button";
-import { Pill } from "@/components/ui/pill";
 import { Input } from "@/components/ui/input";
 import { InsightCallout } from "@/components/ui/insight-callout";
 import { FilterTabs } from "@/components/ui/filter-tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableRow,
-} from "@/components/ui/table";
 import {
   FACTOR_CHIP,
   FACTOR_LABELS,
@@ -28,11 +17,11 @@ import {
   type RiskLevelKey,
 } from "@/services/principal/riskStudents.types";
 import { fetchAllRiskStudents } from "@/services/principal/riskStudents.service";
-import { riskTone } from "@/lib/labels/status-tone";
 import styles from "./StudentsListTable.module.css";
 import { KanbanBoard } from "@/components/ui/kanban-board";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { PAGE_SIZE, Pagination } from "@/components/shared/pagination";
+import { cn } from "@/lib/utils";
 
 const FACTORS: RiskFactor[] = ["Academic", "Attendance", "Behavioral"];
 
@@ -43,15 +32,17 @@ const FACTOR_RULE: Record<RiskFactor, string> = {
   Behavioral: "One or more anecdotal records",
 };
 
-// Shared Pill tones: Academic amber, Attendance green, Anecdotal blue.
-const FACTOR_TONE: Record<RiskFactor, "amber" | "green" | "blue"> = {
-  Academic: "amber",
-  Attendance: "green",
-  Behavioral: "blue",
+const RISK_COLOR: Record<RiskLevelKey, string> = {
+  High: "#dc2626",
+  Moderate: "#f59e0b",
+  Low: "#16a34a",
 };
 
 export type RiskFilter = "all" | RiskLevelKey;
 export type FactorFilter = "all" | RiskFactor;
+
+const HEADER_CELL =
+  "px-4 py-2.5 text-left text-[12px] font-medium tracking-[0.02em] whitespace-nowrap text-muted-foreground";
 
 export function StudentsListTable({
   selectedSection,
@@ -189,16 +180,19 @@ export function StudentsListTable({
       icon={<ShieldCheck size={14} aria-hidden="true" />}
       headerToolbar={
         <>
-          <Pill tone="green" label="Data source">
-            Adviser-shared
-          </Pill>
           <FilterTabs
             label="Filter by risk level"
+            variant="tags"
             options={[
-              { value: "all", label: "All levels", count: sectionCounts.all },
-              { value: "High", label: "High", count: sectionCounts.High },
-              { value: "Moderate", label: "Moderate", count: sectionCounts.Moderate },
-              { value: "Low", label: "Low", count: sectionCounts.Low },
+              { value: "all", label: "All levels", count: sectionCounts.all, tone: "neutral" },
+              { value: "High", label: "High", count: sectionCounts.High, tone: "neutral" },
+              {
+                value: "Moderate",
+                label: "Moderate",
+                count: sectionCounts.Moderate,
+                tone: "neutral",
+              },
+              { value: "Low", label: "Low", count: sectionCounts.Low, tone: "neutral" },
             ]}
             value={riskFilter}
             onChange={(next) => applyRisk(next as RiskFilter)}
@@ -206,7 +200,7 @@ export function StudentsListTable({
           <div className={styles.searchWrap}>
             <Search className={styles.searchIcon} aria-hidden="true" />
             <Input
-              className={`${styles.search} rounded-[16px]`}
+              className={styles.search}
               placeholder="Search name or LRN…"
               value={query}
               onChange={(e) => applySearch(e.target.value)}
@@ -219,9 +213,14 @@ export function StudentsListTable({
         <div className={styles.filterBar} role="group" aria-label="Learner filters">
           <FilterTabs
             label="Filter by risk factor"
+            variant="tags"
             options={[
-              { value: "all", label: "All factors" },
-              ...FACTORS.map((factor) => ({ value: factor, label: FACTOR_LABELS[factor] })),
+              { value: "all", label: "All factors", tone: "neutral" },
+              ...FACTORS.map((factor) => ({
+                value: factor,
+                label: FACTOR_LABELS[factor],
+                tone: "neutral" as const,
+              })),
             ]}
             value={factorFilter}
             onChange={(next) => applyFactor(next as FactorFilter)}
@@ -274,13 +273,9 @@ export function StudentsListTable({
     >
       <div className={`${styles.tableBody} relative`} aria-busy={showSkeleton || undefined}>
         {showSkeleton ? (
-          <div className={styles.tableWrap} aria-label="Loading at-risk learners" aria-busy="true">
-            <Table aria-label="At-risk learners">
-              <TableBody>
-                <SkeletonRows />
-              </TableBody>
-            </Table>
-          </div>
+          <TableFrame label="Loading at-risk learners">
+            <SkeletonRows />
+          </TableFrame>
         ) : isError && rows.length === 0 ? (
           <div className={styles.empty} role="alert">
             <p className={styles.emptyText}>Couldn&apos;t load at-risk learners.</p>
@@ -312,123 +307,162 @@ export function StudentsListTable({
             />
           )
         ) : (
-          <div className={styles.tableWrap}>
-            <Table aria-label="At-risk learners" className="w-full table-fixed">
-              <colgroup>
-                <col className={styles.colName} />
-                <col className={styles.colSection} />
-                <col className={styles.colRisk} />
-                <col className={styles.colFactors} />
-              </colgroup>
-              <TableBody>
-                {rows.map((student, index) => {
-                  const expanded = openId === student.studentId;
-                  return (
-                    <React.Fragment key={student.studentId}>
-                      <TableRow
-                        className={`${styles.rowIn} ${styles.clickableRow} ${
-                          expanded ? styles.rowOpen : ""
-                        }`}
-                        style={{ animationDelay: `${40 + Math.min(index, 11) * 30}ms` }}
-                        onClick={() => toggleRow(student.studentId)}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            toggleRow(student.studentId);
-                          }
-                        }}
-                        tabIndex={0}
-                        aria-label={`${student.name}, ${student.section}, ${student.riskLevel} risk — ${
-                          expanded ? "hide" : "show"
-                        } rule detail`}
-                      >
-                        <TableCell>
-                          <div className={styles.studentCell}>
-                            <StudentMascot
-                              name={student.name}
-                              seed={student.lrn}
-                              character={student.mascot ?? undefined}
-                              size={28}
+          <TableFrame label="At-risk learners">
+            {rows.map((student, index) => {
+              const expanded = openId === student.studentId;
+              return (
+                <React.Fragment key={student.studentId}>
+                  <tr
+                    className={cn(
+                      styles.rowIn,
+                      styles.clickableRow,
+                      expanded && styles.rowOpen,
+                      "border-b border-border/60 transition-colors duration-150 hover:bg-muted/60",
+                    )}
+                    style={{ animationDelay: `${40 + Math.min(index, 11) * 30}ms` }}
+                    onClick={() => toggleRow(student.studentId)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        toggleRow(student.studentId);
+                      }
+                    }}
+                    tabIndex={0}
+                    aria-label={`${student.name}, ${student.section}, ${student.riskLevel} risk — ${
+                      expanded ? "hide" : "show"
+                    } rule detail`}
+                  >
+                    <td className="px-4 py-2.5 align-middle">
+                      <div className={styles.studentCell}>
+                        <StudentMascot
+                          name={student.name}
+                          seed={student.lrn}
+                          character={student.mascot ?? undefined}
+                          size={28}
+                        />
+                        <span className={styles.studentMeta}>
+                          <span className={styles.studentName}>{student.name}</span>
+                          <span className={styles.studentLrn}>{student.lrn}</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 align-middle">
+                      <span className={styles.cellText}>{student.section}</span>
+                    </td>
+                    <td className="px-4 py-2.5 align-middle">
+                      <span className={styles.riskTag}>
+                        <span
+                          className={styles.riskDot}
+                          style={{ background: RISK_COLOR[student.riskLevel] }}
+                          aria-hidden="true"
+                        />
+                        {student.riskLevel}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 align-middle">
+                      <span className={styles.factors}>
+                        {FACTORS.filter((factor) => student.factors[factor]).map((factor) => (
+                          <span key={factor} className={styles.factorText}>
+                            <span
+                              className={styles.factorDot}
+                              style={{ background: FACTOR_CHIP[factor] }}
+                              aria-hidden="true"
                             />
-                            <span className={styles.studentMeta}>
-                              <span className={styles.studentName}>{student.name}</span>
-                              <span className={styles.studentLrn}>{student.lrn}</span>
+                            {FACTOR_LABELS[factor]}
+                          </span>
+                        ))}
+                      </span>
+                    </td>
+                  </tr>
+                  {expanded ? (
+                    <tr className={styles.detailRow}>
+                      <td colSpan={4} className={styles.detailCell}>
+                        <div className={styles.detail}>
+                          <div className={styles.detailHead}>
+                            <span className={styles.detailTitle}>Flagged by</span>
+                            <span className={styles.detailMeta}>
+                              {student.riskCount} of 3 rules · {student.gradeLevel}
                             </span>
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          <Pill tone="green" label="Section" className={styles.sectionPill}>
-                            {student.section}
-                          </Pill>
-                        </TableCell>
-                        <TableCell>
-                          <Pill tone={riskTone(student.riskLevel)} label="Risk level">
-                            {student.riskLevel}
-                          </Pill>
-                        </TableCell>
-                        <TableCell>
-                          <span className={styles.factors}>
-                            {FACTORS.filter((factor) => student.factors[factor]).map((factor) => (
-                              <Pill
-                                key={factor}
-                                tone={FACTOR_TONE[factor]}
-                                label={`${FACTOR_LABELS[factor]} factor`}
-                              >
-                                {FACTOR_LABELS[factor]}
-                              </Pill>
-                            ))}
-                          </span>
-                        </TableCell>
-                      </TableRow>
-                      {expanded ? (
-                        <TableRow className={styles.detailRow}>
-                          <TableCell colSpan={4} className={styles.detailCell}>
-                            <div className={styles.detail}>
-                              <div className={styles.detailHead}>
-                                <span className={styles.detailTitle}>Flagged by</span>
-                                <span className={styles.detailMeta}>
-                                  {student.riskCount} of 3 rules · {student.gradeLevel}
-                                </span>
-                              </div>
-                              <ul className={styles.detailList}>
-                                {FACTORS.map((factor) => {
-                                  const on = student.factors[factor];
-                                  return (
-                                    <li
-                                      key={factor}
-                                      className={`${styles.detailItem} ${
-                                        on ? styles.detailOn : styles.detailOff
-                                      }`}
-                                    >
-                                      <span
-                                        className={styles.detailDot}
-                                        style={{ background: FACTOR_CHIP[factor] }}
-                                        aria-hidden="true"
-                                      />
-                                      <span className={styles.detailLabel}>
-                                        {FACTOR_LABELS[factor]}
-                                      </span>
-                                      <span className={styles.detailHint}>{FACTOR_RULE[factor]}</span>
-                                      <span className={styles.detailState}>
-                                        {on ? "Flagged" : "Clear"}
-                                      </span>
-                                    </li>
-                                  );
-                                })}
-                              </ul>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ) : null}
-                    </React.Fragment>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+                          <ul className={styles.detailList}>
+                            {FACTORS.map((factor) => {
+                              const on = student.factors[factor];
+                              return (
+                                <li
+                                  key={factor}
+                                  className={`${styles.detailItem} ${
+                                    on ? styles.detailOn : styles.detailOff
+                                  }`}
+                                >
+                                  <span
+                                    className={styles.detailDot}
+                                    style={{ background: FACTOR_CHIP[factor] }}
+                                    aria-hidden="true"
+                                  />
+                                  <span className={styles.detailLabel}>
+                                    {FACTOR_LABELS[factor]}
+                                  </span>
+                                  <span className={styles.detailHint}>{FACTOR_RULE[factor]}</span>
+                                  <span className={styles.detailState}>
+                                    {on ? "Flagged" : "Clear"}
+                                  </span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : null}
+                </React.Fragment>
+              );
+            })}
+          </TableFrame>
         )}
       </div>
     </KanbanBoard>
+  );
+}
+
+/** The shared data-list frame: rounded card, muted 12px header, plain rows. */
+function TableFrame({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={styles.dataList}>
+      <table
+        aria-label={label}
+        className="w-full border-collapse text-[13px]"
+      >
+        <colgroup>
+          <col className={styles.colName} />
+          <col className={styles.colSection} />
+          <col className={styles.colRisk} />
+          <col className={styles.colFactors} />
+        </colgroup>
+        <thead>
+          <tr className="border-b border-border">
+            <th scope="col" className={HEADER_CELL}>
+              Student
+            </th>
+            <th scope="col" className={HEADER_CELL}>
+              Section
+            </th>
+            <th scope="col" className={HEADER_CELL}>
+              Risk
+            </th>
+            <th scope="col" className={HEADER_CELL}>
+              Factors
+            </th>
+          </tr>
+        </thead>
+        <tbody className="[&>tr:last-child>td]:border-b-0">{children}</tbody>
+      </table>
+    </div>
   );
 }
 
@@ -436,29 +470,29 @@ function SkeletonRows() {
   return (
     <>
       {Array.from({ length: 6 }).map((_, i) => (
-        <TableRow key={i}>
-          <TableCell>
+        <tr key={i} className="border-b border-border/60 last:border-b-0">
+          <td className="px-4 py-2.5 align-middle">
             <div className={styles.studentCell}>
-              <span className={styles.skelAvatar} />
+              <span className={styles.skelAvatar} data-slot="skeleton" />
               <span className={styles.studentMeta}>
-                <span className={styles.skelName} />
-                <span className={styles.skelLrn} />
+                <span className={styles.skelName} data-slot="skeleton" />
+                <span className={styles.skelLrn} data-slot="skeleton" />
               </span>
             </div>
-          </TableCell>
-          <TableCell>
-            <span className={styles.skelCell} style={{ width: "60%" }} />
-          </TableCell>
-          <TableCell>
-            <span className={styles.skelChip} />
-          </TableCell>
-          <TableCell>
+          </td>
+          <td className="px-4 py-2.5 align-middle">
+            <span className={styles.skelCell} style={{ width: "60%" }} data-slot="skeleton" />
+          </td>
+          <td className="px-4 py-2.5 align-middle">
+            <span className={styles.skelCell} style={{ width: "50%" }} data-slot="skeleton" />
+          </td>
+          <td className="px-4 py-2.5 align-middle">
             <span className={styles.factors}>
-              <span className={styles.skelChip} />
-              <span className={styles.skelChip} />
+              <span className={styles.skelCell} style={{ width: "4rem" }} data-slot="skeleton" />
+              <span className={styles.skelCell} style={{ width: "3.5rem" }} data-slot="skeleton" />
             </span>
-          </TableCell>
-        </TableRow>
+          </td>
+        </tr>
       ))}
     </>
   );

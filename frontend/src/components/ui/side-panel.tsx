@@ -26,6 +26,12 @@ const SIDE_WIDTH_CLASSES = {
     "2xl": "data-[side=right]:sm:max-w-2xl",
     "3xl": "data-[side=right]:sm:max-w-3xl",
     "4xl": "data-[side=right]:sm:max-w-4xl",
+    // Half the viewport — for report/detail drawers that need a real canvas
+    // but should never take the whole screen away from the board underneath.
+    // The width is pinned as well as capped: the base sheet ships a
+    // `w-[calc(100vw-2rem)]`, and relying on max-width alone lost to the
+    // later-compiled max-width utility in some builds.
+    half: "data-[side=right]:sm:w-[50vw] data-[side=right]:sm:max-w-[50vw]",
   },
   left: {
     sm: "data-[side=left]:sm:max-w-sm",
@@ -35,6 +41,7 @@ const SIDE_WIDTH_CLASSES = {
     "2xl": "data-[side=left]:sm:max-w-2xl",
     "3xl": "data-[side=left]:sm:max-w-3xl",
     "4xl": "data-[side=left]:sm:max-w-4xl",
+    half: "data-[side=left]:sm:w-[50vw] data-[side=left]:sm:max-w-[50vw]",
   },
 } as const
 

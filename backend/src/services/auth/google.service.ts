@@ -4,7 +4,7 @@ import { getEnv } from "../../config/env.js";
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
 import { writeAudit } from "../../lib/audit.js";
-import { roleKindToRoles } from "../../modules/auth/auth.repository.js";
+import { KNOWN_ROLES, roleKindToRoles } from "../../modules/auth/auth.repository.js";
 import { encryptContact } from "../../lib/contact-crypto.js";
 import type { Role } from "../../generated/prisma/client.js";
 import { issueSession, notifyPendingSignup } from "./session.service.js";
@@ -98,18 +98,23 @@ function findUserByEmail(email: string) {
 
 export async function exchangeGoogleSession(
   supabaseAccessToken: string,
-  portalRole: GooglePortalRole,
+  portalRole: GooglePortalRole | null,
   intent: GoogleIntent = "login",
   ip?: string | null,
 ): Promise<GoogleExchangeResult> {
+  // Sign-up has to know which kind of account to create; sign-in does not, and
+  // the unified /login page sends no portal at all.
+  if (intent === "signup" && !portalRole) {
+    throw new AppError(400, "PORTAL_REQUIRED", "Choose an account type before signing up with Google.");
+  }
   const identity = await verifySupabaseToken(supabaseAccessToken);
   const user = await findUserByEmail(identity.email);
 
   if (!user) {
     // Sign-in never auto-creates an account. The client shows a "no account
     // for this Google session" message with a sign-up link instead.
-    if (intent === "login") return { status: "noAccount", portal: portalRole };
-    return createPendingGoogleUser(identity, portalRole);
+    if (intent === "login") return { status: "noAccount", portal: portalRole ?? "student" };
+    return createPendingGoogleUser(identity, portalRole as GooglePortalRole);
   }
 
   if (user.status === "suspended") {
@@ -133,7 +138,7 @@ export async function exchangeGoogleSession(
     return { status: "pending" };
   }
 
-  const allowedRoles = roleKindToRoles[portalRole] ?? [];
+  const allowedRoles = portalRole ? roleKindToRoles[portalRole] ?? [] : KNOWN_ROLES;
   if (!allowedRoles.includes(user.role)) {
     throw new AppError(403, "ROLE_MISMATCH", "This account cannot sign in through this portal.");
   }

@@ -11,10 +11,9 @@ import {
   UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Pill } from "@/components/ui/pill";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { cn } from "@/lib/utils";
-import { outcomeLabel, outcomeTone, riskTone } from "@/lib/labels/status-tone";
+import { outcomeLabel } from "@/lib/labels/status-tone";
 import type { InterventionSession, RiskSnapshotStudent } from "../types";
 import {
   FACTOR_META,
@@ -27,9 +26,9 @@ import { canAlert } from "./intervention-helpers";
 import styles from "./InterventionBriefing.module.css";
 
 const LANE_COPY = {
-  "needs-plan": { label: "No session booked", tone: "amber" as const },
-  "in-progress": { label: "Plan in progress", tone: "blue" as const },
-  recovering: { label: "Recovering", tone: "green" as const },
+  "needs-plan": { label: "No session booked", color: "#f59e0b" },
+  "in-progress": { label: "Plan in progress", color: "#3b82f6" },
+  recovering: { label: "Recovering", color: "#16a34a" },
 };
 
 const SESSION_STATUS_COPY: Record<string, string> = {
@@ -174,24 +173,34 @@ export function LearnerDossier({
         <div className={styles.identity}>
           <h2 className={styles.name}>{student.studentName}</h2>
           <div className={styles.metaRow}>
-            <Pill label="Grade level" field="grade">
-              {student.gradeLevel}
-            </Pill>
-            <Pill label="Section" field="section">
-              {student.section}
-            </Pill>
-            <Pill label="LRN" field="lrn" className="tabular-nums">
-              {student.lrn}
-            </Pill>
+            <span>Grade {student.gradeLevel}</span>
+            <span className={styles.metaDot} aria-hidden="true">
+              ·
+            </span>
+            <span>{student.section}</span>
+            <span className={styles.metaDot} aria-hidden="true">
+              ·
+            </span>
+            <span className="tabular-nums">{student.lrn}</span>
           </div>
         </div>
         <div className={styles.statusCol}>
-          <Pill tone={riskTone(student.riskLevel)} label="Risk level">
+          <span className={styles.statusLine}>
+            <span
+              className={styles.statusDot}
+              style={{ background: RISK_COLOR[student.riskLevel] }}
+              aria-hidden="true"
+            />
             {student.riskLevel} risk
-          </Pill>
-          <Pill tone={laneCopy.tone} label="Plan status">
+          </span>
+          <span className={styles.statusLine}>
+            <span
+              className={styles.statusDot}
+              style={{ background: laneCopy.color }}
+              aria-hidden="true"
+            />
             {laneCopy.label}
-          </Pill>
+          </span>
           <span className={styles.detected}>
             Detected{" "}
             {detected === null ? "—" : detected <= 0 ? "today" : `${humanAge(detected)} ago`}
@@ -285,9 +294,9 @@ export function LearnerDossier({
             Guidance response
           </h3>
           {intervention ? (
-            <Pill tone={outcomeTone(intervention.outcomeStatus)} label="Plan outcome">
+            <span className={styles.blockHint}>
               {outcomeLabel(intervention.outcomeStatus)}
-            </Pill>
+            </span>
           ) : (
             <span className={styles.blockHint}>No plan opened</span>
           )}
@@ -306,20 +315,7 @@ export function LearnerDossier({
               </div>
               <div>
                 <dt>Approval</dt>
-                <dd>
-                  <Pill
-                    tone={
-                      intervention.approvalStatus === "approved"
-                        ? "green"
-                        : intervention.approvalStatus === "pending"
-                          ? "amber"
-                          : "neutral"
-                    }
-                    label="Approval status"
-                  >
-                    {prettyEnum(intervention.approvalStatus)}
-                  </Pill>
-                </dd>
+                <dd>{prettyEnum(intervention.approvalStatus)}</dd>
               </div>
             </dl>
             <p className={styles.action}>

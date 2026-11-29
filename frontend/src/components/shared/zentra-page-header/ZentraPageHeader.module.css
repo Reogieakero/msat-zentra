@@ -8,6 +8,10 @@
   border-bottom: 1px solid var(--border);
 }
 
+.headerNoDivider {
+  border-bottom: none;
+}
+
 .headerText {
   display: flex;
   flex-direction: column;

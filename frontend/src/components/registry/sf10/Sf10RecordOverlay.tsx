@@ -1,12 +1,7 @@
 "use client";
 
 import { FileText } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { SidePanel } from "@/components/ui/side-panel";
 import {
   Sf10DetailContent,
   Sf10MetaToggles,
@@ -14,10 +9,11 @@ import {
 import styles from "./sf10.module.css";
 
 /**
- * SF10 record overlay — the record report opens on top of the board/list
- * instead of navigating (the /{desk}/sf10/{id} route stays as the deep-link
- * fallback). Two-column report body; the dialog clips horizontally so the
- * board never grows a sideways scrollbar, only the vertical report scroll.
+ * SF10 record drawer — the record report slides in from the right at half the
+ * viewport instead of taking over the screen (the /{desk}/sf10/{id} route
+ * stays as the deep-link fallback). The header stays pinned with the trail /
+ * version controls, the body owns the only scroll, and the report stacks into
+ * one column so it reads top-to-bottom inside the narrower panel.
  */
 export function Sf10RecordOverlay({
   desk,
@@ -29,40 +25,38 @@ export function Sf10RecordOverlay({
   onClose: () => void;
 }) {
   return (
-    <Dialog
+    <SidePanel
       open={recordId !== null}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
+      onClose={onClose}
+      label="SF10 record report"
+      width="half"
+      showCloseButton
     >
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 shadow-none sm:max-w-[72rem]">
-        <div className="flex items-center justify-between gap-3 border-b border-border py-2.5 pr-12 pl-4">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
-              <FileText size={14} aria-hidden />
-            </span>
-            <div className="min-w-0">
-              <DialogTitle className="truncate text-sm font-semibold text-foreground">
-                SF10 record report
-              </DialogTitle>
-              <p className="truncate text-[12px] text-muted-foreground">
-                {desk === "registrar" ? "Grades 11–12" : "Grades 7–10"} · filed SF10,
-                grade-by-grade check, and record actions
-              </p>
-            </div>
+      <header className="flex shrink-0 items-start justify-between gap-3 border-b border-border px-4 py-3 pr-14">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <FileText size={15} aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-semibold text-foreground">
+              SF10 record report
+            </h2>
+            <p className="truncate text-[12px] text-muted-foreground">
+              {desk === "registrar" ? "Grades 11–12" : "Grades 7–10"} · filed
+              record, grade-by-grade check and actions
+            </p>
           </div>
-          {recordId ? <Sf10MetaToggles desk={desk} id={recordId} /> : null}
         </div>
-        <DialogDescription className="sr-only">
-          Record report — learner details, grade-by-grade subjects, subjects not taken,
-          and record actions.
-        </DialogDescription>
-        <div
-          className={`min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-4 ${styles.overlayScroll}`}
-        >
-          {recordId ? <Sf10DetailContent desk={desk} id={recordId} /> : null}
-        </div>
-      </DialogContent>
-    </Dialog>
+        {recordId ? <Sf10MetaToggles desk={desk} id={recordId} /> : null}
+      </header>
+
+      <div
+        className={`min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-4 ${styles.overlayScroll}`}
+      >
+        {recordId ? (
+          <Sf10DetailContent desk={desk} id={recordId} layout="stacked" />
+        ) : null}
+      </div>
+    </SidePanel>
   );
 }

@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 import { WEEK_LABELS_SHORT } from "@/services/teacher/schedule";
 import { formatRange } from "@/components/schedule/schedule-time";
 import cardStyles from "@/app/principal/academics/assign/components/sections-kanban.module.css";
-import scheduleCardStyles from "@/app/admin/academics/schedule/components/schedule-overview-board.module.css";
+import scheduleCardStyles from "@/components/schedule/section-overview.module.css";
 import type { MyClass, MySlot, PeriodTimes } from "./class-types";
 
 interface Props {

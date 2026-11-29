@@ -3,17 +3,22 @@
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import {
-  ArrowUpRight,
-  BookOpen,
-  Layers,
-} from "lucide-react";
+import { BookOpen, Eye, Layers } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { SearchField } from "@/components/ui/search-field";
 import { Pill } from "@/components/ui/pill";
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { InsightCallout } from "@/components/ui/insight-callout";
 import { formatGrade } from "@/lib/utils";
 import {
   fetchRegistrySubjects,
@@ -21,6 +26,7 @@ import {
 } from "@/services/registry/academics.service";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
 import { SubjectLearnersOverlay } from "@/components/registry/academics/subject-learners-overlay";
+import cascade from "@/components/shared/desk-cascade.module.css";
 import styles from "./subject-catalog.module.css";
 
 /** Stacked pass/fail meter used on every subject row. */
@@ -60,107 +66,106 @@ function SubjectRow({
   index: number;
   onOpen: (subject: RegistrySubject) => void;
 }) {
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLLIElement>) => {
-    if (event.target !== event.currentTarget) return;
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onOpen(subject);
-    }
-  };
-
   return (
-    <li
-      style={{ animationDelay: `${Math.min(index, 11) * 35}ms` }}
-      className={styles.row}
+    <TableRow
+      style={{ animationDelay: `${450 + Math.min(index, 11) * 140}ms` }}
       onClick={() => onOpen(subject)}
-      onKeyDown={handleKeyDown}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen(subject);
+        }
+      }}
       tabIndex={0}
-      role="button"
-      aria-label={`Open ${subject.name} learners`}
+      aria-label={`${subject.name} — view learners`}
+      className={styles.row}
     >
-      <div className={`${styles.cell} ${styles.cellSubject}`}>
-        <span className={styles.subjectIcon} aria-hidden>
-          <BookOpen size={14} />
-        </span>
-        <div className={styles.personText}>
-          <p className={styles.personName} title={subject.name}>
-            {subject.name}
-          </p>
-          <span className={styles.personLrn}>{subject.code}</span>
+      <TableCell className="truncate">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className={styles.subjectIcon} aria-hidden>
+            <BookOpen size={14} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <span
+              className="block truncate text-[13px] font-semibold text-primary"
+              title={subject.name}
+            >
+              {subject.name}
+            </span>
+            <span
+              className="mt-0.5 block max-w-full truncate font-mono text-[12px] tabular-nums text-muted-foreground"
+              title={subject.code}
+            >
+              {subject.code}
+            </span>
+          </div>
         </div>
-      </div>
+      </TableCell>
 
-      <div className={`${styles.cell} ${styles.cellGrade}`}>
+      <TableCell className="truncate">
         <Pill tone="blue" label="Grade level">
           {formatGrade(String(subject.gradeLevel))}
         </Pill>
-      </div>
+      </TableCell>
 
-      <div className={`${styles.cell} ${styles.cellMetaRow} ${styles.cellCategory}`}>
-        <span className={styles.cellValue}>{subject.category}</span>
-        <span className={styles.cellMuted}>
+      <TableCell className="truncate">
+        <span className="text-[12px] text-foreground" title={subject.category}>
+          {subject.category}
+        </span>
+        <span className="mt-0.5 block text-[12px] text-muted-foreground">
           {subject.active ? "Offered" : "Inactive"}
         </span>
-      </div>
+      </TableCell>
 
-      <div className={`${styles.cell} ${styles.cellMetaRow} ${styles.cellEnrolled}`}>
-        <span className={styles.cellLabel}>Enrolled</span>
-        <span className={styles.cellValue}>{subject.enrolled}</span>
-      </div>
+      <TableCell className="text-right">
+        <span className="text-[12px] tabular-nums text-muted-foreground">
+          {subject.enrolled}
+        </span>
+      </TableCell>
 
-      <div className={`${styles.cell} ${styles.cellMetaRow} ${styles.cellPassed}`}>
-        <span className={styles.cellLabel}>Passed</span>
-        <span className={`${styles.cellValue} ${styles.cellPassedValue}`}>
+      <TableCell className="text-right">
+        <span className="text-[12px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
           {subject.passed}
         </span>
-      </div>
+      </TableCell>
 
-      <div className={`${styles.cell} ${styles.cellMetaRow} ${styles.cellFailed}`}>
-        <span className={styles.cellLabel}>Failed</span>
-        <span className={`${styles.cellValue} ${styles.cellFailedValue}`}>
+      <TableCell className="text-right">
+        <span className="text-[12px] font-semibold tabular-nums text-red-600 dark:text-red-400">
           {subject.failed}
         </span>
-      </div>
+      </TableCell>
 
-      <div className={`${styles.cell} ${styles.cellOutcome}`}>
+      <TableCell>
         <OutcomeMeter passed={subject.passed} failed={subject.failed} />
-      </div>
+      </TableCell>
 
-      <div className={`${styles.cell} ${styles.cellAction}`}>
-        <Button
-          variant="outline"
-          className="h-6 gap-1 bg-card px-2 text-[12px] text-foreground"
-          aria-label={`View ${subject.name} learners`}
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpen(subject);
-          }}
+      <TableCell>
+        <div
+          className="flex items-center justify-end"
+          onClick={(e) => e.stopPropagation()}
         >
-          <ArrowUpRight size={12} className="text-amber-500" aria-hidden />
-          View learners
-        </Button>
-      </div>
-    </li>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={`View ${subject.name} learners`}
+            title="View learners"
+            onClick={() => onOpen(subject)}
+          >
+            <Eye size={13} aria-hidden />
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }
-
-const HEAD_LABELS: { key: string; label: string; className?: string }[] = [
-  { key: "subject", label: "Subject" },
-  { key: "grade", label: "Grade" },
-  { key: "category", label: "Category", className: styles.headCategory },
-  { key: "enrolled", label: "Enrolled" },
-  { key: "passed", label: "Passed" },
-  { key: "failed", label: "Failed" },
-  { key: "outcome", label: "Outcome" },
-  { key: "action", label: "" },
-];
 
 /** Filter chips the live toolbar shows: All + one per banded grade. */
 const SKEL_TAGS = [5, 7, 7, 7];
 
 /**
  * Loading state for the subject catalog — one shimmer sweep over a copy of the
- * live layout (header + count pill, grade tags + search, the list panel head
+ * live layout (header + count pill, grade tags + search, the data table head
  * and six rows), so nothing shifts when the catalog lands.
  */
 function SubjectCatalogSkeleton() {
@@ -192,36 +197,55 @@ function SubjectCatalogSkeleton() {
             <Skeleton className={styles.skelSearch} />
           </div>
 
-          <div className={styles.listPanel} role="status" aria-label="Loading subjects">
-            <div className={styles.listHead} aria-hidden>
-              {HEAD_LABELS.map((head) => (
-                <span key={head.key} className={head.className}>
-                  <Skeleton className={styles.skelHeadLabel} />
-                </span>
-              ))}
-            </div>
-            <ul className={styles.listBody} aria-hidden>
-              {Array.from({ length: 6 }).map((_, row) => (
-                <li key={row} className={styles.skelRow}>
-                  <div className={styles.skelPersonCell}>
-                    <Skeleton className={styles.skelAvatar} />
-                    <div className={styles.skelPersonLines}>
-                      <Skeleton className={styles.skelBar} style={{ width: "8rem" }} />
-                      <Skeleton className={styles.skelBar} style={{ width: "4.5rem" }} />
-                    </div>
-                  </div>
-                  <Skeleton className={styles.skelPill} style={{ width: "4rem" }} />
-                  <div className={`${styles.cell} ${styles.cellCategory}`}>
-                    <Skeleton className={styles.skelBar} style={{ width: "3.5rem" }} />
-                  </div>
-                  <Skeleton className={styles.skelBar} style={{ width: "2.25rem" }} />
-                  <Skeleton className={styles.skelBar} style={{ width: "2.25rem" }} />
-                  <Skeleton className={styles.skelBar} style={{ width: "2.25rem" }} />
-                  <Skeleton className={styles.skelMeter} />
-                  <Skeleton className={styles.skelAction} />
-                </li>
-              ))}
-            </ul>
+          <div className={styles.tableWrap} role="status" aria-label="Loading subjects">
+            <Table className="w-full table-fixed">
+              <TableHeader>
+                <TableRow className="bg-muted/50 [&>th]:border-t-0">
+                  <TableHead className="h-10 w-[32%]">Subject</TableHead>
+                  <TableHead className="h-10 w-[10%]">Grade</TableHead>
+                  <TableHead className="h-10 w-[18%]">Category</TableHead>
+                  <TableHead className="h-10 w-[9%] text-right">Enrolled</TableHead>
+                  <TableHead className="h-10 w-[9%] text-right">Passed</TableHead>
+                  <TableHead className="h-10 w-[9%] text-right">Failed</TableHead>
+                  <TableHead className="h-10 w-[9%]">Outcome</TableHead>
+                  <TableHead className="h-10 w-[4%]" aria-hidden />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <TableRow key={i} aria-hidden>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Skeleton className={styles.skelAvatar} />
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                          <Skeleton className="h-3 w-40 max-w-full" />
+                          <Skeleton className="h-2.5 w-24" />
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-3 w-24" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="ml-auto h-3 w-8" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="ml-auto h-3 w-8" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="ml-auto h-3 w-8" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className={styles.skelMeter} />
+                    </TableCell>
+                    <TableCell />
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
         </div>
       </section>
@@ -231,9 +255,9 @@ function SubjectCatalogSkeleton() {
 
 /**
  * Registry academics — the banded subject catalog (record keeper G7–10,
- * registrar G11-12). Grade tabs + search over one list panel, in the same
- * shape as the advisory interventions desk, with a per-subject learner
- * drill-down holding the filed final grades.
+ * registrar G11-12). Grade tabs + search over one data table styled like the
+ * final-grades desk, with a per-subject learner drill-down holding the filed
+ * final grades.
  */
 export function SubjectCatalogPage({
   desk,
@@ -319,7 +343,7 @@ export function SubjectCatalogPage({
   // First load → shimmer copy of the live board, so nothing shifts on arrival.
   if (isPending && !data) return <SubjectCatalogSkeleton />;
 
-  // No catalog at all → one centered callout instead of an empty board.
+  // No catalog at all → one centered callout instead of an empty table.
   const isTrueEmpty = !isError && subjects.length === 0;
   if (isTrueEmpty) {
     return (
@@ -370,7 +394,7 @@ export function SubjectCatalogPage({
               />
             </div>
             <SearchField
-              className="w-60 max-w-full"
+              className="ml-auto w-56 shrink-0 sm:w-64"
               placeholder="Search code, learning area, or category…"
               value={q}
               onChange={setQ}
@@ -379,65 +403,74 @@ export function SubjectCatalogPage({
           </div>
         ) : null}
 
-        {isError ? (
-          <div className="flex min-h-24 flex-col items-center justify-center gap-2 py-8 text-center">
-            <p className="text-xs text-muted-foreground">Could not load subjects.</p>
-            <button
-              type="button"
-              onClick={() => refetch()}
-              className="cursor-pointer text-xs font-medium text-amber-600 underline-offset-2 hover:underline dark:text-amber-400"
-            >
-              Try again
-            </button>
-          </div>
-        ) : filtered.length === 0 ? (
-          <PageEmptyCallout
-            fit
-            action={
-              hasFilterChips ? (
-                <button
-                  type="button"
-                  className="h-6 rounded-md border border-border bg-card px-2.5 text-[12px] text-foreground transition-colors hover:bg-muted"
-                  onClick={clearFilters}
-                >
-                  Clear filters
-                </button>
-              ) : undefined
-            }
-          >
-            {q.trim() ? (
-              <>
-                No subjects match &ldquo;{q.trim()}&rdquo;. Try another code or
-                learning area.
-              </>
-            ) : (
-              <>
-                No subjects are offered for the selected grade yet. Pick another
-                grade or clear the filter.
-              </>
-            )}
-          </PageEmptyCallout>
-        ) : (
-          <div className={styles.listPanel}>
-            <div className={styles.listHead} aria-hidden="true">
-              {HEAD_LABELS.map((head) => (
-                <span key={head.key} className={head.className}>
-                  {head.label}
-                </span>
-              ))}
-            </div>
-            <ul className={styles.listBody} aria-label="Subjects on this desk">
-              {filtered.map((s, index) => (
-                <SubjectRow
-                  key={s.id}
-                  subject={s}
-                  index={index}
-                  onOpen={openRow}
-                />
-              ))}
-            </ul>
-          </div>
-        )}
+        <div className={`${styles.tableWrap} ${cascade.boardIn}`}>
+          <Table className={`${cascade.table} w-full table-fixed`}>
+            <TableHeader>
+              <TableRow className="bg-muted/50 [&>th]:border-t-0">
+                <TableHead className="h-10 w-[32%]">Subject</TableHead>
+                <TableHead className="h-10 w-[10%]">Grade</TableHead>
+                <TableHead className="h-10 w-[18%]">Category</TableHead>
+                <TableHead className="h-10 w-[9%] text-right">Enrolled</TableHead>
+                <TableHead className="h-10 w-[9%] text-right">Passed</TableHead>
+                <TableHead className="h-10 w-[9%] text-right">Failed</TableHead>
+                <TableHead className="h-10 w-[9%]">Outcome</TableHead>
+                <TableHead className="h-10 w-[4%]" aria-hidden />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isError ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={8} className="h-40 whitespace-normal">
+                    <div className="flex w-full justify-center">
+                      <InsightCallout role="status" className="w-full max-w-xl text-left">
+                        Could not load subjects. Try again in a moment.
+                      </InsightCallout>
+                    </div>
+                    <div className="mt-2 flex justify-center">
+                      <Button variant="ghost" size="sm" onClick={() => refetch()}>
+                        Try again
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : filtered.length === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={8} className="h-40 whitespace-normal">
+                    <div className="flex w-full flex-col items-center justify-center gap-2">
+                      <InsightCallout role="status" className="w-full max-w-xl text-left">
+                        {q.trim() ? (
+                          <>
+                            No subjects match &ldquo;{q.trim()}&rdquo;. Try another
+                            code or learning area.
+                          </>
+                        ) : (
+                          <>
+                            No subjects are offered for the selected grade yet.
+                            Pick another grade or clear the filter.
+                          </>
+                        )}
+                      </InsightCallout>
+                      {hasFilterChips ? (
+                        <Button variant="outline" size="sm" onClick={clearFilters}>
+                          Clear filters
+                        </Button>
+                      ) : null}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filtered.map((s, index) => (
+                  <SubjectRow
+                    key={s.id}
+                    subject={s}
+                    index={index}
+                    onOpen={openRow}
+                  />
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
       </div>
 
       <SubjectLearnersOverlay

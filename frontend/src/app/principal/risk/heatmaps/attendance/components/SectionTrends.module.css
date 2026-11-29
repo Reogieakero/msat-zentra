@@ -12,8 +12,7 @@
 .row {
   display: grid;
   grid-template-columns:
-    minmax(0, 16rem) minmax(0, 1fr) minmax(7.5rem, 10rem)
-    minmax(7.5rem, 9.5rem);
+    minmax(0, 16rem) minmax(0, 1fr) minmax(7.5rem, 9.5rem);
   align-items: center;
   column-gap: 1rem;
 }
@@ -134,8 +133,7 @@
   white-space: nowrap;
 }
 
-/* Field chips under the section name: one pill per fact, each with the shared
-   hover tooltip, instead of a dot-separated text line. */
+/* Field meta under the section name: plain muted text, no chip chrome. */
 .metaRow {
   display: flex;
   flex-wrap: wrap;
@@ -143,6 +141,13 @@
   gap: 0.25rem;
   margin-top: 0.1875rem;
   min-width: 0;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--muted-foreground);
+}
+
+.metaDot {
+  color: color-mix(in oklch, var(--muted-foreground) 55%, transparent);
 }
 
 /* ---- Daily stacked chart ------------------------------------------------ */
@@ -306,71 +311,6 @@
   white-space: normal;
 }
 
-/* ---- Weakest subject ---------------------------------------------------- */
-.colWeak {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1875rem;
-  min-width: 0;
-}
-
-.colLabel {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-
-.weakRow {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.375rem;
-  min-width: 0;
-}
-
-.weakRow strong {
-  overflow: hidden;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--foreground);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.weakRate {
-  flex-shrink: 0;
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
-  font-variant-numeric: tabular-nums;
-}
-
-.weakTrack {
-  display: block;
-  width: 100%;
-  height: 3px;
-  overflow: hidden;
-  border-radius: 999px;
-  background-color: color-mix(in oklch, var(--muted-foreground) 16%, transparent);
-}
-
-.weakFill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background-color: #d97706;
-}
-
-.weakFillLow {
-  background-color: #dc2626;
-}
-
-.muted {
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
-}
-
 /* ---- Rate column -------------------------------------------------------- */
 .colRate {
   display: flex;
@@ -381,8 +321,27 @@
   text-align: right;
 }
 
-.ratePill {
+.rateValue {
+  font-size: 0.8125rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.rateOk {
+  color: #15803d;
+}
+
+.rateLow {
+  color: #b91c1c;
+}
+
+:global(.dark) .rateOk {
+  color: #4ade80;
+}
+
+:global(.dark) .rateLow {
+  color: #f87171;
 }
 
 .rateHint {
@@ -392,8 +351,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.skelRow {
-  height: 4.375rem;
+.skelChart {
+  width: 100%;
+  height: 3.25rem;
   border-radius: var(--radius-sm);
 }
 
@@ -401,15 +361,13 @@
 @media (max-width: 1180px) {
   .rail,
   .row {
-    grid-template-columns:
-      minmax(0, 12rem) minmax(0, 1fr) minmax(6.5rem, 8rem)
-      minmax(6.5rem, 8rem);
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) minmax(6.5rem, 8rem);
     column-gap: 0.75rem;
   }
 }
 
-/* Below this width four columns stop competing: identity + rate share the
-   first line, the chart takes the full width underneath. */
+/* Below this width the three columns stop competing: identity + rate share
+   the first line, the chart takes the full width underneath. */
 @media (max-width: 900px) {
   .rail {
     display: none;
@@ -435,21 +393,6 @@
   .colChart {
     grid-column: 1 / -1;
     grid-row: 2;
-  }
-
-  .colWeak {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    grid-column: 1 / -1;
-    grid-row: 3;
-    gap: 0.375rem 0.5rem;
-  }
-
-  .colWeak .weakTrack {
-    flex: 1 1 4rem;
-    width: auto;
-    min-width: 3rem;
   }
 }
 

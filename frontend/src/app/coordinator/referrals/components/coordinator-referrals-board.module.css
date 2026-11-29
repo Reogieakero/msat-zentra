@@ -175,6 +175,16 @@
   white-space: nowrap;
 }
 
+/* Status reads as a plain coloured label, never a pill. */
+.caseStatusText {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
 /* Explicit "open" affordance in the card header — the whole card is already a
    link, but the icon gives the destination a visible, clickable target. */
 .caseOpenBtn {
@@ -242,6 +252,14 @@
   align-items: center;
   gap: 0.25rem;
   min-width: 0;
+}
+
+/* Grade as plain text beside the LRN pill. */
+.idGrade {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  white-space: nowrap;
 }
 
 .caseName {

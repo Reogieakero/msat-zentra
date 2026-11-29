@@ -8,7 +8,6 @@ import { Bar, BarChart, XAxis, YAxis, CartesianGrid, Cell, Pie, PieChart } from 
 import { PrincipalEmptyState } from "../../components/PrincipalEmptyCard";
 import { KanbanBoard } from "@/components/ui/kanban-board";
 import { Pill } from "@/components/ui/pill";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import { InsightCallout } from "@/components/ui/insight-callout";
 import { useTerm } from "@/lib/term/TermContext";
@@ -24,6 +23,7 @@ import {
 import { fetchOverview } from "@/services/principal/overview.service";
 import { FriendlyTooltip } from "./overview-chart-tip";
 import { CountUpNumber } from "./CountUpNumber";
+import { RiskBarsSkeleton, RiskDonutSkeleton } from "./overview-skeletons";
 import styles from "./OverviewRisk.module.css";
 
 const chartConfig = {
@@ -151,7 +151,7 @@ export function OverviewRisk() {
         }
       >
         {isPending ? (
-          <Skeleton className={styles.chartSkel} />
+          <RiskBarsSkeleton />
         ) : isError ? (
           <p className={styles.empty}>Could not load risk figures.</p>
         ) : riskEmpty ? (
@@ -215,7 +215,7 @@ export function OverviewRisk() {
         }
       >
         {isPending ? (
-          <Skeleton className={styles.donutSkel} />
+          <RiskDonutSkeleton />
         ) : isError ? (
           <p className={styles.empty}>Could not load risk figures.</p>
         ) : levelEmpty ? (
@@ -293,7 +293,7 @@ export function OverviewRisk() {
         }
       >
         {isPending ? (
-          <Skeleton className={styles.chartSkel} />
+          <RiskBarsSkeleton bars={6} />
         ) : isError ? (
           <p className={styles.empty}>Could not load risk figures.</p>
         ) : gradeEmpty ? (

@@ -4,6 +4,7 @@ import { writeAudit } from "../../lib/audit.js";
 import { fanoutNotification, fanoutToRole } from "../../lib/notify.js";
 import { actorName, ensureAdmForm, formatMeetingAttachment, meetingInviteeInclude, meetingInviteeList } from "../../modules/adm/adm.repository.js";
 import { inviteeNames, PRE_CERT_STAGES, resolveInvitees, saveMeetingInvitees } from "./meetings.booking.service.js";
+import { evaluateAdmEligibility } from "../adm.js";
 import type { AdmContext } from "./adm.types.js";
 
 export interface RescheduleMeetingInput {
@@ -94,6 +95,13 @@ export async function rescheduleMeeting(ctx: AdmContext, meetingId: string, inpu
       409,
       "MEETING_ATTENDED",
       "This meeting was already attended — book a new meeting instead of rescheduling it"
+    );
+  }
+  if (meeting.parentConfirmedAt) {
+    throw new AppError(
+      409,
+      "MEETING_MISSED",
+      "This meeting was marked not attended — book another meeting instead of rescheduling it"
     );
   }
   if (
@@ -261,6 +269,7 @@ export async function recordOutcome(ctx: AdmContext, meetingId: string, input: R
         select: {
           id: true,
           approvedBy: true,
+          stage: true,
           student: { select: { user: { select: { fullName: true } } } },
           referral: {
             select: {
@@ -292,7 +301,12 @@ export async function recordOutcome(ctx: AdmContext, meetingId: string, input: R
       attended,
       minutesOfMeeting: input.minutesOfMeeting,
       attendanceLogbookRef: input.attendanceLogbookRef,
-      parentConfirmedAt: input.parentConfirmedAt ? new Date(input.parentConfirmedAt) : undefined,
+      // Stamp when the outcome was confirmed. `attended: false` + a stamp is
+      // the "missed" marker: the booking stays as history, no longer counts as
+      // pending, and a new meeting is booked instead of rescheduling it.
+      parentConfirmedAt: input.parentConfirmedAt
+        ? new Date(input.parentConfirmedAt)
+        : (meeting.parentConfirmedAt ?? new Date()),
       ...(input.attendees !== undefined ? { attendees: input.attendees } : {}),
     },
   });
@@ -304,13 +318,48 @@ export async function recordOutcome(ctx: AdmContext, meetingId: string, input: R
       "Minutes of meeting",
       ctx.userId,
     );
+    // A present/attended parent meeting *is* the parent-meeting stage — advance
+    // the case to recommendation & certification instead of leaving the tracker
+    // sitting on "Meeting with parents".
+    const stage = meeting.admLearnerProfile?.stage;
+    if (stage === "meeting_parents" || stage === "home_visitation") {
+      const profileId = meeting.admLearnerProfileId;
+      const [forms, meetings] = await Promise.all([
+        prisma.admForm.findMany({
+          where: { admLearnerProfileId: profileId },
+          select: { formType: true, status: true },
+        }),
+        prisma.admParentMeeting.findMany({
+          where: { admLearnerProfileId: profileId },
+          select: { attended: true },
+        }),
+      ]);
+      const eligibilityStatus = evaluateAdmEligibility({
+        stage: "certification",
+        forms,
+        parentMeetings: meetings,
+      });
+      await prisma.admLearnerProfile.update({
+        where: { id: profileId },
+        data: { stage: "certification", eligibilityStatus },
+      });
+      await writeAudit({
+        userId: ctx.userId,
+        actionType: "adm_edit",
+        sourceTable: "adm_learner_profiles",
+        sourceId: profileId,
+        reason: "Parent meeting attended — advanced to recommendation & certification",
+        oldValue: { stage },
+        newValue: { stage: "certification" },
+      });
+    }
   }
   await writeAudit({
     userId: ctx.userId,
     actionType: "adm_edit",
     sourceTable: "adm_parent_meetings",
     sourceId: meeting.id,
-    reason: attended ? "Parent meeting attended" : "Parents did not attend — home visitation path",
+    reason: attended ? "Parent meeting attended" : "Parents did not attend — another meeting can be booked",
     oldValue: { attended: meeting.attended },
     newValue: { attended },
   });
@@ -335,7 +384,7 @@ export async function recordOutcome(ctx: AdmContext, meetingId: string, input: R
       action: "outcome",
       message: attended
         ? `${actor} recorded that parents attended the meeting for ${studentName}.`
-        : `${actor} recorded that parents did not attend the meeting for ${studentName} — home visitation path applies.`,
+        : `${actor} recorded that parents did not attend the meeting for ${studentName} — another meeting can be booked.`,
       sourceId: meeting.id,
     });
   }
@@ -344,13 +393,13 @@ export async function recordOutcome(ctx: AdmContext, meetingId: string, input: R
     action: "outcome",
     message: attended
       ? `Parent meeting attended.`
-      : `Parents did not attend — home visitation path applies.`,
+      : `Parents did not attend — another meeting can be booked.`,
     sourceId: meeting.id,
     excludeUserId: actorId,
     messageFor: (r) =>
       attended
         ? `${actor} recorded that parents attended the meeting for ${studentName} — sent to you, ${r.fullName}.`
-        : `${actor} recorded that parents did not attend the meeting for ${studentName} — home visitation path applies — sent to you, ${r.fullName}.`,
+        : `${actor} recorded that parents did not attend the meeting for ${studentName} — another meeting can be booked — sent to you, ${r.fullName}.`,
   });
   void fanoutNotification({
     userId: actorId,

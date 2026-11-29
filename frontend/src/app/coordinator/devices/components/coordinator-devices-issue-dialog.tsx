@@ -2,11 +2,18 @@
 
 import * as React from "react";
 import { useMutation } from "@tanstack/react-query";
-import { ChevronDown, Loader2, TabletSmartphone } from "lucide-react";
+import { ChevronDown, Loader2, TabletSmartphone, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { KanbanOverlay } from "@/components/ui/kanban-overlay";
+import { SidePanel } from "@/components/ui/side-panel";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,6 +31,10 @@ import type { AdmApprovalRow } from "@/services/coordinator/coordinator.types";
 import styles from "./coordinator-devices-issue-dialog.module.css";
 
 const DEVICE_TYPE_OPTIONS = ["Tablet", "Phone", "Laptop", "Chromebook"] as const;
+
+/** Same field shell the advisory list drawers use, so the two match. */
+const FIELD_CLASS =
+  "h-8 rounded-lg border-input bg-transparent px-2.5 text-sm transition-[border-color,box-shadow] duration-150 focus-visible:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500/25 dark:bg-transparent";
 
 interface CoordinatorDevicesIssueDialogProps {
   open: boolean;
@@ -59,7 +70,7 @@ export function CoordinatorDevicesIssueDialog({
         r.student.toLowerCase().includes(q) ||
         r.lrn.toLowerCase().includes(q),
     );
-  }, [candidates, candidateQuery]);
+  }, [candidateQuery, candidates]);
   const selectedCandidate =
     candidates.find((r) => r.id === profileId) ?? null;
 
@@ -135,197 +146,219 @@ export function CoordinatorDevicesIssueDialog({
     close();
   };
 
-  if (!open) return null;
-
   return (
-    <KanbanOverlay
-      open={open}
-      onClose={close}
-      title="Issue device"
-      ariaLabel="Issue device"
-      dismissable={!issueMutation.isPending}
-      icon={
-        <span
-          className="text-amber-600 dark:text-amber-400"
-          aria-hidden="true"
-        >
-          <TabletSmartphone size={14} />
-        </span>
-      }
-      description="Records a learning device as issued to a principal-approved ADM learner with no device yet."
-      footer={
-        <div className="flex items-center justify-end gap-1.5 px-1 pb-1">
-          <Button
-            size="sm"
-            className="h-6 px-2.5 text-xs"
-            aria-busy={issueMutation.isPending || undefined}
-            disabled={
-              issueMutation.isPending ||
-              !profileId ||
-              !deviceType.trim() ||
-              !deviceSerial.trim()
-            }
-            onClick={submit}
+    <SidePanel open={open} onClose={close} label="Issue device" width="md">
+      <div className="flex h-full min-h-0 flex-col overflow-hidden bg-card">
+        <header className="flex shrink-0 items-start gap-2.5 border-b border-border px-4 py-3">
+          <span
+            className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-amber-500/10 text-amber-500"
+            aria-hidden
           >
-            {issueMutation.isPending ? (
-              <Loader2 className={styles.spin} aria-hidden="true" />
-            ) : null}
-            {issueMutation.isPending ? "Issuing…" : "Issue device"}
-          </Button>
-        </div>
-      }
-    >
-      <div className={styles.formGrid}>
-        <div className={styles.formField}>
-          <Label className={styles.formLabel} htmlFor="dev-profile">
-            Approved learner case
-          </Label>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                id="dev-profile"
-                variant="outline"
-                className={styles.candidateTrigger}
-              >
-                {selectedCandidate ? (
-                  <span className={styles.candidateValue}>
-                    <StudentMascot
-                      name={selectedCandidate.student}
-                      seed={selectedCandidate.lrn}
-                      character={selectedCandidate.mascot ?? undefined}
-                      size={24}
-                    />
-                    <span className={styles.candidateText}>
-                      <span className={styles.candidateName}>
-                        {selectedCandidate.student}
-                      </span>
-                      <Pill
-                        label="LRN"
-                        className={styles.candidateLrn}
-                      >
-                        {selectedCandidate.lrn}
-                      </Pill>
-                    </span>
-                  </span>
-                ) : (
-                  <span className={styles.pickerLabel}>
-                    Select an approved case…
-                  </span>
-                )}
-                <ChevronDown aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              className={`z-[70] ${styles.candidateMenu}`}
-            >
-              <div style={{ padding: "0.375rem" }}>
-                <Input
-                  placeholder="Search approved cases…"
-                  value={candidateQuery}
-                  onChange={(e) => setCandidateQuery(e.target.value)}
-                  aria-label="Search approved cases without devices"
-                  style={{ height: "2rem", fontSize: "0.8125rem" }}
-                />
-              </div>
+            <TabletSmartphone size={15} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold leading-tight text-foreground">
+              Issue device
+            </h2>
+            <p className="mt-0.5 text-[12px] leading-snug text-muted-foreground">
+              Records a learning device as issued to a principal-approved ADM
+              learner with no device yet.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={close}
+            disabled={issueMutation.isPending}
+            aria-label="Close issue device"
+            className="-mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+          >
+            <X size={15} aria-hidden />
+          </button>
+        </header>
 
-              <div style={{ padding: "0 0.625rem 0.375rem" }}>
-                {candidatesPending && filtered.length === 0 ? (
-                  <DropdownMenuItem disabled>Loading cases…</DropdownMenuItem>
-                ) : filtered.length === 0 ? (
-                  <DropdownMenuItem disabled>
-                    {candidateQuery.trim()
-                      ? "No cases match this search."
-                      : "Every approved case already has a device"}
-                  </DropdownMenuItem>
-                ) : (
-                  filtered.map((r) => (
-                    <DropdownMenuItem
-                      key={r.id}
-                      onSelect={() => setProfileId(r.id)}
-                      className={styles.candidateItem}
-                    >
-                      <StudentMascot
-                        name={r.student}
-                        seed={r.lrn}
-                        character={r.mascot ?? undefined}
-                        size={32}
-                      />
-                      <span className={styles.candidateText}>
-                        <span className={styles.candidateName}>
-                          {r.student}
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor="dev-profile">Approved learner case</Label>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    id="dev-profile"
+                    variant="outline"
+                    className="h-8 w-full justify-between gap-1.5 rounded-lg border-input bg-transparent px-2.5 text-sm font-normal transition-[border-color,box-shadow] duration-150 data-[state=open]:border-amber-500 data-[state=open]:ring-2 data-[state=open]:ring-amber-500/25"
+                  >
+                    {selectedCandidate ? (
+                      <span className="flex min-w-0 items-center gap-2">
+                        <StudentMascot
+                          name={selectedCandidate.student}
+                          seed={selectedCandidate.lrn}
+                          character={selectedCandidate.mascot ?? undefined}
+                          size={24}
+                        />
+                        <span className="flex min-w-0 flex-col items-start gap-0.5">
+                          <span className="max-w-full truncate text-[13px] font-semibold text-primary">
+                            {selectedCandidate.student}
+                          </span>
+                          <Pill label="LRN">{selectedCandidate.lrn}</Pill>
                         </span>
-                        <Pill label="LRN" className={styles.candidateLrn}>
-                          {r.lrn}
-                        </Pill>
                       </span>
-                    </DropdownMenuItem>
-                  ))
-                )}
-              </div>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+                    ) : (
+                      <span className="truncate text-muted-foreground">
+                        Select an approved case…
+                      </span>
+                    )}
+                    <ChevronDown aria-hidden className="shrink-0 opacity-60" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="start"
+                  className={`z-[70] ${styles.candidateMenu}`}
+                >
+                  <div className="p-1.5">
+                    <Input
+                      placeholder="Search approved cases…"
+                      value={candidateQuery}
+                      onChange={(e) => setCandidateQuery(e.target.value)}
+                      aria-label="Search approved cases without devices"
+                      className={FIELD_CLASS}
+                    />
+                  </div>
 
-        <div className={styles.formField}>
-          <Label className={styles.formLabel} htmlFor="dev-type">
-            Device type
-          </Label>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                id="dev-type"
-                variant="outline"
-                style={{ width: "100%", justifyContent: "space-between" }}
+                  <div className="px-2.5 pb-1.5">
+                    {candidatesPending && filtered.length === 0 ? (
+                      <DropdownMenuItem disabled>
+                        Loading cases…
+                      </DropdownMenuItem>
+                    ) : filtered.length === 0 ? (
+                      <DropdownMenuItem disabled>
+                        {candidateQuery.trim()
+                          ? "No cases match this search."
+                          : "Every approved case already has a device"}
+                      </DropdownMenuItem>
+                    ) : (
+                      filtered.map((r) => (
+                        <DropdownMenuItem
+                          key={r.id}
+                          onSelect={() => setProfileId(r.id)}
+                          className="cursor-pointer items-center gap-2 py-1.5"
+                        >
+                          <StudentMascot
+                            name={r.student}
+                            seed={r.lrn}
+                            character={r.mascot ?? undefined}
+                            size={32}
+                          />
+                          <span className="flex min-w-0 flex-col items-start gap-0.5">
+                            <span className="max-w-full truncate text-[13px] font-semibold text-primary">
+                              {r.student}
+                            </span>
+                            <Pill label="LRN">{r.lrn}</Pill>
+                          </span>
+                        </DropdownMenuItem>
+                      ))
+                    )}
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor="dev-type">Device type</Label>
+              <Select value={deviceType} onValueChange={setDeviceType}>
+                <SelectTrigger id="dev-type" className={`w-full ${FIELD_CLASS}`}>
+                  <SelectValue placeholder="Select device type…" />
+                </SelectTrigger>
+                <SelectContent>
+                  {DEVICE_TYPE_OPTIONS.map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {t}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor="dev-serial">Serial number</Label>
+              <Input
+                id="dev-serial"
+                className={FIELD_CLASS}
+                value={deviceSerial}
+                onChange={(e) => {
+                  setDeviceSerial(e.target.value);
+                  if (issueError) setIssueError(null);
+                }}
+                placeholder="e.g. SN48213"
+                aria-invalid={issueError ? true : undefined}
+              />
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <Label htmlFor="dev-condition">
+                Condition at issuance (optional)
+              </Label>
+              <Input
+                id="dev-condition"
+                className={FIELD_CLASS}
+                value={conditionNotes}
+                onChange={(e) => setConditionNotes(e.target.value)}
+                placeholder="e.g. New, with charger and case"
+              />
+            </div>
+
+            {issueError ? (
+              <p
+                role="alert"
+                className="text-[12px] leading-snug text-destructive"
               >
-                {deviceType || "Select device type…"}
-                <ChevronDown aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="z-[70]">
-              {DEVICE_TYPE_OPTIONS.map((t) => (
-                <DropdownMenuItem key={t} onSelect={() => setDeviceType(t)}>
-                  {t}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+                {issueError}
+              </p>
+            ) : null}
 
-        <div className={styles.formField}>
-          <Label className={styles.formLabel} htmlFor="dev-serial">
-            Serial number
-          </Label>
-          <Input
-            id="dev-serial"
-            value={deviceSerial}
-            onChange={(e) => {
-              setDeviceSerial(e.target.value);
-              if (issueError) setIssueError(null);
-            }}
-            placeholder="e.g. SN48213"
-            aria-invalid={issueError ? true : undefined}
-          />
-        </div>
+            <div className="mt-auto flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-2.5 py-2">
+              <TabletSmartphone
+                size={13}
+                aria-hidden
+                className="mt-0.5 shrink-0 text-amber-500"
+              />
+              <p className="text-[12px] leading-relaxed text-muted-foreground">
+                Only principal-approved cases with no device yet appear in the
+                list. Issuing records the learner, device type, serial and
+                condition on the register.
+              </p>
+            </div>
+          </div>
 
-        <div className={styles.formField}>
-          <Label className={styles.formLabel} htmlFor="dev-condition">
-            Condition at issuance (optional)
-          </Label>
-          <Input
-            id="dev-condition"
-            value={conditionNotes}
-            onChange={(e) => setConditionNotes(e.target.value)}
-            placeholder="e.g. New, with charger and case"
-          />
-        </div>
-
-        {issueError ? (
-          <p role="alert" className={styles.formError}>
-            {issueError}
-          </p>
-        ) : null}
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-4 py-3">
+            <Button
+              type="submit"
+              disabled={
+                issueMutation.isPending ||
+                !profileId ||
+                !deviceType.trim() ||
+                !deviceSerial.trim()
+              }
+              aria-busy={issueMutation.isPending || undefined}
+              className="h-6 gap-1.5 px-2.5 text-[12px]"
+            >
+              {issueMutation.isPending ? (
+                <>
+                  <Loader2 size={12} className={styles.spin} aria-hidden />
+                  <span aria-live="polite">Issuing…</span>
+                </>
+              ) : (
+                "Issue device"
+              )}
+            </Button>
+          </div>
+        </form>
       </div>
-    </KanbanOverlay>
+    </SidePanel>
   );
 }

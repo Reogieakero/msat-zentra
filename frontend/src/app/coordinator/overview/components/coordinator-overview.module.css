@@ -28,6 +28,11 @@
   min-width: 0;
 }
 
+/* No devices in the rail: the working boards span the full page width. */
+.workGridSolo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 @media (max-width: 1080px) {
   .workGrid {
     grid-template-columns: minmax(0, 1fr);

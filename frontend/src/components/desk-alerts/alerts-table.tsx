@@ -94,6 +94,7 @@ export function AlertsCasesTable({
   onTypeChange,
   emptyAll,
   renderDrawer,
+  toolbarAction,
 }: {
   rows: AlertsTableRow[];
   type: AlertsTypeFilter;
@@ -105,6 +106,8 @@ export function AlertsCasesTable({
   emptyAll: React.ReactNode;
   /** Drawer/overlays for the currently opened row (null when none is open). */
   renderDrawer: (activeKey: string | null, close: () => void) => React.ReactNode;
+  /** Optional desk-only control rendered left of the search field. */
+  toolbarAction?: React.ReactNode;
 }) {
   const [activeKey, setActiveKey] = React.useState<string | null>(null);
   const [page, setPage] = React.useState(1);
@@ -155,6 +158,7 @@ export function AlertsCasesTable({
             />
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
+            {toolbarAction}
             <SearchField
               className="w-60"
               placeholder="Search cases..."

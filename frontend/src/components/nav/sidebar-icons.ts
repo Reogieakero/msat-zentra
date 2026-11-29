@@ -1,4 +1,5 @@
 import {
+  Archive,
   Award,
   BellRing,
   BookOpen,
@@ -81,6 +82,7 @@ export const NAV_ICONS = {
   certifications: Award,
   auditLog: ShieldCheck,
   accountApprovals: UserCheck,
+  createAccount: UserPlus,
   pendingApprovals: Clock,
   adviserAccessRequests: ShieldQuestion,
   uploadSf10: Upload,
@@ -95,6 +97,8 @@ export const NAV_ICONS = {
   reports: FileText,
   sf10Access: FileText,
   sf10Records: FileText,
+  sf10Review: ClipboardCheck,
+  sf10Vault: Archive,
   advisoryList: Users,
   academic: GraduationCap,
   studentList: Users,

@@ -107,7 +107,7 @@ export function AdmOverviewPanel({
         <p className={styles.overviewCopy}>
           {total === 0
             ? "No ADM cases yet. Once guidance opens a case for one of your advisees it appears in the list on the left."
-            : `Every ADM case filed for your advisees this school year — ${monitoring} under live monitoring right now. Select a learner on the left to open their full case workspace.`}
+            : `Every advisee under live ADM enrollment monitoring this school year — ${monitoring} under live monitoring right now. Select a learner on the left to open their full case workspace.`}
         </p>
       </div>
 
@@ -117,7 +117,7 @@ export function AdmOverviewPanel({
         items={stats}
         footer={
           total > 0
-            ? `Counts cover every ADM case of your advisees this school year — ${monitoring} under live monitoring right now.`
+            ? `Counts cover every advisee in ADM enrollment monitoring this school year — ${monitoring} under live monitoring right now.`
             : undefined
         }
       />

@@ -72,7 +72,8 @@ const ACTION_COLORS: Record<string, string> = {
   booked: AMBER_STEPS[2],
   followup: AMBER_STEPS[3],
   done: AMBER_STEPS[4],
-  rejected: AMBER_STEPS[4],
+  rejected: AMBER_STEPS[5],
+  cancelled: "var(--muted-foreground)",
   escalated: "var(--destructive)",
 };
 
@@ -82,7 +83,8 @@ const ACTION_TAKEAWAYS: Record<string, string> = {
   booked: "finish or cancel the booked counseling sessions to move these cases along.",
   followup: "check back on their follow-up dates.",
   done: "their counseling work is done.",
-  rejected: "they closed without further action.",
+  rejected: "the desk closed them without further action.",
+  cancelled: "the filing teacher withdrew them before a decision.",
   escalated: "they were sent higher up.",
 };
 

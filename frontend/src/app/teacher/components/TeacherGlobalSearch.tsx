@@ -32,6 +32,7 @@ import {
   type HasRow,
 } from "@/services/teacher/sf10Access.service";
 import { useSession } from "@/lib/auth/useSession";
+import { useHydrated } from "@/lib/hooks/useHydrated";
 import type { AdviseeRow } from "@/services/teacher/advisory.types";
 import { AdviseeRecordOverlay } from "./AdviseeRecordOverlay";
 import styles from "../record-teacher.module.css";
@@ -53,10 +54,21 @@ export function TeacherGlobalSearch() {
     sf10: HasRow | null;
   } | null>(null);
 
+  // The session token lives in localStorage, so the first client render
+  // already knows the adviser flag while the server render does not. Gate the
+  // trigger label on hydration so both sides render the generic copy first.
+  const hydrated = useHydrated();
   const session = useSession();
   const overview = useTeacherOverview();
   const cachedAdviser = useCachedAdviser(session?.sub);
-  const isAdviser = overview.data?.isAdviser ?? cachedAdviser ?? true;
+  const resolvedAdviser = hydrated
+    ? (overview.data?.isAdviser ?? cachedAdviser ?? null)
+    : null;
+  const isAdviser = resolvedAdviser ?? true;
+  // The advisory roster endpoint answers 404 NOT_ADVISER for a plain subject
+  // teacher, which would open the page-level status overlay. Only ask for it
+  // once the desk actually knows the account advises a section.
+  const canSearchRecords = hydrated && resolvedAdviser === true;
 
   const groups = React.useMemo(
     () => buildNav(isAdviser),
@@ -66,11 +78,11 @@ export function TeacherGlobalSearch() {
   // Permanent-record search (advisers): roster + granted SF10 rows. The
   // access queries stay disabled until the palette opens so the topbar
   // doesn't pay for them on every page.
-  const roster = useAdvisoryRoster();
-  const accessRequests = useMyAccessRequests(open && isAdviser);
+  const roster = useAdvisoryRoster({ enabled: canSearchRecords });
+  const accessRequests = useMyAccessRequests(open && canSearchRecords);
   const requestIds = React.useMemo(
-    () => (isAdviser ? (accessRequests.data ?? []).map((r) => r.id) : []),
-    [isAdviser, accessRequests.data],
+    () => (canSearchRecords ? (accessRequests.data ?? []).map((r) => r.id) : []),
+    [canSearchRecords, accessRequests.data],
   );
   const verifications = useLiveQueries({
     queries: requestIds.map((id) => ({

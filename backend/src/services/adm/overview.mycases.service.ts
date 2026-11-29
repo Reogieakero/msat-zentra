@@ -46,6 +46,11 @@ export async function getMyCases(ctx: AdmContext, query: MyCasesQuery) {
   // an AdmLearnerProfile, and referrals guidance has not opened a case file for.
   const referralWhere: Prisma.ReferralWhereInput = {
     referredToRole: "adm_coordinator",
+    // The adviser's ADM desk is the module/attendance monitoring desk, so it
+    // only lists cases that have actually reached the enrollment monitoring
+    // stage. Earlier stages live on the referrals desk; completions are closed.
+    admProfiles: { some: { stage: "enrollment_monitoring" } },
+    status: { not: "dismissed" },
     ...(scopeYearId
       ? { term: { schoolYearId: scopeYearId } }
       : scopeTermId
@@ -119,6 +124,7 @@ export async function getMyCases(ctx: AdmContext, query: MyCasesQuery) {
       },
       homeVisitations: { select: { id: true } },
       admProfiles: {
+        where: { stage: "enrollment_monitoring" },
         select: {
           id: true,
           stage: true,

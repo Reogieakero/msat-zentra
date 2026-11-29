@@ -1,17 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
 import {
-  Asterisk,
   Briefcase,
   GraduationCap,
   ShieldCheck,
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { ScrollField } from "@/components/landing/ScrollField";
-import type { Palette } from "@/components/landing/palette";
 import styles from "./AuthShell.module.css";
 
 type AuthRole = "student" | "staff" | "parent" | "admin";
@@ -69,52 +64,9 @@ interface AuthShellProps {
 export function AuthShell({ role, children }: AuthShellProps) {
   const content = BROWSER_CONTENT[role];
   const Icon = ROLE_ICONS[role];
-  const [palette, setPalette] = useState<Palette>("mint");
 
   return (
-    <main className={`${styles.shell} dark`} data-palette={palette}>
-      <ScrollField palette={palette} autoCycle align="topRight" />
-
-      <header className={styles.nav}>
-        <div className={styles.navInner}>
-          <Link href="/" className={styles.brand} aria-label="Zentra home">
-            <span className={styles.mark} aria-hidden="true">
-              <Asterisk size={18} />
-            </span>
-            <span className={styles.wordmark}>Zentra</span>
-          </Link>
-
-          <div className={styles.navActions}>
-            <div className={styles.palette} role="group" aria-label="Color palette">
-              <button
-                type="button"
-                className={styles.swatch}
-                data-active={palette === "mint"}
-                aria-pressed={palette === "mint"}
-                aria-label="Mint and violet palette"
-                onClick={() => setPalette("mint")}
-              >
-                <span className={styles.swatchMint} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className={styles.swatch}
-                data-active={palette === "amber"}
-                aria-pressed={palette === "amber"}
-                aria-label="Amber palette"
-                onClick={() => setPalette("amber")}
-              >
-                <span className={styles.swatchAmber} aria-hidden="true" />
-              </button>
-            </div>
-
-            <Link href="/login" className={styles.switchBtn}>
-              Choose account
-            </Link>
-          </div>
-        </div>
-      </header>
-
+    <main className={styles.shell}>
       <div className={styles.stage}>
         <section className={styles.panel}>
           <div className={styles.formWrap}>{children}</div>
@@ -133,7 +85,7 @@ export function AuthShell({ role, children }: AuthShellProps) {
             </div>
             <div className={styles.browserBody}>
               <span className={styles.asideIcon}>
-                <Icon size={24} />
+                <Icon size={20} />
               </span>
               <h2 className={styles.browserTitle}>{content.title}</h2>
               <ul className={styles.asideList}>

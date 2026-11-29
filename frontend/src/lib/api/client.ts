@@ -2,6 +2,7 @@ import axios, { type AxiosInstance } from "axios";
 import { decodeTokenIdentity, canSteerTermRole } from "@/lib/auth/roles";
 import { clearTermStorage, readStoredTerm, type StoredTerm } from "@/lib/term/termStorage";
 import { isRealtimeFresh } from "@/lib/api/fresh";
+import { emitStatus } from "@/lib/errors/status";
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
@@ -52,24 +53,24 @@ apiClient.interceptors.response.use(
           original.headers.Authorization = `Bearer ${token}`;
           return apiClient(original);
         }
-        redirectToUnauthorized();
+        surfaceSessionExpired();
       } catch {
         refreshPromise = null;
-        redirectToUnauthorized();
+        surfaceSessionExpired();
       }
     }
     return Promise.reject(error);
   },
 );
 
-function redirectToUnauthorized() {
+function surfaceSessionExpired() {
   if (typeof window === "undefined") return;
   const identity = decodeTokenIdentity(getAccessToken());
   setAccessToken(null);
   clearTermStorage(identity?.sub ?? null);
-  if (window.location.pathname !== "/errors/403") {
-    window.location.href = "/errors/403";
-  }
+  // Stay on the desk the person was using; the unified overlay asks them to
+  // sign in again instead of yanking them to a bare /errors page.
+  emitStatus({ code: "401" });
 }
 
 export type ActiveTermScope = StoredTerm;
@@ -83,6 +84,14 @@ export function getActiveTermScope(): ActiveTermScope | null {
 
 const ACCESS_KEY = "zentra.access";
 
+/**
+ * Fired after the access token changes. Root providers that read the token from
+ * storage while rendering (e.g. `TermProvider`) are never re-rendered by a
+ * client-side sign-in — the login form only pushes a route — so without this
+ * event they keep the pre-login (signed-out) session until a hard reload.
+ */
+export const AUTH_CHANGED_EVENT = "zentra:auth-changed";
+
 export function getAccessToken(): string | null {
   if (typeof window === "undefined") return null;
   return window.localStorage.getItem(ACCESS_KEY);
@@ -92,6 +101,7 @@ export function setAccessToken(token: string | null) {
   if (typeof window === "undefined") return;
   if (token) window.localStorage.setItem(ACCESS_KEY, token);
   else window.localStorage.removeItem(ACCESS_KEY);
+  window.dispatchEvent(new CustomEvent(AUTH_CHANGED_EVENT));
 }
 
 async function refreshAccessToken(): Promise<string | null> {

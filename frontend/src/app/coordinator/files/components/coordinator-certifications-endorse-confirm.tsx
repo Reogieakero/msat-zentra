@@ -92,7 +92,12 @@ export function CoordinatorCertificationsEndorseConfirm({
           }
         >
           <div className="flex items-center gap-2 px-1">
-            <StudentMascot name={record.student} seed={record.lrn} size={32} />
+            <StudentMascot
+              name={record.student}
+              seed={record.lrn}
+              character={record.mascot ?? undefined}
+              size={32}
+            />
             <span className="min-w-0 truncate text-sm font-semibold text-primary">
               {record.student}
             </span>

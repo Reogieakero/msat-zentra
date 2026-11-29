@@ -80,7 +80,7 @@ export function useCoordinatorOutcome({ invalidateReferrals, onMissed }: Args) {
       markSelfNotified(vars.target.id);
       void queryClient.invalidateQueries({ queryKey: ["coordinator-meetings"] });
       invalidateReferrals();
-      if (outcomeAttended) clearBookingReminderForMeeting(vars.target.id);
+      clearBookingReminderForMeeting(vars.target.id);
       refreshBookingReminders(true);
       if (vars.taskId) {
         dock.completeTask(
@@ -94,14 +94,14 @@ export function useCoordinatorOutcome({ invalidateReferrals, onMissed }: Args) {
         onMissed?.(missedRow);
         toast.success({
           title: "Marked as not attended",
-          description: "Booking the home visitation now.",
+          description: "The missed booking stays on record — book another meeting.",
         });
       } else {
         toast.success({
           title: outcomeAttended ? "Attendance recorded" : "Outcome recorded",
           description: outcomeAttended
             ? "Minutes logged — the case can move to certification."
-            : "Marked as not attended — the home visitation path applies.",
+            : "Marked as not attended — book another meeting for this case.",
         });
       }
     },

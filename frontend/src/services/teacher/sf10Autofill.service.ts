@@ -16,6 +16,8 @@ export interface AutofillCandidate {
   subjectsSkipped: number;
   ready: boolean;
   templateReady: boolean;
+  /** The learner's form is released (vault copy); this run opens a new one. */
+  carryForward: boolean;
   reason: string | null;
 }
 
@@ -152,6 +154,29 @@ export async function downloadSf10FileFromUrl(
   const response = await fetch(url);
   if (!response.ok) throw new Error("Could not download this file.");
   saveBlob(await response.blob(), filename);
+}
+
+export interface Sf10SubmitResult {
+  id: string;
+  status: "pending";
+  desk: "registrar" | "record_keeper";
+  versionNumber: number;
+  submittedAt: string;
+}
+
+/**
+ * Send one auto-fill render to the registry desk that owns the learner's grade
+ * band. The render itself already lives on the SF10 record version — this files
+ * it in the desk's review queue.
+ */
+export async function sendSf10Version(payload: {
+  sectionId: string;
+  lrn: string;
+  recordId: string;
+  versionNumber: number;
+}): Promise<Sf10SubmitResult> {
+  const { data } = await apiClient.post<Sf10SubmitResult>("/api/sf10/submissions", payload);
+  return data;
 }
 
 function saveBlob(blob: Blob, filename: string): void {

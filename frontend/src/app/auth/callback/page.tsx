@@ -15,7 +15,7 @@ import { createAuthClient } from "@/lib/supabase/client";
 import styles from "./callback.module.css";
 
 type PortalRole = "student" | "parent" | "staff";
-type Phase = "working" | "pending" | "noAccount" | "error";
+type Phase = "working" | "pending" | "error";
 
 interface ExchangeResponse {
   accessToken?: string;
@@ -25,19 +25,6 @@ interface ExchangeResponse {
   error?: { message?: string };
   message?: string;
 }
-
-/** Sign-up page for the portal that just reported "no account". */
-const SIGNUP_PATH: Record<PortalRole, string> = {
-  student: "/register",
-  parent: "/register/parent",
-  staff: "/register/teacher",
-};
-
-const ROLE_NOUN: Record<PortalRole, string> = {
-  student: "student",
-  parent: "parent",
-  staff: "teacher",
-};
 
 /**
  * Supabase Auth lands here after the Google consent screen. The Supabase
@@ -59,14 +46,18 @@ export default function GoogleCallbackPage() {
     started.current = true;
 
     const storedRole = window.sessionStorage.getItem("zentra.oauth.role");
-    const role: PortalRole =
-      storedRole === "parent" || storedRole === "staff" ? storedRole : "student";
+    // No stored portal (the unified /login page sends none): the exchange lets
+    // the verified email's own role decide which desk it enters.
+    const portal: PortalRole | null =
+      storedRole === "student" || storedRole === "parent" || storedRole === "staff"
+        ? storedRole
+        : null;
     const intent = window.sessionStorage.getItem("zentra.oauth.intent") === "signup"
       ? "signup"
       : "login";
-    setPortalRole(role);
 
     void (async () => {
+      if (portal) setPortalRole(portal);
       const supabase = createAuthClient();
       try {
         let { data } = await supabase.auth.getSession();
@@ -86,7 +77,11 @@ export default function GoogleCallbackPage() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ supabaseAccessToken: accessToken, role, intent }),
+          body: JSON.stringify({
+            supabaseAccessToken: accessToken,
+            ...(portal ? { role: portal } : {}),
+            intent,
+          }),
         });
         const payload = (await res.json().catch(() => ({}))) as ExchangeResponse;
 
@@ -121,8 +116,9 @@ export default function GoogleCallbackPage() {
           window.sessionStorage.removeItem("zentra.oauth.role");
           window.sessionStorage.removeItem("zentra.oauth.intent");
           void supabase.auth.signOut({ scope: "local" });
-          setMessage("This Google account is not signed up in Zentra yet.");
-          setPhase("noAccount");
+          // No Zentra account behind that Google identity: send them to the
+          // sign-up page, which explains it and starts a teacher request.
+          router.replace("/register?reason=no-account");
           return;
         }
 
@@ -156,37 +152,11 @@ export default function GoogleCallbackPage() {
           <>
             <h1 className={styles.title}>Request received</h1>
             <p className={styles.subtitle}>
-              {message} You can sign in once the{" "}
-              {portalRole === "staff" ? "school administrator" : "registrar"} has approved your
-              account.
+              {message} You can sign in once the school office has approved your account.
             </p>
             <Button asChild size="lg">
               <Link href="/login">Back to sign in</Link>
             </Button>
-          </>
-        ) : null}
-
-        {phase === "noAccount" ? (
-          <>
-            <h1 className={styles.title}>No account found</h1>
-            <p className={styles.subtitle}>
-              {message} Sign up for a {ROLE_NOUN[portalRole]} account to request access — an
-              administrator reviews every request before you can sign in.
-            </p>
-            <Button asChild size="lg">
-              <Link href={SIGNUP_PATH[portalRole]}>
-                Sign up for a {ROLE_NOUN[portalRole]} account
-              </Link>
-            </Button>
-            {portalRole === "staff" ? (
-              <p className={styles.subtitle}>
-                Teacher accounts can self-register. Nurse, guidance, coordinator, registrar,
-                record keeper, and principal accounts are created by the school.
-              </p>
-            ) : null}
-            <p className={styles.subtitle}>
-              <Link href="/login">Back to sign in</Link>
-            </p>
           </>
         ) : null}
 

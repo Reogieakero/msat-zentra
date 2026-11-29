@@ -4,7 +4,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import { StatDeck } from "@/components/ui/stat-deck";
 import cardStyles from "@/app/principal/academics/assign/components/sections-kanban.module.css";
-import styles from "./schedule-overview-board.module.css";
+import styles from "@/components/schedule/section-overview.module.css";
+import localStyles from "./schedule-overview-board.module.css";
 
 /** One skeleton card per grid cell of a typical 1080p desk; the grid reflows
  *  to the same `auto-fill` columns as the loaded board so nothing jumps. */
@@ -30,9 +31,9 @@ export function ScheduleOverviewSkeleton() {
         <StatDeck ariaLabel="Schedule at a glance" items={[]} loading />
 
         <div className={cardStyles.toolbar} aria-hidden>
-          <div className={styles.skelTrack}>
+          <div className={localStyles.skelTrack}>
             {Array.from({ length: SKELETON_TABS }).map((_, i) => (
-              <Skeleton key={i} className={styles.skelTab} />
+              <Skeleton key={i} className={localStyles.skelTab} />
             ))}
           </div>
           <Skeleton className="h-8 w-60 max-w-full shrink-0 rounded-[16px]" />

@@ -319,6 +319,7 @@ export type Sf10RecordWhereInput = {
   verifiedByUser?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   validatedByUser?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   versions?: Prisma.Sf10RecordVersionListRelationFilter
+  submissions?: Prisma.Sf10SubmissionListRelationFilter
 }
 
 export type Sf10RecordOrderByWithRelationInput = {
@@ -343,11 +344,11 @@ export type Sf10RecordOrderByWithRelationInput = {
   verifiedByUser?: Prisma.UserOrderByWithRelationInput
   validatedByUser?: Prisma.UserOrderByWithRelationInput
   versions?: Prisma.Sf10RecordVersionOrderByRelationAggregateInput
+  submissions?: Prisma.Sf10SubmissionOrderByRelationAggregateInput
 }
 
 export type Sf10RecordWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  lrn_desk?: Prisma.Sf10RecordLrnDeskCompoundUniqueInput
   AND?: Prisma.Sf10RecordWhereInput | Prisma.Sf10RecordWhereInput[]
   OR?: Prisma.Sf10RecordWhereInput[]
   NOT?: Prisma.Sf10RecordWhereInput | Prisma.Sf10RecordWhereInput[]
@@ -371,7 +372,8 @@ export type Sf10RecordWhereUniqueInput = Prisma.AtLeast<{
   verifiedByUser?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   validatedByUser?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   versions?: Prisma.Sf10RecordVersionListRelationFilter
-}, "id" | "lrn_desk">
+  submissions?: Prisma.Sf10SubmissionListRelationFilter
+}, "id">
 
 export type Sf10RecordOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -443,6 +445,7 @@ export type Sf10RecordCreateInput = {
   verifiedByUser?: Prisma.UserCreateNestedOneWithoutSf10RecordsInput
   validatedByUser?: Prisma.UserCreateNestedOneWithoutSf10ValidatedInput
   versions?: Prisma.Sf10RecordVersionCreateNestedManyWithoutSf10RecordInput
+  submissions?: Prisma.Sf10SubmissionCreateNestedManyWithoutRecordInput
 }
 
 export type Sf10RecordUncheckedCreateInput = {
@@ -465,6 +468,7 @@ export type Sf10RecordUncheckedCreateInput = {
   updatedAt?: Date | string
   currentVersion?: number
   versions?: Prisma.Sf10RecordVersionUncheckedCreateNestedManyWithoutSf10RecordInput
+  submissions?: Prisma.Sf10SubmissionUncheckedCreateNestedManyWithoutRecordInput
 }
 
 export type Sf10RecordUpdateInput = {
@@ -487,6 +491,7 @@ export type Sf10RecordUpdateInput = {
   verifiedByUser?: Prisma.UserUpdateOneWithoutSf10RecordsNestedInput
   validatedByUser?: Prisma.UserUpdateOneWithoutSf10ValidatedNestedInput
   versions?: Prisma.Sf10RecordVersionUpdateManyWithoutSf10RecordNestedInput
+  submissions?: Prisma.Sf10SubmissionUpdateManyWithoutRecordNestedInput
 }
 
 export type Sf10RecordUncheckedUpdateInput = {
@@ -509,6 +514,7 @@ export type Sf10RecordUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   currentVersion?: Prisma.IntFieldUpdateOperationsInput | number
   versions?: Prisma.Sf10RecordVersionUncheckedUpdateManyWithoutSf10RecordNestedInput
+  submissions?: Prisma.Sf10SubmissionUncheckedUpdateManyWithoutRecordNestedInput
 }
 
 export type Sf10RecordCreateManyInput = {
@@ -580,11 +586,6 @@ export type Sf10RecordListRelationFilter = {
 
 export type Sf10RecordOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
-}
-
-export type Sf10RecordLrnDeskCompoundUniqueInput = {
-  lrn: string
-  desk: $Enums.Sf10Desk
 }
 
 export type Sf10RecordCountOrderByAggregateInput = {
@@ -775,6 +776,20 @@ export type Sf10RecordUpdateOneRequiredWithoutVersionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.Sf10RecordUpdateToOneWithWhereWithoutVersionsInput, Prisma.Sf10RecordUpdateWithoutVersionsInput>, Prisma.Sf10RecordUncheckedUpdateWithoutVersionsInput>
 }
 
+export type Sf10RecordCreateNestedOneWithoutSubmissionsInput = {
+  create?: Prisma.XOR<Prisma.Sf10RecordCreateWithoutSubmissionsInput, Prisma.Sf10RecordUncheckedCreateWithoutSubmissionsInput>
+  connectOrCreate?: Prisma.Sf10RecordCreateOrConnectWithoutSubmissionsInput
+  connect?: Prisma.Sf10RecordWhereUniqueInput
+}
+
+export type Sf10RecordUpdateOneRequiredWithoutSubmissionsNestedInput = {
+  create?: Prisma.XOR<Prisma.Sf10RecordCreateWithoutSubmissionsInput, Prisma.Sf10RecordUncheckedCreateWithoutSubmissionsInput>
+  connectOrCreate?: Prisma.Sf10RecordCreateOrConnectWithoutSubmissionsInput
+  upsert?: Prisma.Sf10RecordUpsertWithoutSubmissionsInput
+  connect?: Prisma.Sf10RecordWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.Sf10RecordUpdateToOneWithWhereWithoutSubmissionsInput, Prisma.Sf10RecordUpdateWithoutSubmissionsInput>, Prisma.Sf10RecordUncheckedUpdateWithoutSubmissionsInput>
+}
+
 export type Sf10RecordCreateWithoutVerifiedByUserInput = {
   id?: string
   lrn: string
@@ -794,6 +809,7 @@ export type Sf10RecordCreateWithoutVerifiedByUserInput = {
   currentVersion?: number
   validatedByUser?: Prisma.UserCreateNestedOneWithoutSf10ValidatedInput
   versions?: Prisma.Sf10RecordVersionCreateNestedManyWithoutSf10RecordInput
+  submissions?: Prisma.Sf10SubmissionCreateNestedManyWithoutRecordInput
 }
 
 export type Sf10RecordUncheckedCreateWithoutVerifiedByUserInput = {
@@ -815,6 +831,7 @@ export type Sf10RecordUncheckedCreateWithoutVerifiedByUserInput = {
   updatedAt?: Date | string
   currentVersion?: number
   versions?: Prisma.Sf10RecordVersionUncheckedCreateNestedManyWithoutSf10RecordInput
+  submissions?: Prisma.Sf10SubmissionUncheckedCreateNestedManyWithoutRecordInput
 }
 
 export type Sf10RecordCreateOrConnectWithoutVerifiedByUserInput = {
@@ -846,6 +863,7 @@ export type Sf10RecordCreateWithoutValidatedByUserInput = {
   currentVersion?: number
   verifiedByUser?: Prisma.UserCreateNestedOneWithoutSf10RecordsInput
   versions?: Prisma.Sf10RecordVersionCreateNestedManyWithoutSf10RecordInput
+  submissions?: Prisma.Sf10SubmissionCreateNestedManyWithoutRecordInput
 }
 
 export type Sf10RecordUncheckedCreateWithoutValidatedByUserInput = {
@@ -867,6 +885,7 @@ export type Sf10RecordUncheckedCreateWithoutValidatedByUserInput = {
   updatedAt?: Date | string
   currentVersion?: number
   versions?: Prisma.Sf10RecordVersionUncheckedCreateNestedManyWithoutSf10RecordInput
+  submissions?: Prisma.Sf10SubmissionUncheckedCreateNestedManyWithoutRecordInput
 }
 
 export type Sf10RecordCreateOrConnectWithoutValidatedByUserInput = {
@@ -954,6 +973,7 @@ export type Sf10RecordCreateWithoutVersionsInput = {
   currentVersion?: number
   verifiedByUser?: Prisma.UserCreateNestedOneWithoutSf10RecordsInput
   validatedByUser?: Prisma.UserCreateNestedOneWithoutSf10ValidatedInput
+  submissions?: Prisma.Sf10SubmissionCreateNestedManyWithoutRecordInput
 }
 
 export type Sf10RecordUncheckedCreateWithoutVersionsInput = {
@@ -975,6 +995,7 @@ export type Sf10RecordUncheckedCreateWithoutVersionsInput = {
   uploadedAt?: Date | string | null
   updatedAt?: Date | string
   currentVersion?: number
+  submissions?: Prisma.Sf10SubmissionUncheckedCreateNestedManyWithoutRecordInput
 }
 
 export type Sf10RecordCreateOrConnectWithoutVersionsInput = {
@@ -1012,6 +1033,7 @@ export type Sf10RecordUpdateWithoutVersionsInput = {
   currentVersion?: Prisma.IntFieldUpdateOperationsInput | number
   verifiedByUser?: Prisma.UserUpdateOneWithoutSf10RecordsNestedInput
   validatedByUser?: Prisma.UserUpdateOneWithoutSf10ValidatedNestedInput
+  submissions?: Prisma.Sf10SubmissionUpdateManyWithoutRecordNestedInput
 }
 
 export type Sf10RecordUncheckedUpdateWithoutVersionsInput = {
@@ -1033,6 +1055,111 @@ export type Sf10RecordUncheckedUpdateWithoutVersionsInput = {
   uploadedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   currentVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  submissions?: Prisma.Sf10SubmissionUncheckedUpdateManyWithoutRecordNestedInput
+}
+
+export type Sf10RecordCreateWithoutSubmissionsInput = {
+  id?: string
+  lrn: string
+  learnerName?: string | null
+  gradeLevel?: $Enums.GradeLevel | null
+  desk: $Enums.Sf10Desk
+  source: $Enums.Sf10Source
+  status?: $Enums.Sf10Status
+  uploadedFileUrl?: string | null
+  ocrExtractedData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  verifiedAt?: Date | string | null
+  validatedAt?: Date | string | null
+  releasedAt?: Date | string | null
+  archivedAt?: Date | string | null
+  uploadedAt?: Date | string | null
+  updatedAt?: Date | string
+  currentVersion?: number
+  verifiedByUser?: Prisma.UserCreateNestedOneWithoutSf10RecordsInput
+  validatedByUser?: Prisma.UserCreateNestedOneWithoutSf10ValidatedInput
+  versions?: Prisma.Sf10RecordVersionCreateNestedManyWithoutSf10RecordInput
+}
+
+export type Sf10RecordUncheckedCreateWithoutSubmissionsInput = {
+  id?: string
+  lrn: string
+  learnerName?: string | null
+  gradeLevel?: $Enums.GradeLevel | null
+  desk: $Enums.Sf10Desk
+  source: $Enums.Sf10Source
+  status?: $Enums.Sf10Status
+  uploadedFileUrl?: string | null
+  ocrExtractedData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  verifiedBy?: string | null
+  verifiedAt?: Date | string | null
+  validatedBy?: string | null
+  validatedAt?: Date | string | null
+  releasedAt?: Date | string | null
+  archivedAt?: Date | string | null
+  uploadedAt?: Date | string | null
+  updatedAt?: Date | string
+  currentVersion?: number
+  versions?: Prisma.Sf10RecordVersionUncheckedCreateNestedManyWithoutSf10RecordInput
+}
+
+export type Sf10RecordCreateOrConnectWithoutSubmissionsInput = {
+  where: Prisma.Sf10RecordWhereUniqueInput
+  create: Prisma.XOR<Prisma.Sf10RecordCreateWithoutSubmissionsInput, Prisma.Sf10RecordUncheckedCreateWithoutSubmissionsInput>
+}
+
+export type Sf10RecordUpsertWithoutSubmissionsInput = {
+  update: Prisma.XOR<Prisma.Sf10RecordUpdateWithoutSubmissionsInput, Prisma.Sf10RecordUncheckedUpdateWithoutSubmissionsInput>
+  create: Prisma.XOR<Prisma.Sf10RecordCreateWithoutSubmissionsInput, Prisma.Sf10RecordUncheckedCreateWithoutSubmissionsInput>
+  where?: Prisma.Sf10RecordWhereInput
+}
+
+export type Sf10RecordUpdateToOneWithWhereWithoutSubmissionsInput = {
+  where?: Prisma.Sf10RecordWhereInput
+  data: Prisma.XOR<Prisma.Sf10RecordUpdateWithoutSubmissionsInput, Prisma.Sf10RecordUncheckedUpdateWithoutSubmissionsInput>
+}
+
+export type Sf10RecordUpdateWithoutSubmissionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  lrn?: Prisma.StringFieldUpdateOperationsInput | string
+  learnerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gradeLevel?: Prisma.NullableEnumGradeLevelFieldUpdateOperationsInput | $Enums.GradeLevel | null
+  desk?: Prisma.EnumSf10DeskFieldUpdateOperationsInput | $Enums.Sf10Desk
+  source?: Prisma.EnumSf10SourceFieldUpdateOperationsInput | $Enums.Sf10Source
+  status?: Prisma.EnumSf10StatusFieldUpdateOperationsInput | $Enums.Sf10Status
+  uploadedFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ocrExtractedData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  validatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  releasedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  uploadedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  currentVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  verifiedByUser?: Prisma.UserUpdateOneWithoutSf10RecordsNestedInput
+  validatedByUser?: Prisma.UserUpdateOneWithoutSf10ValidatedNestedInput
+  versions?: Prisma.Sf10RecordVersionUpdateManyWithoutSf10RecordNestedInput
+}
+
+export type Sf10RecordUncheckedUpdateWithoutSubmissionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  lrn?: Prisma.StringFieldUpdateOperationsInput | string
+  learnerName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gradeLevel?: Prisma.NullableEnumGradeLevelFieldUpdateOperationsInput | $Enums.GradeLevel | null
+  desk?: Prisma.EnumSf10DeskFieldUpdateOperationsInput | $Enums.Sf10Desk
+  source?: Prisma.EnumSf10SourceFieldUpdateOperationsInput | $Enums.Sf10Source
+  status?: Prisma.EnumSf10StatusFieldUpdateOperationsInput | $Enums.Sf10Status
+  uploadedFileUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  ocrExtractedData?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  verifiedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  validatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  validatedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  releasedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  archivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  uploadedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  currentVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  versions?: Prisma.Sf10RecordVersionUncheckedUpdateManyWithoutSf10RecordNestedInput
 }
 
 export type Sf10RecordCreateManyVerifiedByUserInput = {
@@ -1094,6 +1221,7 @@ export type Sf10RecordUpdateWithoutVerifiedByUserInput = {
   currentVersion?: Prisma.IntFieldUpdateOperationsInput | number
   validatedByUser?: Prisma.UserUpdateOneWithoutSf10ValidatedNestedInput
   versions?: Prisma.Sf10RecordVersionUpdateManyWithoutSf10RecordNestedInput
+  submissions?: Prisma.Sf10SubmissionUpdateManyWithoutRecordNestedInput
 }
 
 export type Sf10RecordUncheckedUpdateWithoutVerifiedByUserInput = {
@@ -1115,6 +1243,7 @@ export type Sf10RecordUncheckedUpdateWithoutVerifiedByUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   currentVersion?: Prisma.IntFieldUpdateOperationsInput | number
   versions?: Prisma.Sf10RecordVersionUncheckedUpdateManyWithoutSf10RecordNestedInput
+  submissions?: Prisma.Sf10SubmissionUncheckedUpdateManyWithoutRecordNestedInput
 }
 
 export type Sf10RecordUncheckedUpdateManyWithoutVerifiedByUserInput = {
@@ -1156,6 +1285,7 @@ export type Sf10RecordUpdateWithoutValidatedByUserInput = {
   currentVersion?: Prisma.IntFieldUpdateOperationsInput | number
   verifiedByUser?: Prisma.UserUpdateOneWithoutSf10RecordsNestedInput
   versions?: Prisma.Sf10RecordVersionUpdateManyWithoutSf10RecordNestedInput
+  submissions?: Prisma.Sf10SubmissionUpdateManyWithoutRecordNestedInput
 }
 
 export type Sf10RecordUncheckedUpdateWithoutValidatedByUserInput = {
@@ -1177,6 +1307,7 @@ export type Sf10RecordUncheckedUpdateWithoutValidatedByUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   currentVersion?: Prisma.IntFieldUpdateOperationsInput | number
   versions?: Prisma.Sf10RecordVersionUncheckedUpdateManyWithoutSf10RecordNestedInput
+  submissions?: Prisma.Sf10SubmissionUncheckedUpdateManyWithoutRecordNestedInput
 }
 
 export type Sf10RecordUncheckedUpdateManyWithoutValidatedByUserInput = {
@@ -1206,10 +1337,12 @@ export type Sf10RecordUncheckedUpdateManyWithoutValidatedByUserInput = {
 
 export type Sf10RecordCountOutputType = {
   versions: number
+  submissions: number
 }
 
 export type Sf10RecordCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   versions?: boolean | Sf10RecordCountOutputTypeCountVersionsArgs
+  submissions?: boolean | Sf10RecordCountOutputTypeCountSubmissionsArgs
 }
 
 /**
@@ -1227,6 +1360,13 @@ export type Sf10RecordCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.E
  */
 export type Sf10RecordCountOutputTypeCountVersionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.Sf10RecordVersionWhereInput
+}
+
+/**
+ * Sf10RecordCountOutputType without action
+ */
+export type Sf10RecordCountOutputTypeCountSubmissionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.Sf10SubmissionWhereInput
 }
 
 
@@ -1252,6 +1392,7 @@ export type Sf10RecordSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   verifiedByUser?: boolean | Prisma.Sf10Record$verifiedByUserArgs<ExtArgs>
   validatedByUser?: boolean | Prisma.Sf10Record$validatedByUserArgs<ExtArgs>
   versions?: boolean | Prisma.Sf10Record$versionsArgs<ExtArgs>
+  submissions?: boolean | Prisma.Sf10Record$submissionsArgs<ExtArgs>
   _count?: boolean | Prisma.Sf10RecordCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["sf10Record"]>
 
@@ -1327,6 +1468,7 @@ export type Sf10RecordInclude<ExtArgs extends runtime.Types.Extensions.InternalA
   verifiedByUser?: boolean | Prisma.Sf10Record$verifiedByUserArgs<ExtArgs>
   validatedByUser?: boolean | Prisma.Sf10Record$validatedByUserArgs<ExtArgs>
   versions?: boolean | Prisma.Sf10Record$versionsArgs<ExtArgs>
+  submissions?: boolean | Prisma.Sf10Record$submissionsArgs<ExtArgs>
   _count?: boolean | Prisma.Sf10RecordCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type Sf10RecordIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1344,6 +1486,7 @@ export type $Sf10RecordPayload<ExtArgs extends runtime.Types.Extensions.Internal
     verifiedByUser: Prisma.$UserPayload<ExtArgs> | null
     validatedByUser: Prisma.$UserPayload<ExtArgs> | null
     versions: Prisma.$Sf10RecordVersionPayload<ExtArgs>[]
+    submissions: Prisma.$Sf10SubmissionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1773,6 +1916,7 @@ export interface Prisma__Sf10RecordClient<T, Null = never, ExtArgs extends runti
   verifiedByUser<T extends Prisma.Sf10Record$verifiedByUserArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Sf10Record$verifiedByUserArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   validatedByUser<T extends Prisma.Sf10Record$validatedByUserArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Sf10Record$validatedByUserArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   versions<T extends Prisma.Sf10Record$versionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Sf10Record$versionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$Sf10RecordVersionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  submissions<T extends Prisma.Sf10Record$submissionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Sf10Record$submissionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$Sf10SubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2280,6 +2424,30 @@ export type Sf10Record$versionsArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   distinct?: Prisma.Sf10RecordVersionScalarFieldEnum | Prisma.Sf10RecordVersionScalarFieldEnum[]
+}
+
+/**
+ * Sf10Record.submissions
+ */
+export type Sf10Record$submissionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Sf10Submission
+   */
+  select?: Prisma.Sf10SubmissionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Sf10Submission
+   */
+  omit?: Prisma.Sf10SubmissionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.Sf10SubmissionInclude<ExtArgs> | null
+  where?: Prisma.Sf10SubmissionWhereInput
+  orderBy?: Prisma.Sf10SubmissionOrderByWithRelationInput | Prisma.Sf10SubmissionOrderByWithRelationInput[]
+  cursor?: Prisma.Sf10SubmissionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.Sf10SubmissionScalarFieldEnum | Prisma.Sf10SubmissionScalarFieldEnum[]
 }
 
 /**

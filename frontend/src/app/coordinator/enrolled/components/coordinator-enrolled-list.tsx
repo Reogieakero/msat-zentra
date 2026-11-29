@@ -2,44 +2,33 @@
 
 import { FolderKanban, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Pill } from "@/components/ui/pill";
 import { Pagination } from "@/components/shared/pagination";
 import { SearchField, searchEmptyMessage } from "@/components/ui/search-field";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
+import {
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type { AdmCaseRow } from "@/services/coordinator/coordinator.types";
 import { CoordinatorEnrolledRow } from "./coordinator-enrolled-row";
-import {
-  LANES,
-  type LaneFilter,
-  type LaneKey,
-} from "./coordinator-enrolled-status";
+import cascade from "@/components/shared/desk-cascade.module.css";
+import listStyles from "@/app/teacher/advisory/list/components/advisory-list.module.css";
 import styles from "@/app/teacher/advisory/adm-cases/components/adm-cases.module.css";
-
-const TAB_ORDER: LaneKey[] = ["in_progress", "complete", "not_released"];
-
-/* Dot tone per lane — the same glass-tag palette the referrals desk uses. */
-const TAB_TONE: Record<LaneFilter, "neutral" | "blue" | "green"> = {
-  all: "neutral",
-  not_released: "neutral",
-  in_progress: "blue",
-  complete: "green",
-};
 
 /**
  * Left pane of the enrolled desk — the monitoring roster. Mirrors the adviser
- * ADM desk's case list exactly (same pane chrome, header, column list, sticky
- * head and footer pager) with the monitoring-status tab filter above the
- * search field.
+ * ADM desk's case list exactly: same pane chrome, header, search field, data
+ * table and footer pager.
  */
 export function CoordinatorEnrolledListPanel({
   rows,
   total,
   query,
   onQueryChange,
-  lane,
-  laneCounts,
-  onLaneChange,
   selectedId,
   onSelect,
   currentPage,
@@ -52,9 +41,6 @@ export function CoordinatorEnrolledListPanel({
   total: number;
   query: string;
   onQueryChange: (value: string) => void;
-  lane: LaneFilter;
-  laneCounts: Record<LaneFilter, number>;
-  onLaneChange: (next: LaneFilter) => void;
   selectedId: string | null;
   onSelect: (row: AdmCaseRow) => void;
   currentPage: number;
@@ -74,7 +60,7 @@ export function CoordinatorEnrolledListPanel({
             <FolderKanban size={15} />
           </span>
           <div className={styles.titleText}>
-            <h2 className={styles.title}>Monitoring roster</h2>
+            <h2 className={styles.title}>ADM cases</h2>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -87,29 +73,6 @@ export function CoordinatorEnrolledListPanel({
           </Pill>
         </div>
       </header>
-
-      <div className={styles.panelToolbar}>
-        <FilterTabs
-          label="Filter learners by monitoring status"
-          variant="tags"
-          options={[
-            {
-              value: "all" as const,
-              label: "All",
-              count: laneCounts.all > 0 ? laneCounts.all : undefined,
-              tone: TAB_TONE.all,
-            },
-            ...TAB_ORDER.map((key) => ({
-              value: key,
-              label: LANES[key].title,
-              count: laneCounts[key] > 0 ? laneCounts[key] : undefined,
-              tone: TAB_TONE[key],
-            })),
-          ]}
-          value={lane}
-          onChange={onLaneChange}
-        />
-      </div>
 
       <div className={styles.panelToolbar}>
         <SearchField
@@ -144,24 +107,33 @@ export function CoordinatorEnrolledListPanel({
             </Button>
           </div>
         ) : rows.length > 0 ? (
-          <>
-            <div className={styles.listHead} aria-hidden>
-              <span>Learner</span>
-              <span>Monitoring</span>
-              <span>Modules</span>
-              <span />
-            </div>
-            <ul className={styles.listBody} aria-label="Enrolled learners">
-              {rows.map((row) => (
-                <CoordinatorEnrolledRow
-                  key={row.id}
-                  row={row}
-                  selected={row.id === selectedId}
-                  onSelect={() => onSelect(row)}
-                />
-              ))}
-            </ul>
-          </>
+          <div className={`${listStyles.tableWrap} ${cascade.table}`}>
+            <Table className="w-full table-fixed">
+              <TableHeader>
+                <TableRow className="bg-muted/50 [&>th]:border-t-0">
+                  <TableHead className="h-10">Advisee</TableHead>
+                  <TableHead className="h-10" style={{ width: 148 }}>
+                    Monitoring
+                  </TableHead>
+                  <TableHead className="h-10" style={{ width: 124 }}>
+                    Modules
+                  </TableHead>
+                  <TableHead className="h-10" style={{ width: 44 }} />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((row, index) => (
+                  <CoordinatorEnrolledRow
+                    key={row.id}
+                    row={row}
+                    selected={row.id === selectedId}
+                    onSelect={() => onSelect(row)}
+                    index={index}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         ) : (
           <div className="flex w-full justify-center px-3 py-8">
             <PageEmptyCallout>
@@ -174,7 +146,7 @@ export function CoordinatorEnrolledListPanel({
                   )}
                 </>
               ) : (
-                <>No learners in this view. Try a different status tab.</>
+                <>No enrolled learners match this view.</>
               )}
             </PageEmptyCallout>
           </div>

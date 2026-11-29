@@ -16,6 +16,7 @@ export async function listApprovals(ctx: AdmContext, query: ApprovalsQuery) {
 
   const where: Prisma.AdmLearnerProfileWhereInput = {
     approvedBy: { not: null },
+    ...(ctx.schoolYearId ? { term: { schoolYearId: ctx.schoolYearId } } : {}),
     ...(q
       ? {
           OR: [

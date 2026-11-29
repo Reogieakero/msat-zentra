@@ -13,6 +13,20 @@ export interface JwtRefreshPayload {
   type: "refresh";
 }
 
+/**
+ * Identity proof for the second half of a mobile student sign-up. The account
+ * exists but is still `pending`, so it cannot log in yet — this short-lived
+ * token is what lets the app post the remaining details (LRN, contact number)
+ * without a session. It is the password-based equivalent of the Supabase access
+ * token the web Google sign-up step carries.
+ */
+export interface JwtSignupPayload {
+  sub: string;
+  type: "signup";
+}
+
+export const SIGNUP_TOKEN_TTL_SECONDS = 30 * 60;
+
 export function signAccess(payload: Omit<JwtAccessPayload, "type">): string {
   const env = getEnv();
   return jwt.sign({ ...payload, type: "access" }, env.JWT_ACCESS_SECRET, {
@@ -62,5 +76,19 @@ export function verifyRefresh(token: string): JwtRefreshPayload {
   const env = getEnv();
   const decoded = jwt.verify(token, env.JWT_REFRESH_SECRET) as JwtRefreshPayload;
   if (decoded.type !== "refresh") throw new Error("Invalid token type");
+  return decoded;
+}
+
+export function signSignupToken(userId: string): string {
+  const env = getEnv();
+  return jwt.sign({ sub: userId, type: "signup" }, env.JWT_ACCESS_SECRET, {
+    expiresIn: SIGNUP_TOKEN_TTL_SECONDS,
+  } as jwt.SignOptions);
+}
+
+export function verifySignupToken(token: string): JwtSignupPayload {
+  const env = getEnv();
+  const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET) as JwtSignupPayload;
+  if (decoded.type !== "signup") throw new Error("Invalid token type");
   return decoded;
 }

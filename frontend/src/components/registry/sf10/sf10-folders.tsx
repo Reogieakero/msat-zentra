@@ -2,13 +2,16 @@
 
 import { AnecdotalRecordKanbanCard } from "@/components/anecdotal/anecdotal-record-kanban-card";
 import { FolderCard } from "@/components/ui/FolderCard";
+import { Pill } from "@/components/ui/pill";
 import { GitBranch, Paperclip } from "lucide-react";
+import { formatGrade, formatSection } from "@/lib/utils";
 import {
   GRADE_LABEL,
   SF10_STATUS_LABEL,
   type Sf10Record,
   type Sf10Status,
 } from "@/services/registry/sf10.types";
+import type { Sf10Submission } from "@/services/registry/sf10.service";
 import { StatusBadge, AdviserAccessBadge } from "./shared";
 import styles from "./sf10.module.css";
 
@@ -105,6 +108,7 @@ export function Sf10RecordKanbanGrid({
           metaText={r.lrn}
           metaTitle={`${r.lrn} · ${gradeText(r.gradeLevel)} · ${r.section}`}
           stackIdentity
+          plainMeta
           fileName={fileNameFor(r.uploadedFileUrl)}
           fileTag={`${gradeText(r.gradeLevel)} · ${r.section} · v${r.currentVersion}`}
           headerRight={
@@ -139,6 +143,69 @@ export function Sf10RecordKanbanGrid({
           }
         />
       ))}
+    </div>
+  );
+}
+
+/**
+ * Vault kanban grid (record-keeper / registrar) — the approved adviser
+ * originals as the same shareable folder kanban cards the records board uses:
+ * amber folder, 16px gaps, the render + approved version in the card foot.
+ * The card shell is the button; opening it shows the sent render in the review
+ * drawer (read-only in the vault).
+ */
+export function Sf10VaultKanbanGrid({
+  submissions,
+  onOpen,
+}: {
+  submissions: Sf10Submission[];
+  onOpen: (s: Sf10Submission) => void;
+}) {
+  return (
+    <div className={styles.folderKanbanGrid}>
+      {submissions.map((s) => {
+        const name = s.learnerName ?? "Unnamed learner";
+        const grade = s.gradeLevel ? formatGrade(s.gradeLevel) : "—";
+        const section = s.sectionName ? formatSection(s.sectionName) : "Not assigned";
+        return (
+          <AnecdotalRecordKanbanCard
+            key={s.id}
+            category="sf10"
+            headerTitle="SF10 Vault"
+            studentName={name}
+            metaText={s.lrn}
+            metaTitle={`${s.lrn} · ${grade} · ${section}`}
+            mascotSeed={s.lrn}
+            stackIdentity
+            plainMeta
+            fileName={fileNameFor(s.fileUrl)}
+            fileTag={`${grade} · ${section} · v${s.versionNumber}`}
+            headerRight={<Pill tone="green">Approved</Pill>}
+            categoryColor={SF10_FOLDER_COLOR}
+            folderColor={SF10_FOLDER_COLOR}
+            tone={3}
+            openLabel={`Open ${name}'s approved SF10`}
+            onOpen={() => onOpen(s)}
+            actions={
+              <span className="flex w-full min-w-0 items-center justify-between gap-2 border-t border-border pt-1.5 text-[12px] text-muted-foreground">
+                <span className="flex min-w-0 items-center gap-1">
+                  <Paperclip size={11} className="shrink-0" aria-hidden />
+                  <span className="truncate" title={fileNameFor(s.fileUrl)}>
+                    {fileNameFor(s.fileUrl)}
+                  </span>
+                </span>
+                <span
+                  className="flex shrink-0 items-center gap-1 rounded-md border border-border bg-muted/40 px-1.5 py-0.5 font-medium text-foreground"
+                  title={`Approved version v${s.versionNumber}`}
+                >
+                  <GitBranch size={11} aria-hidden />
+                  v{s.versionNumber}
+                </span>
+              </span>
+            }
+          />
+        );
+      })}
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
   recordOutcome,
   removeAttachment,
   rescheduleMeeting,
+  rebookMeeting,
   type MeetingFile,
 } from "../../services/adm/meetings.service.js";
 
@@ -108,6 +109,35 @@ router.patch(
       );
       await invalidateTags(ADM_TAG_GROUP);
       res.json(updated);
+    } catch (e) {
+      next(e);
+    }
+  }
+);
+
+// Books a *new* meeting for the same case instead of moving an existing one —
+// the path used after a meeting is recorded as not attended so the missed
+// booking stays on the case record.
+router.post(
+  "/meetings/:meetingId/rebook",
+  requireAuth,
+  requireRole("adm_coordinator"),
+  validate("body", meetingBookSchema),
+  async (req, res, next) => {
+    try {
+      const meeting = await rebookMeeting(
+        { userId: req.user!.id, role: req.user!.role, termId: req.termScope?.termId ?? null },
+        String(req.params.meetingId),
+        {
+          meetingDatetime: req.body.meetingDatetime as string,
+          venue: req.body.venue as string,
+          minutesOfMeeting: req.body.minutesOfMeeting as string | undefined,
+          attendanceLogbookRef: req.body.attendanceLogbookRef as string | undefined,
+          inviteeIds: req.body.inviteeIds as string[] | undefined,
+        },
+      );
+      await invalidateTags(ADM_TAG_GROUP);
+      res.status(201).json(meeting);
     } catch (e) {
       next(e);
     }

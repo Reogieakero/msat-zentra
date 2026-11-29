@@ -7,15 +7,15 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  UserRound,
+  Eye,
 } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { formatGrade, formatSection } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { FilterTabs } from "@/components/ui/filter-tabs";
-import { SearchField } from "@/components/ui/search-field";
+import { SearchField, searchEmptyMessage } from "@/components/ui/search-field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
+import { SidePanel } from "@/components/ui/side-panel";
 import {
   Table,
   TableBody,
@@ -89,10 +89,14 @@ function scoreTone(value: number, failed: number): ScoreTone {
   return "green";
 }
 
+function failedCount(student: GradeSetStudent): number {
+  return student.subjects.filter((sub) => sub.remarks === "Failed").length;
+}
+
 /**
  * Circular score read-out — a 3px track with the grade filled to scale.
- * `data-tone` drives the stroke so one component serves the rail (28px) and
- * the sheet header (56px).
+ * `data-tone` drives the stroke so one component serves the table row (30px)
+ * and the drawer header (56px).
  */
 function ScoreRing({
   value,
@@ -156,9 +160,9 @@ export function FinalGradesWorkspace({ desk }: { desk: RegistryDesk }) {
 function FinalGradesWorkspaceInner({ desk }: { desk: RegistryDesk }) {
   const searchParams = useSearchParams();
   const [queryInput, setQueryInput] = React.useState(searchParams.get("q") ?? "");
-  // Learner highlighted in the review workspace. Null = fall back to the first
-  // row of the page, so the panel is never empty on arrival.
+  // Learner highlighted in the drawer. Null = nothing opened yet.
   const [pickedId, setPickedId] = React.useState<string | null>(null);
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
 
   const rawPage = React.useMemo(() => {
     const raw = Number(searchParams.get("page") ?? "1");
@@ -217,7 +221,7 @@ function FinalGradesWorkspaceInner({ desk }: { desk: RegistryDesk }) {
   });
 
   // Tabs filter the rows already on screen instantly, then the banded server
-  // query replaces them with the properly paged set. Without this the deck
+  // query replaces them with the properly paged set. Without this the board
   // showed the previous grade's rows ("stale stack") until the fetch landed.
   const pageRows = React.useMemo(() => {
     const selectedSectionName =
@@ -248,7 +252,7 @@ function FinalGradesWorkspaceInner({ desk }: { desk: RegistryDesk }) {
       const found = visibleRows.findIndex((s) => s.id === pickedId);
       if (found >= 0) return found;
     }
-    return visibleRows.length > 0 ? 0 : -1;
+    return -1;
   }, [pickedId, visibleRows]);
 
   const active = activeIndex >= 0 ? visibleRows[activeIndex] : null;
@@ -262,6 +266,17 @@ function FinalGradesWorkspaceInner({ desk }: { desk: RegistryDesk }) {
     },
     [activeIndex, visibleRows],
   );
+
+  /** Row click / eye action: open that learner's grade-set drawer. */
+  const openStudent = React.useCallback((student: GradeSetStudent) => {
+    setPickedId(student.id);
+    setDrawerOpen(true);
+  }, []);
+
+  // The drawer only renders while the picked learner is on the loaded page —
+  // a search, filter or page change that drops them closes it (never a stale
+  // sheet), without an effect writing state back.
+  const drawerVisible = drawerOpen && active !== null;
 
   const pager = useUrlPager(filteredTotal, {}, { searchParam: "q", extraParams: ["q", "grade", "section"] });
   const setPage = pager.setPage;
@@ -299,7 +314,7 @@ function FinalGradesWorkspaceInner({ desk }: { desk: RegistryDesk }) {
 
   const hasRecords = (data?.complete ?? 0) > 0;
   const searching = queryInput.trim().length > 0;
-  // A grade/section tab is active — keep the deck and its tabs on screen even
+  // A grade/section tab is active — keep the board and its tabs on screen even
   // when the narrowed set is empty, so the filter can be changed back.
   const narrowFilter = gradeValue !== "all" || sectionValue !== "all";
   const isTrueEmpty =
@@ -315,19 +330,13 @@ function FinalGradesWorkspaceInner({ desk }: { desk: RegistryDesk }) {
     );
   }
 
-  const failed = active?.subjects.filter((sub) => sub.remarks === "Failed").length ?? 0;
+  const failed = active ? failedCount(active) : 0;
 
   return (
-    <section className={styles.page}>
-      <div className={styles.stack}>
-        <header className={styles.bar}>
-          <div className={styles.barText}>
-            <h1 className={styles.title}>Final grade approvals</h1>
-          </div>
-        </header>
-
-        <div className={styles.filterRow}>
-          <div className={styles.filterGroup}>
+    <section aria-label="Final grade sets" className="flex min-w-0 flex-col gap-3">
+      <div className={styles.board} aria-label="Final grade sets">
+        <div className={styles.body}>
+          <div className={styles.toolbar}>
             <FilterTabs
               label="Filter by grade level"
               variant="tags"
@@ -342,10 +351,8 @@ function FinalGradesWorkspaceInner({ desk }: { desk: RegistryDesk }) {
                 })),
               ]}
             />
-          </div>
 
-          {gradeValue !== "all" && gradeSections.length > 0 ? (
-            <div className={styles.filterGroup}>
+            {gradeValue !== "all" && gradeSections.length > 0 ? (
               <FilterTabs
                 label={`Filter by section in ${formatGrade(gradeValue)}`}
                 variant="tags"
@@ -360,368 +367,430 @@ function FinalGradesWorkspaceInner({ desk }: { desk: RegistryDesk }) {
                   })),
                 ]}
               />
-            </div>
-          ) : null}
-        </div>
+            ) : null}
 
-        <div className={styles.workspace}>
-          <section className={styles.index} aria-label="Grade sets">
-            <header className={styles.indexHead}>
-              <div className={styles.indexHeadTop}>
-                <span className={styles.indexTitle}>Grade sets</span>
-              </div>
-              <SearchField
-                className="w-full"
-                placeholder="Search name, LRN, or section…"
-                value={queryInput}
-                onChange={setQueryInput}
-                aria-label="Search final grades"
-              />
-            </header>
+            <SearchField
+              className="ml-auto w-56 shrink-0 sm:w-64"
+              placeholder="Search name, LRN, or section…"
+              value={queryInput}
+              onChange={setQueryInput}
+              loading={isPending}
+              aria-label="Search final grades"
+            />
+          </div>
 
-            <div
-              className={styles.indexList}
-              role="listbox"
-              aria-label="Learners with complete grade sets"
-              aria-activedescendant={active ? `rk-set-${active.id}` : undefined}
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "ArrowDown") {
-                  e.preventDefault();
-                  move(1);
-                } else if (e.key === "ArrowUp") {
-                  e.preventDefault();
-                  move(-1);
-                }
-              }}
-            >
-              {isPending ? (
-                // One placeholder per row a full page lists, built from the
-                // real row classes so the loading rows are pixel-identical to
-                // the loaded ones (mascot, name, LRN + term pills, ring).
-                <ShimmerGroup>
-                  {Array.from({ length: PAGE_SIZE }).map((_, i) => (
-                    <div key={i} className={styles.indexItem} aria-hidden>
-                      <Skeleton className={styles.skelAvatar} />
-                      <div className={styles.indexText}>
-                        <Skeleton className={styles.skelName} />
-                        <div className={styles.indexMeta}>
-                          <Skeleton className={styles.skelPillLrn} />
-                          <Skeleton className={styles.skelPillTerm} />
+          <div className={`${styles.tableWrap} ${cascade.boardIn}`}>
+            <Table className={`${cascade.table} w-full table-fixed`}>
+              <TableHeader>
+                <TableRow className="bg-muted/50 [&>th]:border-t-0">
+                  <TableHead className="h-10 w-[38%]">Student</TableHead>
+                  <TableHead className="h-10 w-[12%]">Grade</TableHead>
+                  <TableHead className="h-10 w-[18%]">Section</TableHead>
+                  <TableHead className="h-10 w-[9%] text-right">Subjects</TableHead>
+                  <TableHead className="h-10 w-[10%] text-right">Average</TableHead>
+                  <TableHead className="h-10 w-[9%]">Remarks</TableHead>
+                  <TableHead className="h-10 w-[4%]" aria-hidden />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isPending ? (
+                  Array.from({ length: PAGE_SIZE }).map((_, i) => (
+                    <TableRow key={i} aria-hidden>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <Skeleton className={styles.skelAvatar} />
+                          <div className="flex min-w-0 flex-1 flex-col gap-1">
+                            <Skeleton className="h-3 w-40 max-w-full" />
+                            <Skeleton className="h-2.5 w-24" />
+                          </div>
                         </div>
-                      </div>
-                      <Skeleton className={styles.skelRing} />
-                    </div>
-                  ))}
-                </ShimmerGroup>
-              ) : isError ? (
-                <p className={styles.indexNote}>Could not load final grades.</p>
-              ) : visibleRows.length === 0 ? (
-                <div className={styles.indexCallout}>
-                  <InsightCallout role="status">
-                    {searching
-                      ? `No grade sets match “${queryInput.trim()}”.`
-                      : "No grade sets in this grade or section yet."}
-                  </InsightCallout>
-                </div>
-              ) : (
-                visibleRows.map((s) => {
-                  const tone = scoreTone(
-                    s.overall,
-                    s.subjects.filter((sub) => sub.remarks === "Failed").length,
-                  );
-                  const selected = active?.id === s.id;
-                  return (
-                    <button
-                      type="button"
-                      key={s.id}
-                      id={`rk-set-${s.id}`}
-                      role="option"
-                      aria-selected={selected}
-                      className={styles.indexItem}
-                      data-selected={selected ? "true" : undefined}
-                      onClick={() => setPickedId(s.id)}
-                      title={`${s.name} · average ${s.overall}`}
-                    >
-                      <StudentMascot
-                        name={s.name}
-                        seed={s.lrn}
-                        character={s.mascot ?? undefined}
-                        size={30}
-                      />
-                      <span className={styles.indexText}>
-                        <span className={styles.indexName}>{s.name}</span>
-                        <span className={styles.indexMeta}>
-                          <Pill label="LRN" className="tabular-nums">
-                            {s.lrn}
-                          </Pill>
-                          <Pill
-                            tone="neutral"
-                            label="Term"
-                            title={`Term: ${s.term}`}
-                            className="max-w-full truncate"
-                          >
-                            {s.term}
-                          </Pill>
-                        </span>
-                      </span>
-                      <ScoreRing value={s.overall} size={32} tone={tone} />
-                    </button>
-                  );
-                })
-              )}
-            </div>
-
-            <footer className={styles.indexFoot}>
-              <Pagination
-                currentPage={safePage}
-                totalItems={filteredTotal}
-                onPageChange={setPage}
-              />
-            </footer>
-          </section>
-
-          <section className={`${styles.detail} ${cascade.boardIn}`} aria-label="Grade set detail">
-            {isPending ? (
-              // Mirrors the loaded sheet: identity head + pills + term ring,
-              // the status strip, the subject grid and the footer.
-              <ShimmerGroup aria-hidden>
-                <div>
-                  <header className={styles.detailHead}>
-                    <Skeleton className="size-11 shrink-0 rounded-full" />
-                    <div className={styles.detailIdentity}>
-                      <Skeleton className="h-4 w-40 max-w-full" />
-                      <div className={styles.detailPills}>
-                        <Skeleton className="h-5 w-28 rounded-full" />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className="h-3 w-12" />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className="h-3 w-24" />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className="ml-auto h-3 w-8" />
+                      </TableCell>
+                      <TableCell>
+                        <Skeleton className="ml-auto size-8 rounded-full" />
+                      </TableCell>
+                      <TableCell>
                         <Skeleton className="h-5 w-16 rounded-full" />
-                        <Skeleton className="h-5 w-20 rounded-full" />
-                        <Skeleton className="h-5 w-14 rounded-full" />
+                      </TableCell>
+                      <TableCell />
+                    </TableRow>
+                  ))
+                ) : isError ? (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={7} className="h-40 whitespace-normal">
+                      <div className="flex w-full justify-center">
+                        <InsightCallout role="status" className="w-full max-w-xl text-left">
+                          Could not load final grades. Try again in a moment.
+                        </InsightCallout>
                       </div>
-                    </div>
-                    <div className={styles.detailScore}>
-                      <Skeleton className="size-14 rounded-full" />
-                      <Skeleton className="h-2.5 w-16" />
-                    </div>
-                    <div className={styles.detailNav}>
-                      <Skeleton className="size-6 rounded-md" />
-                      <Skeleton className="size-6 rounded-md" />
-                    </div>
-                  </header>
-
-                  <div className={styles.detailStatus}>
-                    <Skeleton className="h-3 w-24" />
-                    <Skeleton className="h-3 w-20" />
-                    <Skeleton className="h-3 w-20" />
-                  </div>
-
-                  <div className={styles.tableWrap} aria-hidden>
-                    <Table className={cascade.table}>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Subject</TableHead>
-                          <TableHead>Code</TableHead>
-                          <TableHead>Teacher</TableHead>
-                          <TableHead className="text-right">Computed</TableHead>
-                          <TableHead>Remarks</TableHead>
-                          <TableHead className="text-right">Final grade</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {Array.from({ length: 6 }).map((_, i) => (
-                          <TableRow key={i}>
-                            <TableCell>
-                              <Skeleton className="h-3.5 w-40 max-w-full" />
-                            </TableCell>
-                            <TableCell>
-                              <Skeleton className="h-2.5 w-16" />
-                            </TableCell>
-                            <TableCell>
-                              <Skeleton className="h-2.5 w-28" />
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <Skeleton className="ml-auto h-2.5 w-12" />
-                            </TableCell>
-                            <TableCell>
-                              <Skeleton className="h-5 w-20 rounded-full" />
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <Skeleton className="ml-auto h-5 w-10 rounded-md" />
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-
-                  <footer className={styles.detailFoot}>
-                    <Skeleton className="h-2.5 w-64 max-w-full" />
-                    <Skeleton className="h-7 w-40 rounded-md" />
-                  </footer>
-                </div>
-              </ShimmerGroup>
-            ) : !active ? (
-              <div className={styles.detailEmpty}>
-                <InsightCallout role="status">
-                  Pick a learner from the list to inspect their term.
-                </InsightCallout>
-              </div>
-            ) : (
-              <>
-                <header className={styles.detailHead}>
-                  <StudentMascot
-                    name={active.name}
-                    seed={active.lrn}
-                    character={active.mascot ?? undefined}
-                    size={44}
-                  />
-                  <div className={styles.detailIdentity}>
-                    <h2 className={styles.detailName}>{active.name}</h2>
-                    <div className={styles.detailPills}>
-                      <Pill label="LRN" className="tabular-nums">
-                        {active.lrn}
-                      </Pill>
-                      <Pill field="grade">{formatGrade(active.gradeLevel)}</Pill>
-                      {active.section && active.section !== "—" ? (
-                        <Pill field="section">{formatSection(active.section)}</Pill>
-                      ) : (
-                        <Pill tone="neutral" label="No section">
-                          Not assigned
-                        </Pill>
-                      )}
-                      <Pill label="Term" tone="neutral" className="text-[12px]">
-                        {active.term}
-                      </Pill>
-                    </div>
-                  </div>
-
-                  <div className={styles.detailScore}>
-                    <ScoreRing
-                      value={active.overall}
-                      size={56}
-                      tone={scoreTone(active.overall, failed)}
-                    />
-                    <span className={styles.detailScoreLabel}>Term average</span>
-                  </div>
-
-                  <div className={styles.detailNav}>
-                    <Button
-                      variant="ghost"
-                      className="h-6 w-6 shrink-0 px-0"
-                      onClick={() => move(-1)}
-                      disabled={activeIndex <= 0}
-                      aria-label="Previous learner"
-                      title="Previous learner"
-                    >
-                      <ChevronLeft size={15} strokeWidth={1.9} aria-hidden />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      className="h-6 w-6 shrink-0 px-0"
-                      onClick={() => move(1)}
-                      disabled={activeIndex >= visibleRows.length - 1}
-                      aria-label="Next learner"
-                      title="Next learner"
-                    >
-                      <ChevronRight size={15} strokeWidth={1.9} aria-hidden />
-                    </Button>
-                  </div>
-                </header>
-
-                <div className={styles.detailStatus}>
-                  <span className={styles.detailStatusItem}>
-                    <Check size={13} strokeWidth={2.2} aria-hidden />
-                    Complete set
-                  </span>
-                  <span className={styles.detailStatusItem}>
-                    <BookOpen size={13} strokeWidth={2} aria-hidden />
-                    {active.subjects.length} subjects
-                  </span>
-                  {failed > 0 ? (
-                    <span className={styles.detailStatusWarn}>
-                      {failed} failed {failed === 1 ? "subject" : "subjects"}
-                    </span>
-                  ) : (
-                    <span className={styles.detailStatusItem}>No failures</span>
-                  )}
-                </div>
-
-                <div className={styles.tableWrap} key={active.id}>
-                  <Table
-                    className={`${styles.subjectTable} ${cascade.table}`}
-                    aria-label="Subjects"
-                  >
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Subject</TableHead>
-                        <TableHead>Code</TableHead>
-                        <TableHead>Teacher</TableHead>
-                        <TableHead className="text-right">Computed</TableHead>
-                        <TableHead>Remarks</TableHead>
-                        <TableHead className="text-right">Final grade</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {active.subjects.map((sub, index) => {
-                        const failedSubject = sub.remarks === "Failed";
-                        const tone = failedSubject ? "red" : "green";
-                        const hasTeacher = !!sub.teacher && sub.teacher !== "—";
-                        return (
-                          <TableRow
-                            key={sub.id}
-                            style={{
-                              animationDelay: `${450 + Math.min(index, 11) * 140}ms`,
-                            }}
+                    </TableCell>
+                  </TableRow>
+                ) : visibleRows.length === 0 ? (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={7} className="h-40 whitespace-normal">
+                      <div className="flex w-full justify-center">
+                        <InsightCallout role="status" className="w-full max-w-xl text-left">
+                          {searching
+                            ? searchEmptyMessage(queryInput, "grade sets")
+                            : "No grade sets in this grade or section yet."}
+                        </InsightCallout>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  visibleRows.map((s, index) => {
+                    const fails = failedCount(s);
+                    const tone = scoreTone(s.overall, fails);
+                    const isSelected = active?.id === s.id;
+                    return (
+                      <TableRow
+                        key={s.id}
+                        style={{ animationDelay: `${450 + Math.min(index, 11) * 140}ms` }}
+                        onClick={() => openStudent(s)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            openStudent(s);
+                          }
+                        }}
+                        tabIndex={0}
+                        aria-selected={isSelected}
+                        aria-label={`${s.name} — open grade breakdown`}
+                        className={`${styles.row} ${isSelected ? styles.selected : ""}`}
+                      >
+                        <TableCell className="truncate">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <StudentMascot
+                              name={s.name}
+                              seed={s.lrn}
+                              character={s.mascot ?? undefined}
+                              size={32}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <span
+                                className="block truncate text-[13px] font-semibold text-primary"
+                                title={s.name}
+                              >
+                                {s.name}
+                              </span>
+                              <span
+                                className="mt-0.5 block max-w-full truncate font-mono text-[12px] tabular-nums text-muted-foreground"
+                                title={`LRN ${s.lrn}`}
+                              >
+                                {s.lrn}
+                              </span>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="truncate">
+                          <span className="text-[12px] font-medium">
+                            {formatGrade(s.gradeLevel)}
+                          </span>
+                        </TableCell>
+                        <TableCell className="truncate">
+                          {s.section && s.section !== "—" ? (
+                            <span className="text-[12px] text-foreground" title={s.section}>
+                              {formatSection(s.section)}
+                            </span>
+                          ) : (
+                            <span className="text-[12px] text-muted-foreground">Not assigned</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <span className="text-[12px] tabular-nums text-muted-foreground">
+                            {s.subjects.length}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <span className="flex justify-end">
+                            <ScoreRing value={s.overall} size={30} tone={tone} />
+                          </span>
+                        </TableCell>
+                        <TableCell className="truncate">
+                          {fails > 0 ? (
+                            <Pill tone="red" label="Remarks">
+                              {fails} failed
+                            </Pill>
+                          ) : (
+                            <Pill tone="green" label="Remarks">
+                              Passed
+                            </Pill>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div
+                            className="flex items-center justify-end"
+                            onClick={(e) => e.stopPropagation()}
                           >
-                            <TableCell className={styles.subjectCell}>
-                              <span className={styles.subjectName} title={sub.subject}>
-                                {sub.subject}
-                              </span>
-                            </TableCell>
-                            <TableCell>
-                              <span className={styles.subjectCode}>{sub.code}</span>
-                            </TableCell>
-                            <TableCell>
-                              {hasTeacher ? (
-                                <span className={styles.teacherName} title={sub.teacher}>
-                                  <UserRound size={13} strokeWidth={1.9} aria-hidden />
-                                  {sub.teacher}
-                                </span>
-                              ) : (
-                                <span className={styles.tableMuted}>Not assigned</span>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <span className={styles.computed}>
-                                {Math.round(sub.computedAverage * 100) / 100}
-                              </span>
-                            </TableCell>
-                            <TableCell>
-                              <Pill tone={tone} label="Remarks">
-                                {sub.remarks}
-                              </Pill>
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <span className={styles.subjectGrade} data-tone={tone}>
-                                {sub.transmutedGrade}
-                              </span>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              aria-label={`Open ${s.name}'s grade breakdown`}
+                              title="Open grade breakdown"
+                              onClick={() => openStudent(s)}
+                            >
+                              <Eye size={13} aria-hidden />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
 
-                <footer className={styles.detailFoot}>
-                  <span className={styles.detailFootNote}>
-                    Computed average and DepEd transmutation applied per subject.
-                  </span>
-                </footer>
-              </>
-            )}
-          </section>
+          <footer className={styles.tableFoot}>
+            <Pagination
+              currentPage={safePage}
+              totalItems={filteredTotal}
+              onPageChange={setPage}
+            />
+          </footer>
         </div>
       </div>
+
+      <SidePanel
+        open={drawerVisible}
+        onClose={() => setDrawerOpen(false)}
+        label={active ? `${active.name} — grade breakdown` : "Grade breakdown"}
+        width="3xl"
+        showCloseButton
+      >
+        <div className="flex h-full min-h-0 flex-col">
+          {active ? (
+            <>
+              <header className={styles.detailHead}>
+                <StudentMascot
+                  name={active.name}
+                  seed={active.lrn}
+                  character={active.mascot ?? undefined}
+                  size={44}
+                />
+                <div className={styles.detailIdentity}>
+                  <h2 className={styles.detailName}>{active.name}</h2>
+                  <p className="truncate font-mono text-[12px] tabular-nums text-muted-foreground">
+                    LRN {active.lrn}
+                  </p>
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground">
+                    <span>
+                      Section:{" "}
+                      <span className="font-medium text-foreground">
+                        {active.section && active.section !== "—"
+                          ? formatSection(active.section)
+                          : "Not assigned"}
+                      </span>
+                    </span>
+                    <span aria-hidden className="text-border">
+                      |
+                    </span>
+                    <span>
+                      Grade level:{" "}
+                      <span className="font-medium text-foreground">
+                        {formatGrade(active.gradeLevel)}
+                      </span>
+                    </span>
+                    <span aria-hidden className="text-border">
+                      |
+                    </span>
+                    <span>
+                      Term:{" "}
+                      <span className="font-medium text-foreground">
+                        {active.termNumber ? `Term ${active.termNumber}` : active.term}
+                      </span>
+                    </span>
+                    <span aria-hidden className="text-border">
+                      |
+                    </span>
+                    <span>
+                      School year:{" "}
+                      <span className="font-medium text-foreground">
+                        {active.schoolYearName ?? "—"}
+                      </span>
+                    </span>
+                  </p>
+                </div>
+
+                <div className={styles.detailScore}>
+                  <ScoreRing
+                    value={active.overall}
+                    size={56}
+                    tone={scoreTone(active.overall, failed)}
+                  />
+                  <span className={styles.detailScoreLabel}>Term average</span>
+                </div>
+
+                <div className={styles.detailNav}>
+                  <Button
+                    variant="ghost"
+                    className="h-6 w-6 shrink-0 px-0"
+                    onClick={() => move(-1)}
+                    disabled={activeIndex <= 0}
+                    aria-label="Previous learner"
+                    title="Previous learner"
+                  >
+                    <ChevronLeft size={15} strokeWidth={1.9} aria-hidden />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="h-6 w-6 shrink-0 px-0"
+                    onClick={() => move(1)}
+                    disabled={activeIndex >= visibleRows.length - 1}
+                    aria-label="Next learner"
+                    title="Next learner"
+                  >
+                    <ChevronRight size={15} strokeWidth={1.9} aria-hidden />
+                  </Button>
+                </div>
+              </header>
+
+              <div className={styles.drawerSummary}>
+                <div className={styles.summaryStat}>
+                  <span className={styles.summaryLabel}>
+                    <BookOpen size={12} strokeWidth={2} aria-hidden />
+                    Subjects
+                  </span>
+                  <span className={styles.summaryValue}>{active.subjects.length}</span>
+                </div>
+                <div className={styles.summaryStat}>
+                  <span className={styles.summaryLabel}>Passed</span>
+                  <span className={`${styles.summaryValue} ${styles.summaryPass}`}>
+                    {active.subjects.length - failed}
+                  </span>
+                </div>
+                <div className={styles.summaryStat}>
+                  <span className={styles.summaryLabel}>Failed</span>
+                  <span
+                    className={`${styles.summaryValue} ${failed > 0 ? styles.summaryFail : ""}`}
+                  >
+                    {failed}
+                  </span>
+                </div>
+                <span className={styles.completeChip}>
+                  <Check size={12} strokeWidth={2.4} aria-hidden />
+                  Complete set
+                </span>
+              </div>
+
+              <div className={styles.subjectGridWrap} key={active.id}>
+                <div className={styles.subjectGrid} role="list" aria-label="Subjects">
+                  {active.subjects.map((sub, index) => {
+                    const failedSubject = sub.remarks === "Failed";
+                    const tone = failedSubject ? "red" : "green";
+                    const hasTeacher = !!sub.teacher && sub.teacher !== "—";
+                    const hasSection = !!active.section && active.section !== "—";
+                    return (
+                      <article
+                        key={sub.id}
+                        role="listitem"
+                        className={styles.subjectCard}
+                        aria-label={`${sub.subject}, ${sub.code}`}
+                        style={{ animationDelay: `${450 + Math.min(index, 11) * 140}ms` }}
+                      >
+                        <header className={styles.subjectCardHead}>
+                          <div className={styles.subjectCardHeading}>
+                            <h3 className={styles.subjectCardTitle} title={sub.subject}>
+                              {sub.subject}
+                            </h3>
+                            <p className={styles.subjectCardMeta}>
+                              <Pill
+                                tone="blue"
+                                label="Subject code"
+                                className="border-transparent px-0"
+                              >
+                                {sub.code}
+                              </Pill>
+                              {hasSection ? (
+                                <Pill
+                                  field="section"
+                                  label="Section"
+                                  className="border-transparent px-0"
+                                >
+                                  {formatSection(active.section)}
+                                </Pill>
+                              ) : null}
+                              <Pill
+                                field="grade"
+                                label="Grade level"
+                                className="border-transparent px-0"
+                              >
+                                {formatGrade(active.gradeLevel)}
+                              </Pill>
+                            </p>
+                          </div>
+                          <Pill tone="green" label="Finals status">
+                            Locked
+                          </Pill>
+                        </header>
+
+                        <div className={styles.subjectCardMetrics}>
+                          <div className={styles.subjectCardMetric} data-tone={tone}>
+                            <span className={styles.subjectCardMetricLabel}>Average</span>
+                            <span className={styles.subjectCardMetricValue}>
+                              {sub.transmutedGrade}
+                            </span>
+                            <span className={styles.subjectCardMetricHint}>DepEd transmuted</span>
+                          </div>
+                          <div className={styles.subjectCardMetric} data-tone={tone}>
+                            <span className={styles.subjectCardMetricLabel}>Computed</span>
+                            <span className={styles.subjectCardMetricValue}>
+                              {(Math.round(sub.computedAverage * 10) / 10).toFixed(1)}
+                            </span>
+                            <span className={styles.subjectCardMetricHint}>Raw average</span>
+                          </div>
+                          <div className={styles.subjectCardMetric} data-tone={tone}>
+                            <span className={styles.subjectCardMetricLabel}>Remarks</span>
+                            <span className={styles.subjectCardMetricValue}>{sub.remarks}</span>
+                            <span className={styles.subjectCardMetricHint}>Pass mark 75</span>
+                          </div>
+                        </div>
+
+                        <dl className={styles.subjectCardFacts}>
+                          <div className={styles.subjectCardFact}>
+                            <dt>Teacher</dt>
+                            <dd
+                              className={styles.subjectCardFactValue}
+                              title={hasTeacher ? sub.teacher : "Not assigned"}
+                            >
+                              {hasTeacher ? sub.teacher : "Not assigned"}
+                            </dd>
+                          </div>
+                          <div className={styles.subjectCardFact}>
+                            <dt>Term</dt>
+                            <dd>{active.term}</dd>
+                          </div>
+                        </dl>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <footer className={styles.detailFoot}>
+                <span className={styles.detailFootNote}>
+                  Computed average and DepEd transmutation applied per subject.
+                </span>
+              </footer>
+            </>
+          ) : (
+            <div className={styles.detailEmpty}>
+              <InsightCallout role="status">
+                Pick a learner from the list to inspect their term.
+              </InsightCallout>
+            </div>
+          )}
+        </div>
+      </SidePanel>
     </section>
   );
 }

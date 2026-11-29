@@ -25,7 +25,16 @@
 }
 
 .skeletonWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   width: 100%;
+}
+
+.skeletonInsight {
+  width: 100%;
+  height: 2.75rem;
+  border-radius: 0 6px 6px 0;
 }
 
 .insight {

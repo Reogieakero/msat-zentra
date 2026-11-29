@@ -5,7 +5,7 @@ import { cache } from "../../lib/cache.js";
 import { etag } from "../../lib/etag.js";
 import { CACHE_TAGS, CACHE_TTLS } from "../../lib/cacheTags.js";
 import { admApprovalsQuerySchema, admReferralsQuerySchema } from "./adm.schemas.js";
-import { scopedTermRow } from "../../lib/termScope.js";
+import { scopedTermRow, scopedYearId } from "../../lib/termScope.js";
 import { resolvePageSize } from "./adm.repository.js";
 import { INTERNAL_AGGREGATE_ROW_CAP } from "../../lib/pagination.js";
 import {
@@ -40,7 +40,12 @@ router.get(
         typeof q.eligibility === "string" && q.eligibility.trim() ? q.eligibility.trim() : "";
       res.json(
         await listAllReferrals(
-          { userId: req.user!.id, role: req.user!.role, termId: req.termScope?.termId ?? null },
+          {
+            userId: req.user!.id,
+            role: req.user!.role,
+            termId: req.termScope?.termId ?? null,
+            schoolYearId: await scopedYearId(req),
+          },
           { page, limit, q: search, stageParam, eligibilityParam },
         ),
       );
@@ -65,9 +70,10 @@ router.get(
       const search = typeof q.q === "string" && q.q.trim() ? q.q.trim() : "";
       const activeTerm = await scopedTermRow(req);
       const termId = activeTerm?.id ?? null;
+      const schoolYearId = activeTerm?.schoolYearId ?? (await scopedYearId(req));
       res.json(
         await listApprovals(
-          { userId: req.user!.id, role: req.user!.role, termId },
+          { userId: req.user!.id, role: req.user!.role, termId, schoolYearId },
           { page, limit, q: search },
         ),
       );
@@ -90,6 +96,7 @@ router.get(
           userId: req.user!.id,
           role: req.user!.role,
           termId: req.termScope?.termId ?? null,
+          schoolYearId: await scopedYearId(req),
         }),
       );
     } catch (e) {

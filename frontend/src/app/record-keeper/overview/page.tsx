@@ -12,6 +12,13 @@ import { registryOverviewQuery } from "@/components/registry/overview/registryOv
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
 import styles from "./components/overview.module.css";
 
+/**
+ * Same widgets and same layout as /registrar/overview — every widget is
+ * desk-scoped, so this page reads the G7–10 band. Layout: attention deck, the
+ * two band-wide analytics cards side by side, the latest-SF10 feed full width,
+ * then records health beside the finals queue. Keep the markup identical to the
+ * registrar page so the two desks cannot drift.
+ */
 export default function RecordKeeperOverviewPage() {
   // Same key every widget reads, so this only observes the shared cache.
   const { data, isPending } = useQuery(registryOverviewQuery("record-keeper"));
@@ -21,7 +28,7 @@ export default function RecordKeeperOverviewPage() {
   if (isPending && !data) {
     return (
       <section className={styles.page}>
-        <RegistryOverviewSkeleton desk="record-keeper" />
+        <RegistryOverviewSkeleton desk="record-keeper" layout="rows" />
       </section>
     );
   }
@@ -62,19 +69,20 @@ export default function RecordKeeperOverviewPage() {
       <div className={styles.stack}>
         <RegistryAttentionDeck desk="record-keeper" />
 
-        {/* Analytics first — where the band stands, then what needs filing. */}
-        {/* Left: the SF10 attach rail. Right: grade spread, request activity
-            and the finals queue. */}
-        <div className={styles.split}>
-          <Sf10AttachFeed desk="record-keeper" variant="kanban" />
-          <div className={styles.splitStack}>
-            <RegistryGradePanel desk="record-keeper" />
-            <RegistryRequestsPanel desk="record-keeper" />
-            <FinalGradeApprovals desk="record-keeper" variant="kanban" />
-          </div>
+        {/* Analytics first — the two band-wide cards side by side. */}
+        <div className={styles.analyticsRow}>
+          <RegistryGradePanel desk="record-keeper" />
+          <RegistryRequestsPanel desk="record-keeper" />
         </div>
 
-        <RegistryRecordsLedger desk="record-keeper" />
+        {/* Then the latest filings, full width. */}
+        <Sf10AttachFeed desk="record-keeper" variant="kanban" />
+
+        {/* Bottom: lifecycle coverage beside the finals queue. */}
+        <div className={styles.bottomRow}>
+          <RegistryRecordsLedger desk="record-keeper" columns={2} />
+          <FinalGradeApprovals desk="record-keeper" variant="kanban" />
+        </div>
       </div>
     </section>
   );

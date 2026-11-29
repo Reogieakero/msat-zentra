@@ -12,7 +12,6 @@ import { CoordinatorReferralsBookDialog } from "../referrals/components/coordina
 import { CoordinatorOverviewKpis } from "./components/coordinator-overview-kpis";
 import { CoordinatorOverviewStageChart } from "./components/coordinator-overview-stage-chart";
 import { CoordinatorOverviewForwards } from "./components/coordinator-overview-forwards";
-import { CoordinatorOverviewBoards } from "./components/coordinator-overview-boards";
 import {
   CoordinatorOverviewError,
   CoordinatorOverviewSkeleton,
@@ -65,6 +64,9 @@ export default function CoordinatorOverviewPage() {
     );
   }
 
+  // The devices rail was removed on request: the working boards always span
+  // the full page width.
+
   return (
     <section className={styles.page}>
       <CoordinatorOverviewKpis
@@ -77,9 +79,11 @@ export default function CoordinatorOverviewPage() {
         className={styles.statsDeck}
       />
 
-      <div className={styles.workGrid}>
+      <div className={`${styles.workGrid} ${styles.workGridSolo}`}>
         <div className={styles.mainCol}>
-          <CoordinatorOverviewStageChart stageDonut={overview.stageDonut} />
+          <CoordinatorOverviewStageChart
+            endorsementTrend={overview.endorsementTrend}
+          />
 
           <CoordinatorOverviewForwards
             rows={overview.forwards.rows}
@@ -93,16 +97,6 @@ export default function CoordinatorOverviewPage() {
             onBook={booking.bookForRow}
           />
         </div>
-
-        <aside className={styles.rail} aria-label="Live watchlist">
-          <CoordinatorOverviewBoards
-            devicesIssued={overview.devices.data?.issued ?? null}
-            devicesReturned={overview.devices.data?.returned ?? null}
-            devicesPending={overview.devices.isPending}
-            oldestOut={overview.devices.oldestOut}
-            now={overview.now}
-          />
-        </aside>
       </div>
 
       <CaseHistoryDialog

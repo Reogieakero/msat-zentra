@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   ArrowUpRight,
-  CalendarPlus,
   History,
   Loader2,
   Share2,
@@ -15,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { GlassCard } from "@/components/ui/glass-card";
 import { InsightCallout } from "@/components/ui/insight-callout";
-import { Pill, type PillTone } from "@/components/ui/pill";
 import {
   Table,
   TableBody,
@@ -28,12 +26,6 @@ import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
   admCaseStatusVariant,
   consultReviewerLabel,
   deriveAdmCaseStatus,
@@ -41,16 +33,20 @@ import {
   latestActionFallback,
 } from "@/services/coordinator/labels";
 import { formatElapsedShort, msSinceDate } from "@/lib/clock";
-import { toSlug } from "@/lib/slug";
 import { usePersistentState } from "@/lib/hooks/usePersistentState";
 import type { AdmCaseRow } from "@/services/coordinator/coordinator.types";
 import type { HistoryTarget } from "../../components/CaseHistoryDialog";
 import { historyTargetFor } from "../../components/CaseHistoryDialog";
 import { CoordinatorEmptyState } from "../../components/CoordinatorEmptyCard";
-import { isBookableRow } from "../../referrals/components/coordinator-referrals-interpretation";
 import { CoordinatorReferralDetailOverlay } from "../../referrals/components/coordinator-referral-detail-overlay";
-import { PAGE_SIZE, Pagination } from "@/components/shared/pagination";
 import styles from "./coordinator-overview-forwards.module.css";
+
+// The preview only ever shows the newest hand-offs; "See all" opens the desk.
+const LATEST_LIMIT = 6;
+
+/** Persisted grid/table preference — shared with the loading skeleton so the
+ *  shimmer matches the layout the desk will actually render. */
+export const OVERVIEW_QUEUE_VIEW_KEY = "zentra.coordinator.overview.forwards.view.v2";
 
 interface CoordinatorOverviewForwardsProps {
   rows: AdmCaseRow[];
@@ -64,18 +60,16 @@ interface CoordinatorOverviewForwardsProps {
   onBook: (row: AdmCaseRow) => void;
 }
 
-// Badge variants from `admCaseStatusVariant` mapped onto the shared pill tones.
-const STATUS_TONE: Record<
-  ReturnType<typeof admCaseStatusVariant>,
-  PillTone
-> = {
-  amber: "amber",
-  success: "green",
-  default: "blue",
-  destructive: "red",
-  secondary: "violet",
-  outline: "neutral",
-  red: "red",
+// Status colours for plain (non-pill) status text. `--destructive` is the
+// theme's monochrome ink, so cancelled/rejected statuses need an explicit red.
+const STATUS_COLOR: Record<ReturnType<typeof admCaseStatusVariant>, string> = {
+  amber: "oklch(0.769 0.188 70.08)",
+  success: "oklch(0.62 0.15 150)",
+  default: "oklch(0.6 0.16 250)",
+  destructive: "oklch(0.577 0.245 27.325)",
+  secondary: "oklch(0.58 0.18 300)",
+  outline: "var(--muted-foreground)",
+  red: "oklch(0.577 0.245 27.325)",
 };
 
 function Num({ children }: { children: React.ReactNode }) {
@@ -135,19 +129,16 @@ export function CoordinatorOverviewForwards({
   onHistory,
   onBook,
 }: CoordinatorOverviewForwardsProps) {
-  const [page, setPage] = React.useState(1);
   const [detailTarget, setDetailTarget] = React.useState<AdmCaseRow | null>(
     null,
   );
   const [view, setView] = usePersistentState<"grid" | "table">(
-    "zentra.coordinator.overview.forwards.view.v2",
+    OVERVIEW_QUEUE_VIEW_KEY,
     "table",
   );
   const router = useRouter();
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const start = (safePage - 1) * PAGE_SIZE;
-  const pageRows = rows.slice(start, start + PAGE_SIZE);
+  // Rows arrive newest-first from the API — keep only the latest six.
+  const latestRows = rows.slice(0, LATEST_LIMIT);
   const isEmpty = !isPending && !isError && rows.length === 0;
 
   return (
@@ -260,7 +251,7 @@ export function CoordinatorOverviewForwards({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pageRows.map((r, index) => {
+                  {latestRows.map((r, index) => {
                     const elapsed = msSinceDate(r.endorsedAt ?? r.datePrepared, now);
                     const caseStatus = deriveAdmCaseStatus(
                       r.stage,
@@ -269,12 +260,7 @@ export function CoordinatorOverviewForwards({
                       r.referralStatus,
                     );
                     const reviewer = consultReviewerLabel(r.consultReviewer);
-                    const bookingThis = bookPendingId === r.id;
-                    const bookable = isBookableRow(r);
-                    const closedRow =
-                      r.referralStatus === "dismissed" ||
-                      r.referralStatus === "resolved";
-                    const detailsHref = `/coordinator/referrals/${encodeURIComponent(r.id)}`;
+                    const detailsHref = `/coordinator/referrals?highlight=${encodeURIComponent(r.id)}`;
                     const lastAction = r.lastActionType
                       ? {
                           label: friendlyActionType(r.lastActionType),
@@ -303,7 +289,7 @@ export function CoordinatorOverviewForwards({
                       >
                         <TableCell>
                           <div className={styles.learnerCell}>
-                            <StudentMascot name={r.student} seed={r.lrn} size={28} />
+                            <StudentMascot name={r.student} seed={r.lrn} size={34} />
                             <span className={styles.learnerMeta}>
                               <span className={styles.learnerName} title={r.student}>
                                 {r.student}
@@ -312,18 +298,18 @@ export function CoordinatorOverviewForwards({
                             </span>
                           </div>
                         </TableCell>
-                        <TableCell>
-                          <Pill tone="blue" field="grade">
-                            {gradeValue}
-                          </Pill>
+                        <TableCell className={styles.cellText}>
+                          {gradeValue}
                         </TableCell>
                         <TableCell>
-                          <Pill
-                            tone={STATUS_TONE[admCaseStatusVariant(caseStatus.key)]}
-                            label="Status"
+                          <span
+                            className={styles.statusText}
+                            style={{
+                              color: STATUS_COLOR[admCaseStatusVariant(caseStatus.key)],
+                            }}
                           >
                             {caseStatus.label}
-                          </Pill>
+                          </span>
                         </TableCell>
                         <TableCell className={styles.cellText}>{reviewer}</TableCell>
                         <TableCell className="tabular-nums">
@@ -347,28 +333,6 @@ export function CoordinatorOverviewForwards({
                             onClick={(e) => e.stopPropagation()}
                             onKeyDown={(e) => e.stopPropagation()}
                           >
-                            {r.meeting == null ? (
-                              <Button
-                                size="sm"
-                                className="h-7 px-2 text-xs"
-                                disabled={bookingThis || !bookable}
-                                title={
-                                  bookable
-                                    ? "Book a parent meeting for this case"
-                                    : closedRow
-                                      ? "This referral was cancelled/resolved — meetings can no longer be booked"
-                                      : "Meetings can only be booked before certification"
-                                }
-                                onClick={() => onBook(r)}
-                              >
-                                {bookingThis ? (
-                                  <Loader2 className={styles.spin} aria-hidden="true" />
-                                ) : (
-                                  <CalendarPlus className="size-3.5" aria-hidden="true" />
-                                )}
-                                {bookingThis ? "Booking…" : "Book"}
-                              </Button>
-                            ) : null}
                             <Button
                               variant="outline"
                               size="sm"
@@ -377,16 +341,6 @@ export function CoordinatorOverviewForwards({
                             >
                               Open
                               <ArrowUpRight className="size-3.5" aria-hidden />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className={styles.trackBtn}
-                              aria-label={`Track case for ${r.student}`}
-                              title="Track case"
-                              onClick={() => onHistory(historyTargetFor(r))}
-                            >
-                              <History aria-hidden />
                             </Button>
                           </div>
                         </TableCell>
@@ -398,7 +352,7 @@ export function CoordinatorOverviewForwards({
             </div>
           ) : (
           <ul className={styles.cardGrid} aria-label="Pending ADM forwards">
-            {pageRows.map((r) => {
+            {latestRows.map((r) => {
               const elapsed = msSinceDate(r.endorsedAt ?? r.datePrepared, now);
               const caseStatus = deriveAdmCaseStatus(
                 r.stage,
@@ -407,14 +361,9 @@ export function CoordinatorOverviewForwards({
                 r.referralStatus,
               );
               const reviewer = consultReviewerLabel(r.consultReviewer);
-              const bookingThis = bookPendingId === r.id;
-              const bookable = isBookableRow(r);
-              const closedRow =
-                r.referralStatus === "dismissed" ||
-                r.referralStatus === "resolved";
               // Exact case id, not the name slug — duplicate learner-name cases
               // must not land on a sibling case file.
-              const detailsHref = `/coordinator/referrals/${encodeURIComponent(r.id)}`;
+              const detailsHref = `/coordinator/referrals?highlight=${encodeURIComponent(r.id)}`;
               const lastAction = r.lastActionType
                 ? {
                     label: friendlyActionType(r.lastActionType),
@@ -429,7 +378,7 @@ export function CoordinatorOverviewForwards({
 
               return (
                 <li key={r.id} className={styles.cardItem}>
-                  <GlassCard className={styles.glassWrap}>
+                  <GlassCard className={styles.glassWrap} disabled>
                     <div
                       className={styles.card}
                       role="link"
@@ -449,19 +398,18 @@ export function CoordinatorOverviewForwards({
                             {r.student}
                           </span>
                           <span className={styles.cardMetaRow}>
-                            <Pill
-                              tone={
-                                STATUS_TONE[admCaseStatusVariant(caseStatus.key)]
-                              }
-                              className="shrink-0 rounded-md"
-                              label="Status"
+                            <span
+                              className={styles.statusText}
+                              style={{
+                                color: STATUS_COLOR[admCaseStatusVariant(caseStatus.key)],
+                              }}
                             >
                               {caseStatus.label}
-                            </Pill>
+                            </span>
                           </span>
                         </div>
                         <span className={styles.cardAvatar} aria-hidden="true">
-                          <StudentMascot name={r.student} seed={r.lrn} size={26} />
+                          <StudentMascot name={r.student} seed={r.lrn} size={40} />
                         </span>
                       </div>
 
@@ -515,60 +463,9 @@ export function CoordinatorOverviewForwards({
                         onClick={(e) => e.stopPropagation()}
                         onKeyDown={(e) => e.stopPropagation()}
                       >
-                        <span className={styles.cardLrnPill}>
-                          <Pill field="lrn" className="rounded-md">
-                            {r.lrn}
-                          </Pill>
-                        </span>
+                        <span className={styles.cardLrn}>{r.lrn}</span>
                         <span className={styles.endActions}>
-                          {r.meeting == null ? (
-                            <Button
-                              size="sm"
-                              className="h-7 px-2 text-xs"
-                              disabled={bookingThis || !bookable}
-                              title={
-                                bookable
-                                  ? "Book a parent meeting for this case"
-                                  : closedRow
-                                    ? "This referral was cancelled/resolved — meetings can no longer be booked"
-                                    : "Meetings can only be booked before certification"
-                              }
-                              onClick={() => onBook(r)}
-                            >
-                              {bookingThis ? (
-                                <Loader2
-                                  className={styles.spin}
-                                  aria-hidden="true"
-                                />
-                              ) : (
-                                <CalendarPlus
-                                  className="size-3.5"
-                                  aria-hidden="true"
-                                />
-                              )}
-                              {bookingThis ? "Booking…" : "Book"}
-                            </Button>
-                          ) : null}
-                          <TooltipProvider delayDuration={100}>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className={styles.cardMenuBtn}
-                                  aria-label={`Track case for ${r.student}`}
-                                  onClick={() => onHistory(historyTargetFor(r))}
-                                >
-                                  <History aria-hidden />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent side="top" sideOffset={6}>
-                                Track case
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
                           <Button
-                            variant="ghost"
                             size="sm"
                             className="h-7 px-2 text-xs"
                             onClick={openDetails}
@@ -585,14 +482,6 @@ export function CoordinatorOverviewForwards({
             })}
           </ul>
           )}
-
-          {rows.length > PAGE_SIZE ? (
-            <Pagination
-              currentPage={safePage}
-              totalItems={rows.length}
-              onPageChange={setPage}
-            />
-          ) : null}
 
           <div className={styles.footerSlot}>
             <InsightCallout className={styles.interpretation}>

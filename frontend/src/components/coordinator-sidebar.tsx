@@ -4,10 +4,8 @@ import * as React from "react";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 
-import styles from "./coordinator-sidebar.module.css";
 import { GlassDock } from "./nav/GlassDock";
 import { NAV_ICONS } from "./nav/sidebar-icons";
-import { CoordinatorSidebarDeviceReminder } from "./coordinator-sidebar-device-reminder";
 import {
   useCoordinatorNavDotInvalidation,
   useCoordinatorNavDots,
@@ -87,9 +85,7 @@ function withDots(groups: NavGroup[], dots: CoordinatorNavDots): NavGroup[] {
 }
 
 /**
- * Coordinator desk navigation host: the shared floating glass dock, plus the
- * live needs-device reminder card docked at the bottom-left (the rail used to
- * hold it at its foot).
+ * Coordinator desk navigation host: the shared floating glass dock.
  */
 export function CoordinatorSidebar() {
   const pathname = usePathname();
@@ -98,15 +94,10 @@ export function CoordinatorSidebar() {
   const nav = React.useMemo(() => withDots(NAV, dots), [dots]);
 
   return (
-    <>
-      <GlassDock
-        groups={nav}
-        pathname={pathname ?? ""}
-        ariaLabel="Coordinator sections"
-      />
-      <div className={styles.reminderWrap}>
-        <CoordinatorSidebarDeviceReminder />
-      </div>
-    </>
+    <GlassDock
+      groups={nav}
+      pathname={pathname ?? ""}
+      ariaLabel="Coordinator sections"
+    />
   );
 }

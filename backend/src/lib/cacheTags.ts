@@ -22,6 +22,7 @@ export const CACHE_TAGS = {
   registrar: "registrar",
   recordKeeper: "record-keeper",
   teacher: "teacher",
+  principal: "principal",
   roster: "roster",
   directory: "directory",
 } as const;

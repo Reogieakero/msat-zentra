@@ -10,9 +10,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
-import { Pill } from "@/components/ui/pill";
 import { StatDeck } from "@/components/ui/stat-deck";
-import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { apiClient } from "@/lib/api/client";
 import type { RegistryDesk } from "@/services/registry/overview.service";
 import type {
@@ -23,11 +21,9 @@ import {
   mergeConfirmedMarks,
 } from "@/components/shared/adviser-access/adviser-access-types";
 import { ZentraEmptyCard } from "@/components/shared/zentra-empty-card/ZentraEmptyCard";
-import { RequestStudentsOverlay } from "./RequestStudentsOverlay";
 import { AccessWorkbench, type StatusFilter } from "./AccessWorkbench";
 import {
   AdviserAccessDeckSkeleton,
-  AdviserAccessStripSkeleton,
   AdviserAccessWorkbenchSkeleton,
 } from "./AccessWorkbenchSkeleton";
 import styles from "./adviser-access.module.css";
@@ -74,8 +70,6 @@ export function AdviserAccessWorkspace({ desk }: { desk: RegistryDesk }) {
   });
 
   const [statusFilter, setStatusFilter] = React.useState<StatusFilter>("all");
-  // Card click opens a read-only learner overlay; it never scopes the workbench.
-  const [openRequestId, setOpenRequestId] = React.useState<string | null>(null);
 
   const requests = React.useMemo(() => data ?? [], [data]);
   const pendingRequests = React.useMemo(
@@ -84,24 +78,6 @@ export function AdviserAccessWorkspace({ desk }: { desk: RegistryDesk }) {
   );
 
   const stats = React.useMemo(() => getStudentListStats(pendingRequests), [pendingRequests]);
-
-  // Request cards: resolved = any per-student decision recorded.
-  const requestCards = React.useMemo(
-    () =>
-      pendingRequests.map((r) => {
-        const total = r.affectedAdvisees.length;
-        const decided =
-          (r.approvedLrns?.length ?? 0) + (r.reportedMissingLrns?.length ?? 0);
-        return {
-          request: r,
-          total,
-          decided,
-          attached: r.summary?.has ?? r.affectedAdvisees.filter((a) => a.hasRecord).length,
-          checked: !!r.checkedAt,
-        };
-      }),
-    [pendingRequests],
-  );
 
   const kpis: StatItem[] = [
     {
@@ -174,7 +150,6 @@ export function AdviserAccessWorkspace({ desk }: { desk: RegistryDesk }) {
     return (
       <section className={styles.page}>
         <AdviserAccessDeckSkeleton />
-        <AdviserAccessStripSkeleton />
         <AdviserAccessWorkbenchSkeleton />
       </section>
     );
@@ -215,68 +190,12 @@ export function AdviserAccessWorkspace({ desk }: { desk: RegistryDesk }) {
         }))}
       />
 
-      <section className={styles.requestStrip} aria-label="Pending adviser requests">
-        <div className={styles.stripHead}>
-          <span className={styles.stripTitle}>
-            Pending requests
-          </span>
-        </div>
-        <div className={styles.requestCards}>
-          {requestCards.map(({ request: r, total, decided, attached, checked }) => {
-            const active = openRequestId === r.id;
-            const pct = total > 0 ? Math.round((decided / total) * 100) : 0;
-            return (
-              <button
-                key={r.id}
-                type="button"
-                className={`${styles.requestCard} ${active ? styles.requestCardActive : ""}`}
-                aria-haspopup="dialog"
-                onClick={() => setOpenRequestId(r.id)}
-                title={`${r.adviserName}, ${r.section} — click to view this request's learners`}
-              >
-                <span className={styles.requestCardHead}>
-                  <StudentMascot name={r.adviserName} seed={r.adviserId} size={28} />
-                  <span className={styles.requestCardWho}>
-                    <span className={styles.requestCardName} title={r.adviserName}>
-                      {r.adviserName}
-                    </span>
-                    <span className={styles.requestCardMeta}>
-                      {r.section}, {r.gradeLevel}
-                    </span>
-                  </span>
-                  <Pill tone={checked ? "green" : "amber"} label="SF10 check">
-                    {checked ? "Checked" : "Unchecked"}
-                  </Pill>
-                </span>
-                <span className={styles.requestCardReason} title={r.reason}>
-                  {r.reason}
-                </span>
-                <span className={styles.progress}>
-                  <span className={styles.progressFill} style={{ width: `${pct}%` }} />
-                </span>
-                <span className={styles.requestCardFoot}>
-                  <span>
-                    {decided} of {total} decided
-                  </span>
-                  <span className={styles.requestCardAttached}>{attached} attached</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
       <AccessWorkbench
         desk={desk}
         requests={pendingRequests}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         isFetching={isFetching}
-      />
-
-      <RequestStudentsOverlay
-        request={requestCards.find((c) => c.request.id === openRequestId)?.request ?? null}
-        onClose={() => setOpenRequestId(null)}
       />
     </section>
   );

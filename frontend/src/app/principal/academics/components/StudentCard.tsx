@@ -25,16 +25,25 @@ function attendanceTone(value: number | null | undefined): string {
 }
 
 /**
- * One learner on the section roster. The card shows the two figures a
- * principal scans for — general average and attendance — instead of hiding
- * them behind a hover; the hover/focus card adds the live term detail and the
- * risk level. When the adviser has not connected data sharing the live card
- * explains why the numbers are missing.
+ * One learner on the section roster. Same card language as the section board:
+ * a head that identifies the learner, a row of plain figures, and a foot that
+ * carries the risk state — no outlined chips. The hover/focus card adds the
+ * live term detail; when the adviser has not connected data sharing the live
+ * card explains why the numbers are missing.
  */
 export function StudentCard({ student }: { student: StudentRow }) {
-  const flagged = student.riskLevel === "High" || student.riskLevel === "Moderate";
   const average = Number(student.overallAverage);
   const attendance = Number(student.attendanceRatePct);
+  const subjects = student.subjects ?? [];
+  const subjectsAtRisk = subjects.filter(
+    (s) => Number(s.transmutedGrade) < 75,
+  ).length;
+  const riskTone =
+    student.riskLevel === "High"
+      ? styles.toneWarn
+      : student.riskLevel === "Moderate"
+        ? styles.toneCaution
+        : styles.toneGood;
 
   return (
     <HoverCard openDelay={140} closeDelay={90}>
@@ -46,7 +55,7 @@ export function StudentCard({ student }: { student: StudentRow }) {
             Number.isFinite(average) ? average.toFixed(1) : "not available"
           }, attendance ${
             Number.isFinite(attendance) ? `${Math.round(attendance)} percent` : "not available"
-          }.`}
+          }, ${student.riskLevel} risk.`}
         >
           <header className={styles.boardHead}>
             <StudentMascot
@@ -57,9 +66,7 @@ export function StudentCard({ student }: { student: StudentRow }) {
             />
             <span className={styles.boardName}>
               <span className={styles.cellMain}>{student.name}</span>
-              <Pill field="lrn" className="self-start">
-                {student.lrn}
-              </Pill>
+              <span className={styles.boardLrn}>{student.lrn}</span>
             </span>
           </header>
 
@@ -76,22 +83,24 @@ export function StudentCard({ student }: { student: StudentRow }) {
               </span>
               <span className={styles.boardStatLabel}>Attendance</span>
             </span>
+            <span className={styles.boardStat}>
+              <span className={styles.boardStatValue}>{subjects.length || "—"}</span>
+              <span className={styles.boardStatLabel}>
+                {subjectsAtRisk > 0 ? `${subjectsAtRisk} at risk` : "Subjects"}
+              </span>
+            </span>
           </div>
 
-          {flagged ? (
-            <Pill
-              tone={student.riskLevel === "High" ? "red" : "amber"}
-              label="Risk level"
-              className="mt-auto self-start"
-            >
-              <ShieldAlert size={11} aria-hidden />
-              {student.riskLevel}
-            </Pill>
-          ) : (
-            <Pill tone="green" label="Risk level" className="mt-auto self-start">
-              {student.riskLevel}
-            </Pill>
-          )}
+          <span className={styles.boardFoot}>
+            <span className={`${styles.boardRisk} ${riskTone}`}>
+              {student.riskLevel === "High" ? (
+                <ShieldAlert size={12} aria-hidden />
+              ) : (
+                <ShieldCheck size={12} aria-hidden />
+              )}
+              {student.riskLevel} risk
+            </span>
+          </span>
         </article>
       </HoverCardTrigger>
 

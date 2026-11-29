@@ -4,125 +4,153 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
+import { StatDeck } from "@/components/ui/stat-deck";
+import { usePersistentState } from "@/lib/hooks/usePersistentState";
+import { OVERVIEW_QUEUE_VIEW_KEY } from "./coordinator-overview-forwards";
 import styles from "./coordinator-overview-states.module.css";
 
-/** Stat deck shimmers — five tiles in one bordered strip, like the live strip. */
-function DeckShimmers() {
+/** Pipeline chart shimmers — the 30-day endorsement area-chart board. */
+function ChartShimmer() {
   return (
-    <div className={styles.deck} aria-hidden="true">
-      {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className={styles.deckTile}>
-          <div className={styles.deckTileTop}>
-            <Skeleton className={styles.skelIcon} />
-            <Skeleton className={styles.skelMetricLabel} />
+    <section className={styles.board} aria-hidden="true">
+      <div className={styles.boardHead}>
+        <span className={styles.boardTitleBlock}>
+          <Skeleton className={styles.skelIcon} />
+          <Skeleton className={styles.skelBoardTitle} />
+        </span>
+        <Skeleton className={styles.skelBoardCount} />
+      </div>
+      <Skeleton className={styles.skelBoardDesc} />
+      <Skeleton className={styles.skelArea} />
+      <div className={styles.footerSlot}>
+        <Skeleton className={styles.skelCallout} />
+      </div>
+    </section>
+  );
+}
+
+/** Card shimmers — the "Needs you next" grid layout every card shares. */
+function QueueCardsShimmer({ cards = 6 }: { cards?: number }) {
+  return (
+    <div className={styles.queueCards}>
+      {Array.from({ length: cards }, (_, i) => (
+        <div key={i} className={styles.queueCard}>
+          <div className={styles.queueCardHead}>
+            <span className={styles.queueCardHeading}>
+              <Skeleton className={styles.queueCardName} />
+              <Skeleton className={styles.queueCardStatus} />
+            </span>
+            <Skeleton className={styles.queueCardAvatar} />
           </div>
-          <Skeleton className={styles.skelMetricValue} />
-          <Skeleton className={styles.skelMetricHint} />
+          <div className={styles.queueCardMetrics}>
+            <span className={styles.queueCardMetric}>
+              <Skeleton className={styles.queueCardMetricLabel} />
+              <Skeleton className={styles.queueCardMetricValue} />
+              <Skeleton className={styles.queueCardMetricHint} />
+            </span>
+            <span className={styles.queueCardMetric}>
+              <Skeleton className={styles.queueCardMetricLabel} />
+              <Skeleton className={styles.queueCardMetricValue} />
+              <Skeleton className={styles.queueCardMetricHint} />
+            </span>
+          </div>
+          <div className={styles.queueCardFacts}>
+            <Skeleton className={styles.queueCardFact} />
+            <Skeleton className={styles.queueCardFact} />
+          </div>
+          <div className={styles.queueCardActions}>
+            <Skeleton className={styles.queueCardLrn} />
+            <Skeleton className={styles.queueCardAction} />
+          </div>
         </div>
       ))}
     </div>
   );
 }
 
-/** Pipeline chart shimmers — donut beside the stage legend. */
-function ChartShimmer() {
-  return (
-    <div className={styles.chartCard} aria-hidden="true">
-      <div className={styles.cardHead}>
-        <Skeleton className={styles.skelFlowTitle} />
-        <Skeleton className={styles.skelFlowTotal} />
-      </div>
-      <div className={styles.chartRow}>
-        <Skeleton className={styles.skelDonut} />
-        <div className={styles.skelLegend}>
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <Skeleton key={i} className={styles.skelLegendRow} />
-          ))}
-        </div>
-      </div>
-      <Skeleton className={styles.skelInterpretation} />
-    </div>
-  );
-}
-
-/** Table shimmers — the default "Needs you next" layout (queue rows). */
-function QueueTable({ rows = 8 }: { rows?: number }) {
+/** Table shimmers — the alternate queue layout (one row per waiting case). */
+function QueueTableShimmer({ rows = 6 }: { rows?: number }) {
   return (
     <div className={styles.queueTable}>
       <div className={styles.queueTableHead}>
-        <Skeleton className={styles.queueTableHeadCell} />
-        <Skeleton className={styles.queueTableHeadCell} />
-        <Skeleton className={styles.queueTableHeadCell} />
-        <Skeleton className={styles.queueTableHeadCell} />
-        <Skeleton className={styles.queueTableHeadCell} />
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <Skeleton key={i} className={styles.queueTableHeadCell} />
+        ))}
       </div>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className={styles.queueTableRow}>
-          <Skeleton className={styles.queueTableCellName} />
+          <span className={styles.queueTableLearner}>
+            <Skeleton className={styles.queueTableAvatar} />
+            <Skeleton className={styles.queueTableCellName} />
+          </span>
           <Skeleton className={styles.queueTableCellSm} />
           <Skeleton className={styles.queueTableCellMd} />
-          <Skeleton className={styles.queueTableCellMd} />
           <Skeleton className={styles.queueTableCellSm} />
+          <Skeleton className={styles.queueTableCellSm} />
+          <Skeleton className={styles.queueTableCellMd} />
+          <Skeleton className={styles.queueTableAction} />
         </div>
       ))}
     </div>
   );
 }
 
-/** Devices panel shimmers — the same card anatomy as the loaded device cards. */
-function PanelShimmer({ cards = 2 }: { cards?: number }) {
+/** "Needs you next" board shimmers — follows the desk's saved grid/table view. */
+function QueueShimmer({ rows = 6 }: { rows?: number }) {
+  const [view] = usePersistentState<"grid" | "table">(
+    OVERVIEW_QUEUE_VIEW_KEY,
+    "table",
+  );
+
   return (
-    <div className={styles.panel} aria-hidden="true">
-      <div className={styles.panelHead}>
-        <Skeleton className={styles.skelIcon} />
-        <div className={styles.skelLines}>
-          <Skeleton className={styles.skelLine} />
-          <Skeleton className={styles.skelLineSm} />
+    <section className={styles.queue} aria-hidden="true">
+      <div className={styles.queueHead}>
+        <div className={styles.queueHeading}>
+          <Skeleton className={styles.skelQueueIcon} />
+          <div className={styles.queueTitleBlock}>
+            <Skeleton className={styles.skelQueueTitle} />
+            <Skeleton className={styles.skelQueueSub} />
+          </div>
+        </div>
+        <div className={styles.queueActions}>
+          <Skeleton className={styles.skelAction} />
+          <Skeleton className={styles.skelAction} />
         </div>
       </div>
-      <div className={styles.skelPanelCards}>
-        {Array.from({ length: cards }, (_, i) => (
-          <div key={i} className={styles.skelPanelCard}>
-            <div className={styles.skelPanelCardHead}>
-              <Skeleton className={styles.skelPanelCardTitle} />
-              <Skeleton className={styles.skelAvatar} />
-            </div>
-            <Skeleton className={styles.skelPanelCardMetric} />
-            <Skeleton className={styles.skelPanelCardMeter} />
-            <Skeleton className={styles.skelPanelCardFact} />
-          </div>
-        ))}
+
+      {view === "grid" ? (
+        <QueueCardsShimmer cards={rows} />
+      ) : (
+        <QueueTableShimmer rows={rows} />
+      )}
+
+      <div className={styles.footerSlot}>
+        <Skeleton className={styles.skelCallout} />
       </div>
-    </div>
+    </section>
   );
 }
 
 /**
  * Loading skeleton for /coordinator/overview — mirrors the desk layout: the
- * stat deck strip, then the pipeline chart over the priority queue beside the
- * devices / meetings watchlist.
+ * headerless StatDeck strip, then the endorsement chart over the priority
+ * queue (full width; the devices rail was removed).
  */
 export function CoordinatorOverviewSkeleton() {
   return (
     <section className={styles.page} aria-busy="true">
       <ShimmerGroup>
-        <DeckShimmers />
+        <StatDeck
+          loading
+          columns={5}
+          items={[]}
+          ariaLabel="ADM coordinator desk figures"
+        />
 
-        <div className={styles.workGrid} aria-hidden="true">
+        <div className={`${styles.workGrid} ${styles.workGridSolo}`} aria-hidden="true">
           <div className={styles.mainCol}>
             <ChartShimmer />
-
-            <div className={styles.queue}>
-              <div className={styles.queueHead}>
-                <Skeleton className={styles.skelFlowTitle} />
-                <Skeleton className={styles.skelFlowTotal} />
-              </div>
-              <QueueTable />
-            </div>
-          </div>
-
-          <div className={styles.rail}>
-            <PanelShimmer />
+            <QueueShimmer />
           </div>
         </div>
       </ShimmerGroup>

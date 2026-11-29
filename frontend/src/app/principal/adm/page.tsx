@@ -4,12 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useTerm } from "@/lib/term/TermContext";
 import { fetchAdmDashboard } from "@/services/principal/adm.service";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
+import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import { AdmPageSkeleton } from "./components/AdmPageSkeleton";
 import { AdmStats } from "./components/AdmStats";
 import { AdmReports } from "./components/AdmReports";
 import { AdmInsights } from "./components/AdmInsights";
 import { AdmRisk } from "./components/AdmRisk";
-import { AdmAttentionRail } from "./components/AdmAttentionRail";
 import layoutStyles from "./components/admAttentionRail.module.css";
 import styles from "../../guidance/adm/components/guidance-adm.module.css";
 
@@ -37,15 +37,14 @@ export default function PrincipalAdmPage() {
           will appear here once cases are filed.
         </PageEmptyCallout>
       ) : (
-        <div className={layoutStyles.layout}>
+        <ShimmerGroup>
           <div className={layoutStyles.stack}>
             <AdmStats />
             <AdmReports />
             <AdmInsights dashboard={data} />
             <AdmRisk />
           </div>
-          <AdmAttentionRail />
-        </div>
+        </ShimmerGroup>
       )}
     </section>
   );

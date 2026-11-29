@@ -3,10 +3,8 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { KanbanOverlay } from "@/components/ui/kanban-overlay";
-import { Pill } from "@/components/ui/pill";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { SignaturePad } from "@/components/ocform01/SignaturePad";
 import {
   fetchMySignature,
@@ -141,9 +139,19 @@ function SignReturnConfirmSheet({
       width="md"
       title={signing ? "Sign & approve this case?" : "Return this case for revision?"}
       description={
-        signing
-          ? "You are final-signing this ADM profile. Your drawn signature is stamped on the Principal signage folder."
-          : "The case will be sent back to the ADM Coordinator at the eligibility stage."
+        pendingRow ? (
+          <>
+            <span className="font-medium text-foreground">{pendingRow.student}</span>
+            {" — "}
+            {signing
+              ? "final Principal approval. Your saved signature is stamped on the Principal signage folder."
+              : "sent back to the ADM Coordinator at the eligibility stage."}
+          </>
+        ) : signing ? (
+          "You are final-signing this ADM profile. Your drawn signature is stamped on the Principal signage folder."
+        ) : (
+          "The case will be sent back to the ADM Coordinator at the eligibility stage."
+        )
       }
       dismissable={busyActionId === null && !savingSignature}
       busy={busyActionId !== null}
@@ -164,7 +172,7 @@ function SignReturnConfirmSheet({
               </Button>
             ) : null}
             <Button
-              variant={signing ? "default" : "destructive"}
+              variant="default"
               className="h-6"
               disabled={busyActionId !== null || !canConfirm}
               aria-busy={busyActionId !== null}
@@ -194,30 +202,6 @@ function SignReturnConfirmSheet({
     >
       {pendingRow ? (
         <div className={styles.confirmBody}>
-          <div className={styles.studentRow}>
-            <StudentMascot
-              name={pendingRow.student}
-              seed={pendingRow.lrn}
-              size={32}
-            />
-            <div className="flex min-w-0 flex-col items-start gap-1">
-              <span className="min-w-0 max-w-full truncate text-[13px] font-semibold text-foreground">
-                {pendingRow.student}
-              </span>
-              <span className="flex min-w-0 max-w-full flex-wrap items-center gap-1">
-                <Pill label="LRN" className="tabular-nums">
-                  {pendingRow.lrn}
-                </Pill>
-                {pendingRow.section ? (
-                  <Pill tone="amber" label="Section">
-                    {pendingRow.section}
-                  </Pill>
-                ) : null}
-                <Pill label="Grade">{pendingRow.grade}</Pill>
-              </span>
-            </div>
-          </div>
-
           {signing ? (
             <div className={styles.signatureBlock}>
               {drawing ? (
@@ -233,17 +217,24 @@ function SignReturnConfirmSheet({
                   error={signatureError}
                 />
               ) : loadingSignature ? (
-                <p className={styles.signatureHint}>Loading your signature…</p>
+                <div className="flex flex-col gap-2">
+                  <span className={styles.signatureHint}>
+                    Loading your saved signature…
+                  </span>
+                  <div className="h-24 animate-pulse rounded-md border border-border bg-muted/40" />
+                </div>
               ) : signatureUrl ? (
                 <>
                   <span className={styles.signatureHint}>
-                    This signature will be stamped on the case:
+                    Your signature will be stamped on the case
                   </span>
-                  <img
-                    src={signatureUrl}
-                    alt="Your saved signature"
-                    className={styles.signaturePreview}
-                  />
+                  <div className="flex items-center justify-center rounded-md border border-border bg-white px-4 py-5">
+                    <img
+                      src={signatureUrl}
+                      alt="Your saved signature"
+                      className="max-h-24 w-auto max-w-full object-contain"
+                    />
+                  </div>
                 </>
               ) : null}
               {signatureError && !drawing ? (

@@ -1,0 +1,174 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: 100%;
+}
+
+.heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--brand-line, #fde68a);
+  border-radius: 9px;
+  background: var(--brand-soft, #fffbeb);
+  color: var(--brand-deep, #b45309);
+}
+
+.title {
+  margin: 0 0 0.2rem;
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--foreground);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.notice {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--brand-line, #fde68a);
+  border-radius: 8px;
+  background: var(--brand-soft, #fffbeb);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: #7c2d12;
+}
+
+.google {
+  width: 100%;
+  border-color: transparent;
+  background: var(--brand, #f59e0b);
+  color: #422006;
+  font-weight: 600;
+  box-shadow: 0 10px 22px -16px rgba(180, 83, 9, 0.8);
+  transition: background-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+
+.google:hover {
+  border-color: transparent;
+  background: #fbbf24;
+  color: #422006;
+  box-shadow: 0 12px 24px -16px rgba(180, 83, 9, 0.9);
+}
+
+.google:focus-visible {
+  border-color: var(--brand, #f59e0b);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: color-mix(in oklch, var(--muted), transparent 45%);
+}
+
+.stepIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--brand-line, #fde68a);
+  border-radius: 7px;
+  background: var(--brand-soft, #fffbeb);
+  color: var(--brand-deep, #b45309);
+}
+
+.stepText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.stepTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.stepIndex {
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  background: var(--brand-soft, #fffbeb);
+  border: 1px solid var(--brand-line, #fde68a);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--brand-deep, #b45309);
+}
+
+.stepBody {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.note {
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+
+.note strong {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.signin {
+  margin: 0;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+
+.signinLink {
+  font-weight: 500;
+  color: var(--accent-deep, #b45309);
+  text-decoration: none;
+}
+
+.signinLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

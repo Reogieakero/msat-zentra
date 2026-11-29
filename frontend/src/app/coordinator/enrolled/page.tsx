@@ -13,9 +13,7 @@ import { CoordinatorEnrolledWorkspace } from "./components/coordinator-enrolled-
 import { CoordinatorEnrolledCompleteConfirm } from "./components/coordinator-enrolled-complete-confirm";
 import {
   canOpenMonitoring,
-  laneFor,
   moduleProgress,
-  type LaneFilter,
 } from "./components/coordinator-enrolled-status";
 import pageStyles from "./components/coordinator-enrolled.module.css";
 import styles from "@/app/teacher/advisory/adm-cases/components/adm-cases.module.css";
@@ -30,27 +28,8 @@ function CoordinatorEnrolledPageInner() {
      the coordinator chooses something, so a ?highlight=<case id> deep link can
      select the learner without an effect (which the compiler lint forbids). */
   const [picked, setPicked] = React.useState<{ id: string | null } | null>(null);
-  const [lane, setLane] = React.useState<LaneFilter>("all");
 
   const rows = r.rows;
-  const searched = rows;
-
-  const laneCounts = React.useMemo(() => {
-    const out: Record<LaneFilter, number> = {
-      all: searched.length,
-      not_released: 0,
-      in_progress: 0,
-      complete: 0,
-    };
-    for (const row of searched) out[laneFor(row)] += 1;
-    return out;
-  }, [searched]);
-
-  const visibleRows = React.useMemo(
-    () =>
-      lane === "all" ? searched : searched.filter((row) => laneFor(row) === lane),
-    [searched, lane],
-  );
 
   // A notification landing here (?highlight=<case id>) opens that learner as the
   // desk's initial selection; the moment the coordinator picks anything else,
@@ -96,13 +75,10 @@ function CoordinatorEnrolledPageInner() {
   return (
     <section className={styles.page} aria-label="Enrolled students desk">
       <CoordinatorEnrolledListPanel
-        rows={visibleRows}
+        rows={rows}
         total={r.total}
         query={r.query}
         onQueryChange={r.setQuery}
-        lane={lane}
-        laneCounts={laneCounts}
-        onLaneChange={setLane}
         selectedId={selectedRow?.id ?? null}
         onSelect={(row) => setPicked({ id: row.id })}
         currentPage={r.safePage}

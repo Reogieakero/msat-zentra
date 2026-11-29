@@ -21,7 +21,7 @@ export function advisoryRosterKey(
   return ["advisory-students", teacherId ?? "anon", termKey] as const;
 }
 
-export function useAdvisoryRoster() {
+export function useAdvisoryRoster(options?: { enabled?: boolean }) {
   const session = useSession();
   const { activeTerm, termReady } = useTerm();
   const teacherId = session?.sub ?? null;
@@ -29,7 +29,7 @@ export function useAdvisoryRoster() {
   return useLiveQuery<AdvisoryRoster>({
     queryKey: advisoryRosterKey(teacherId, termKey),
     queryFn: fetchAdvisoryRoster,
-    enabled: !!teacherId && termReady,
+    enabled: (options?.enabled ?? true) && !!teacherId && termReady,
     retry: false,
     staleTime: ROSTER_STALE_MS,
     gcTime: ROSTER_GC_MS,

@@ -7,6 +7,10 @@ export type Sf10Version = {
   changedBy: string;
   changeReason: string;
   changedAt: string;
+  /** File this version holds — download it as filed. */
+  fileUrl?: string | null;
+  /** "generated" = auto-filled render, "uploaded" = the scan filed at that point. */
+  fileKind?: "uploaded" | "generated";
 };
 
 export type Sf10Record = {

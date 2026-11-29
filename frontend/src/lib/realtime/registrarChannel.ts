@@ -35,6 +35,7 @@ function keysForNotification(
     case "adviser_sf10_access_requests":
       return [["registrar-adviser-access"], ["registrar-overview"], bell];
     case "sf10_records":
+    case "sf10_submissions":
       return [["registrar-sf10"], ["registrar-overview"], bell];
     case "subjects":
     case "sections":

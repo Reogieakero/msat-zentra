@@ -443,6 +443,7 @@ export const ModelName = {
   AdvisoryModuleSubmission: 'AdvisoryModuleSubmission',
   Sf10Record: 'Sf10Record',
   Sf10RecordVersion: 'Sf10RecordVersion',
+  Sf10Submission: 'Sf10Submission',
   AuditLog: 'AuditLog',
   RiskSnapshot: 'RiskSnapshot',
   ReportSnapshot: 'ReportSnapshot',
@@ -464,7 +465,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "loginEvent" | "studentProfile" | "parentProfile" | "parentStudentLink" | "staffProfile" | "schoolYear" | "term" | "section" | "studentRoster" | "termRosterConfirmation" | "subject" | "teacherSubjectAssignment" | "scheduleConfig" | "sectionTimetableEntry" | "teacherName" | "teacherTermGrant" | "adviserArchivedStudent" | "gradeComponent" | "assessment" | "studentGrade" | "finalGrade" | "gradeFlag" | "attendanceRecord" | "noClassDay" | "attendanceRecordLegacy" | "anecdotalRecord" | "anecdotalFolder" | "anecdotalRecordFollowup" | "referral" | "counselingSession" | "clinicSessionAttachment" | "intervention" | "healthRecord" | "homeVisitationRecord" | "admLearnerProfile" | "admParentMeeting" | "admMeetingInvitee" | "admMeetingAttachment" | "admModule" | "admDevice" | "admForm" | "advisoryModule" | "advisoryModuleSubmission" | "sf10Record" | "sf10RecordVersion" | "auditLog" | "riskSnapshot" | "reportSnapshot" | "adviserSf10AccessRequest" | "notification" | "refreshToken"
+    modelProps: "user" | "loginEvent" | "studentProfile" | "parentProfile" | "parentStudentLink" | "staffProfile" | "schoolYear" | "term" | "section" | "studentRoster" | "termRosterConfirmation" | "subject" | "teacherSubjectAssignment" | "scheduleConfig" | "sectionTimetableEntry" | "teacherName" | "teacherTermGrant" | "adviserArchivedStudent" | "gradeComponent" | "assessment" | "studentGrade" | "finalGrade" | "gradeFlag" | "attendanceRecord" | "noClassDay" | "attendanceRecordLegacy" | "anecdotalRecord" | "anecdotalFolder" | "anecdotalRecordFollowup" | "referral" | "counselingSession" | "clinicSessionAttachment" | "intervention" | "healthRecord" | "homeVisitationRecord" | "admLearnerProfile" | "admParentMeeting" | "admMeetingInvitee" | "admMeetingAttachment" | "admModule" | "admDevice" | "admForm" | "advisoryModule" | "advisoryModuleSubmission" | "sf10Record" | "sf10RecordVersion" | "sf10Submission" | "auditLog" | "riskSnapshot" | "reportSnapshot" | "adviserSf10AccessRequest" | "notification" | "refreshToken"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3872,6 +3873,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Sf10Submission: {
+      payload: Prisma.$Sf10SubmissionPayload<ExtArgs>
+      fields: Prisma.Sf10SubmissionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.Sf10SubmissionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$Sf10SubmissionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.Sf10SubmissionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$Sf10SubmissionPayload>
+        }
+        findFirst: {
+          args: Prisma.Sf10SubmissionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$Sf10SubmissionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.Sf10SubmissionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$Sf10SubmissionPayload>
+        }
+        findMany: {
+          args: Prisma.Sf10SubmissionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$Sf10SubmissionPayload>[]
+        }
+        create: {
+          args: Prisma.Sf10SubmissionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$Sf10SubmissionPayload>
+        }
+        createMany: {
+          args: Prisma.Sf10SubmissionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.Sf10SubmissionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$Sf10SubmissionPayload>[]
+        }
+        delete: {
+          args: Prisma.Sf10SubmissionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$Sf10SubmissionPayload>
+        }
+        update: {
+          args: Prisma.Sf10SubmissionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$Sf10SubmissionPayload>
+        }
+        deleteMany: {
+          args: Prisma.Sf10SubmissionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.Sf10SubmissionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.Sf10SubmissionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$Sf10SubmissionPayload>[]
+        }
+        upsert: {
+          args: Prisma.Sf10SubmissionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$Sf10SubmissionPayload>
+        }
+        aggregate: {
+          args: Prisma.Sf10SubmissionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSf10Submission>
+        }
+        groupBy: {
+          args: Prisma.Sf10SubmissionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Sf10SubmissionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.Sf10SubmissionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.Sf10SubmissionCountAggregateOutputType> | number
+        }
+      }
+    }
     AuditLog: {
       payload: Prisma.$AuditLogPayload<ExtArgs>
       fields: Prisma.AuditLogFieldRefs
@@ -5092,6 +5167,32 @@ export const Sf10RecordVersionScalarFieldEnum = {
 export type Sf10RecordVersionScalarFieldEnum = (typeof Sf10RecordVersionScalarFieldEnum)[keyof typeof Sf10RecordVersionScalarFieldEnum]
 
 
+export const Sf10SubmissionScalarFieldEnum = {
+  id: 'id',
+  recordId: 'recordId',
+  versionNumber: 'versionNumber',
+  lrn: 'lrn',
+  learnerName: 'learnerName',
+  gradeLevel: 'gradeLevel',
+  desk: 'desk',
+  sectionId: 'sectionId',
+  sectionName: 'sectionName',
+  termNumber: 'termNumber',
+  schoolYearName: 'schoolYearName',
+  adviserId: 'adviserId',
+  fileUrl: 'fileUrl',
+  extraction: 'extraction',
+  status: 'status',
+  note: 'note',
+  reviewedBy: 'reviewedBy',
+  reviewedAt: 'reviewedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type Sf10SubmissionScalarFieldEnum = (typeof Sf10SubmissionScalarFieldEnum)[keyof typeof Sf10SubmissionScalarFieldEnum]
+
+
 export const AuditLogScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
@@ -5772,6 +5873,20 @@ export type ListEnumSf10StatusFieldRefInput<$PrismaModel> = FieldRefInputType<$P
 
 
 /**
+ * Reference to a field of type 'Sf10SubmissionStatus'
+ */
+export type EnumSf10SubmissionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Sf10SubmissionStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'Sf10SubmissionStatus[]'
+ */
+export type ListEnumSf10SubmissionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Sf10SubmissionStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'ActionType'
  */
 export type EnumActionTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ActionType'>
@@ -6009,6 +6124,7 @@ export type GlobalOmitConfig = {
   advisoryModuleSubmission?: Prisma.AdvisoryModuleSubmissionOmit
   sf10Record?: Prisma.Sf10RecordOmit
   sf10RecordVersion?: Prisma.Sf10RecordVersionOmit
+  sf10Submission?: Prisma.Sf10SubmissionOmit
   auditLog?: Prisma.AuditLogOmit
   riskSnapshot?: Prisma.RiskSnapshotOmit
   reportSnapshot?: Prisma.ReportSnapshotOmit

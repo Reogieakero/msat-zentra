@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api/client";
 import { toast } from "@/components/ui/sonner";
@@ -27,6 +28,7 @@ export function useCoordinatorCaseMutations(
   const [prepareCreatePending, setPrepareCreatePending] =
     React.useState(false);
   const dock = useDock();
+  const router = useRouter();
   const advanceMutation = useMutation({
     mutationFn: async ({ id }: { id: string; taskId: string | null }) => {
       const { data } = await apiClient.patch(`/api/adm/${id}/stage`, {
@@ -138,6 +140,13 @@ export function useCoordinatorCaseMutations(
       if (vars.taskId) {
         dock.completeTask(vars.taskId, `${vars.target.student} → profile`);
       }
+      // Open the new case file in the desk's drawer so the coordinator does not
+      // have to hunt for the hand-off again.
+      router.push(
+        newId
+          ? `/coordinator/referrals?highlight=${encodeURIComponent(newId)}`
+          : "/coordinator/referrals",
+      );
     },
     onError: (err, vars) => {
       if (vars.taskId) dock.failTask(vars.taskId, apiErrorMessage(err));

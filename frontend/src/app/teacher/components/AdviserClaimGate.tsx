@@ -80,6 +80,9 @@ export function AdviserClaimGate() {
     enabled: gateOn && !isDismissed(session?.sub ?? "", schoolYearId),
     staleTime: 30_000,
     retry: 1,
+    // A background probe: if it fails the gate simply stays hidden. It must not
+    // open the page-level status overlay over the teacher's workspace.
+    meta: { silentStatus: true },
   });
 
   const status = statusQuery.data;

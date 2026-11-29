@@ -4,6 +4,7 @@ import { AppError } from "../../lib/errors.js";
 import { writeAudit } from "../../lib/audit.js";
 import { fanoutNotification, fanoutToRole } from "../../lib/notify.js";
 import { actorName, GRADE_LABEL } from "../../modules/adm/adm.repository.js";
+import { manilaKey } from "../attendance.date.utils.js";
 import { archivedAdvisoryLearnerIds } from "../../lib/learnerVisibility.js";
 import type { AdmContext } from "./adm.types.js";
 
@@ -142,16 +143,25 @@ export interface DeviceLedgerQuery {
   orderOldest: boolean;
 }
 
-export async function listDevices(query: DeviceLedgerQuery) {
+export async function listDevices(
+  query: DeviceLedgerQuery,
+  schoolYearId?: string | null,
+) {
   const { q, statusParam, limit, page, orderOldest } = query;
   const skip = limit > 0 ? (page - 1) * limit : 0;
 
   // Devices of adviser-archived learners stay off the ledger until restored.
   const archivedLearners = await archivedAdvisoryLearnerIds();
+  const profileFilter: Prisma.AdmLearnerProfileWhereInput = {
+    ...(archivedLearners.studentIds.length > 0
+      ? { studentId: { notIn: archivedLearners.studentIds } }
+      : {}),
+    // The ledger follows the school year picked in Settings; the device's case
+    // carries the filing term.
+    ...(schoolYearId ? { term: { schoolYearId } } : {}),
+  };
   const notArchivedDevice: Prisma.AdmDeviceWhereInput =
-    archivedLearners.studentIds.length > 0
-      ? { admLearnerProfile: { studentId: { notIn: archivedLearners.studentIds } } }
-      : {};
+    Object.keys(profileFilter).length > 0 ? { admLearnerProfile: profileFilter } : {};
 
   const where: Prisma.AdmDeviceWhereInput = {
     ...notArchivedDevice,
@@ -206,19 +216,43 @@ export async function listDevices(query: DeviceLedgerQuery) {
       where: { ...notArchivedDevice, returnedDate: { not: null } },
     }),
   ]);
+
+  // The roster keeps the learner's original mascot pick; the account profile
+  // can carry a different character (older profiles), so without this the same
+  // learner wore two different mascots across the ADM desks and this one.
+  const lrns = [...new Set(devices.map((d) => d.admLearnerProfile.student.lrn))];
+  const rosterMascotByLrn = new Map<string, string>();
+  if (lrns.length > 0) {
+    const rosterMascots = await prisma.studentRoster.findMany({
+      where: { lrn: { in: lrns }, mascot: { not: null } },
+      select: { lrn: true, mascot: true },
+    });
+    for (const r of rosterMascots) {
+      if (r.mascot && !rosterMascotByLrn.has(r.lrn)) {
+        rosterMascotByLrn.set(r.lrn, r.mascot);
+      }
+    }
+  }
+
   const rows = devices.map((d) => ({
     id: d.id,
     admLearnerProfileId: d.admLearnerProfileId,
     student: d.admLearnerProfile.student.user.fullName,
     lrn: d.admLearnerProfile.student.lrn,
     grade: GRADE_LABEL[d.admLearnerProfile.student.gradeLevel] ?? d.admLearnerProfile.student.gradeLevel,
-    mascot: d.admLearnerProfile.student.mascot ?? null,
+    mascot:
+      rosterMascotByLrn.get(d.admLearnerProfile.student.lrn) ??
+      d.admLearnerProfile.student.mascot ??
+      null,
     stage: d.admLearnerProfile.stage,
     deviceType: d.deviceType,
     deviceSerial: d.deviceSerial,
     issuedBy: d.issuer.fullName,
-    issuedDate: d.issuedDate.toISOString().slice(0, 10),
-    returnedDate: d.returnedDate ? d.returnedDate.toISOString().slice(0, 10) : null,
+    // Manila calendar day: a device issued this morning (PHT) is still the
+    // previous UTC day until 08:00, so a bare toISOString() slice showed
+    // "issued yesterday" on the desk.
+    issuedDate: manilaKey(d.issuedDate),
+    returnedDate: d.returnedDate ? manilaKey(d.returnedDate) : null,
     conditionNotes: d.conditionNotes,
     status: d.returnedDate ? ("returned" as const) : ("issued" as const),
   }));

@@ -67,6 +67,17 @@
   margin-left: auto;
 }
 
+/* Endorsement tabs — the "To endorse" / "With Principal" quick filters that
+   sit under the desk head, above the queue. */
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0 0.125rem;
+}
+
 /* Kanban board — the desk head and figure strip sit above it, so the body is
    one working column (no side rail). */
 .body {

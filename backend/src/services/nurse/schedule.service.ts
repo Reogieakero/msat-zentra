@@ -190,7 +190,7 @@ export async function getNurseCalendar(
   const meetingWhere: any = {
     AND: [
       { meetingDatetime: { gte: from, lte: to } },
-      ...(scheduledOnly ? [{ attended: false }] : []),
+      ...(scheduledOnly ? [{ attended: false }, { parentConfirmedAt: null }] : []),
       ...(ctx.termId
         ? [
             {

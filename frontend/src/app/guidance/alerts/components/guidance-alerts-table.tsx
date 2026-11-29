@@ -48,6 +48,7 @@ import { InterventionMoveDialog } from "../../interventions/components/intervent
 import { InterventionCancelDialog } from "../../interventions/components/intervention-cancel-dialog";
 import { InterventionSessionDocsDialog } from "../../interventions/components/InterventionSessionDocsDialog";
 import { GuidanceAdmReferralFormSheet } from "../../adm/components/GuidanceAdmReferralFormSheet";
+import { GuidanceCreateReferralButton } from "./GuidanceCreateReferralButton";
 import { useGuidanceInvalidate } from "../../overview/components/use-guidance-mutation";
 import { rowStatusLabel } from "../../referrals/components/guidance-referrals-format";
 import { pipelineStatus } from "../../interventions/components/intervention-row-helpers";
@@ -108,6 +109,15 @@ export function GuidanceAlertsTable({
   const referralRows = React.useMemo(
     () => rows.flatMap((row) => (row.kind === "referral" ? [row.referral] : [])),
     [rows],
+  );
+  // ADM cases that still need the counselor's GCForm-03 before the coordinator
+  // can act — the same set the drawer's own "Create referral" button serves.
+  const endorsableAdmCases = React.useMemo(
+    () =>
+      referralRows.filter(
+        (referral) => referral.type === "ADM" && referral.status === "pending",
+      ),
+    [referralRows],
   );
   const referralActions = useGuidanceReferralActions(referralRows);
   const [docsTarget, setDocsTarget] = React.useState<{
@@ -209,6 +219,12 @@ export function GuidanceAlertsTable({
             <strong>No referred cases.</strong> New ADM, counseling, and
             intervention cases will appear here.
           </>
+        }
+        toolbarAction={
+          <GuidanceCreateReferralButton
+            cases={endorsableAdmCases}
+            onPick={setReferralFormFor}
+          />
         }
         renderDrawer={(activeKey, close) => {
           const activeRow = activeKey

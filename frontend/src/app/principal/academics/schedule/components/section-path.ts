@@ -20,10 +20,15 @@ function gradeNumber(gradeLevel: string): string {
   return gradeLevel.replace(/\D/g, "");
 }
 
+/** Compact, URL-safe reference for a section: `einstein-g7`. */
+export function sectionRef(section: { name: string; gradeLevel: string }): string {
+  const grade = gradeNumber(section.gradeLevel);
+  return `${sectionSlug(section.name)}${grade ? `-g${grade}` : ""}`;
+}
+
 /** Human-readable schedule desk path for a section. */
 export function sectionPath(section: { name: string; gradeLevel: string }): string {
-  const grade = gradeNumber(section.gradeLevel);
-  return `/principal/academics/schedule/${sectionSlug(section.name)}${grade ? `-g${grade}` : ""}`;
+  return `/principal/academics/schedule/${sectionRef(section)}`;
 }
 
 /**

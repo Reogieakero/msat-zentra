@@ -1,40 +1,59 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowUpRight,
   CalendarClock,
   CalendarPlus,
-  ClipboardList,
-  Eye,
-  FileText,
   History,
   Loader2,
   Share2,
-  UserRound,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useDock } from "@/components/dock/dock-store";
+import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Pill, type PillTone } from "@/components/ui/pill";
+import { SidePanel } from "@/components/ui/side-panel";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
+import { PrivacyNoticeDialog } from "@/components/privacy-notice-dialog";
+import { AnecdotalRecordKanbanCard } from "@/components/anecdotal/anecdotal-record-kanban-card";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
+import { OcForm01PreviewDialog } from "@/components/ocform01/OcForm01PreviewDialog";
+import { fetchOcForm01Detail } from "@/components/ocform01/ocform01";
+import type { OcForm01Detail } from "@/components/ocform01/ocform01";
+import { GcForm03PreviewDialog } from "@/app/guidance/adm/components/GcForm03PreviewDialog";
+import { buildGcForm03Data } from "@/services/guidance/gcform03.service";
+import { apiClient } from "@/lib/api/client";
+import { apiErrorMessage } from "@/lib/api/errors";
+import { toast } from "@/components/ui/sonner";
 import {
   admCaseStatusVariant,
   deriveAdmCaseStatus,
-  eligibilityLabel,
-  formatManilaDateLong,
-  formatManilaTime,
-  stageLabel,
-  venueLabel,
+  endorsementRecommendation,
+  friendlyWords,
 } from "@/services/coordinator/labels";
-import { formatElapsedShort, msSinceDate } from "@/lib/clock";
-import type { AdmCaseRow } from "@/services/coordinator/coordinator.types";
+import { fetchCoordinatorCaseDetail } from "@/services/coordinator/cases.service";
+import type {
+  AdmCaseRow,
+  AdmFormRef,
+} from "@/services/coordinator/coordinator.types";
 import type { HistoryTarget } from "../../components/CaseHistoryDialog";
 import { historyTargetFor } from "../../components/CaseHistoryDialog";
+import { isBookableRow, isClosedCase } from "./coordinator-referrals-interpretation";
+import { CoordinatorReferralsCreateDialog } from "./coordinator-referrals-create-dialog";
+import { CertificationSheet } from "../case-view/certification-sheet";
+import type { CertSheetContext } from "../case-view/certification-sheet";
+import { EvidenceDetailsDialog } from "../case-view/evidence-details-dialog";
+import { EvidencePanel } from "../case-view/components/evidence-panel";
+import { MeetingsPanel } from "../case-view/components/meetings-panel";
+import { CertifyPanel } from "../case-view/components/certify-panel";
 import {
-  isBookableRow,
-  latestUpdateFor,
-} from "./coordinator-referrals-interpretation";
+  EligibilityChecklistCard,
+  deriveChecklist,
+} from "../case-view/eligibility-checklist-card";
 import styles from "./coordinator-referral-detail-overlay.module.css";
 
 const STATUS_TONE: Record<ReturnType<typeof admCaseStatusVariant>, PillTone> = {
@@ -58,6 +77,17 @@ const ACCENT: Record<ReturnType<typeof admCaseStatusVariant>, string> = {
   red: "red",
 };
 
+type DetailTab = "forms" | "meetings" | "evidence" | "certify";
+
+type TabTone = "amber" | "blue" | "green" | "neutral";
+
+const DETAIL_TABS: { value: DetailTab; label: string; tone: TabTone }[] = [
+  { value: "forms", label: "Forms", tone: "amber" },
+  { value: "meetings", label: "Parent meeting", tone: "neutral" },
+  { value: "evidence", label: "Evidence", tone: "neutral" },
+  { value: "certify", label: "Certification", tone: "green" },
+];
+
 interface CoordinatorReferralDetailOverlayProps {
   row: AdmCaseRow | null;
   now: number;
@@ -68,31 +98,56 @@ interface CoordinatorReferralDetailOverlayProps {
 }
 
 /**
- * Full-record overlay for one ADM referral. Opens from a table row and lays
- * the whole case out as an information card — learner identity, case status,
- * stage/eligibility, prepared/endorsed/approval facts, the parent meeting, the
- * latest action and the case forms — with the row's own actions in the footer.
+ * Full-record ADM referral drawer. Opens from a table row and keeps the whole
+ * case in one panel — learner identity, case status, and a glass-tag filter
+ * for the case documents: GCForm-01, GCForm-03, parent meetings, the evidence
+ * chain and certification, with the row's own actions in the footer.
  */
-export function CoordinatorReferralDetailOverlay({
+export function CoordinatorReferralDetailOverlay(
+  props: CoordinatorReferralDetailOverlayProps,
+) {
+  const { row } = props;
+  if (!row) return null;
+  return <CoordinatorReferralDetailDrawer {...props} row={row} />;
+}
+
+function CoordinatorReferralDetailDrawer({
   row,
   now,
   bookPendingId,
   onClose,
   onHistory,
   onBook,
-}: CoordinatorReferralDetailOverlayProps) {
-  const router = useRouter();
-
-  React.useEffect(() => {
-    if (!row) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [row, onClose]);
-
-  if (!row) return null;
+}: CoordinatorReferralDetailOverlayProps & { row: AdmCaseRow }) {
+  const queryClient = useQueryClient();
+  const dock = useDock();
+  const detailQuery = useQuery({
+    // Same key the case page uses, so the drawer and the page share a cache.
+    queryKey: ["coordinator-case", row.id],
+    queryFn: ({ signal }) => fetchCoordinatorCaseDetail(row.id, signal),
+    staleTime: 30_000,
+  });
+  const detail = detailQuery.data ?? null;
+  const [tab, setTab] = React.useState<DetailTab>("forms");
+  const [meetingIdx, setMeetingIdx] = React.useState<number | null>(null);
+  const [anecdotalPreviewId, setAnecdotalPreviewId] = React.useState<
+    string | null
+  >(null);
+  const [gcOpen, setGcOpen] = React.useState(false);
+  const [gcLoading, setGcLoading] = React.useState(false);
+  const [gcData, setGcData] = React.useState<ReturnType<
+    typeof buildGcForm03Data
+  > | null>(null);
+  const [evidenceTarget, setEvidenceTarget] = React.useState<AdmFormRef | null>(
+    null,
+  );
+  const [certSheetOpen, setCertSheetOpen] = React.useState(false);
+  const [createTarget, setCreateTarget] = React.useState<AdmCaseRow | null>(
+    null,
+  );
+  // A closed (cancelled/rejected) case keeps its anecdotal + referral records
+  // private; clicking either one explains that instead of opening the file.
+  const [privateNoticeOpen, setPrivateNoticeOpen] = React.useState(false);
 
   const caseStatus = deriveAdmCaseStatus(
     row.stage,
@@ -102,23 +157,426 @@ export function CoordinatorReferralDetailOverlay({
   );
   const variant = admCaseStatusVariant(caseStatus.key);
   const meeting = row.meeting ?? null;
+  const openMeeting =
+    meeting && !meeting.attended && !meeting.parentConfirmedAt ? meeting : null;
   const bookingThis = bookPendingId === row.id;
+  const caseClosed = isClosedCase(row);
   const bookable = isBookableRow(row);
-  const latest = latestUpdateFor(row);
-  const latestMs = latest.at ? msSinceDate(latest.at, now) : null;
-  const detailsHref = `/coordinator/referrals/${encodeURIComponent(row.id)}`;
-  const openDetails = () => router.push(detailsHref);
+
+  const openPrivateNotice = () => setPrivateNoticeOpen(true);
+  const bookCase = () => {
+    if (caseClosed) return;
+    onBook(row);
+  };
+
+  const anecdotal = detail?.anecdotal ?? null;
+  const referral = detail?.referral ?? null;
+  const orderedMeetings = React.useMemo(
+    () =>
+      [...(detail?.meetings ?? [])].sort((a, b) =>
+        b.meetingDatetime.localeCompare(a.meetingDatetime),
+      ),
+    [detail?.meetings],
+  );
+  const latestMeetingId = React.useMemo(() => {
+    let latestId: string | null = null;
+    let latestAt = -Infinity;
+    for (const mtg of detail?.meetings ?? []) {
+      const t = new Date(mtg.meetingDatetime).getTime();
+      if (Number.isFinite(t) && t >= latestAt) {
+        latestAt = t;
+        latestId = mtg.id;
+      }
+    }
+    return latestId;
+  }, [detail?.meetings]);
+
+  const hasAttendedMeeting = (detail?.meetings ?? []).some((m) => m.attended);
+  const anecdotalLocked =
+    !!detail &&
+    detail.stage === "principal_approval" &&
+    !detail.approvedBy &&
+    detail.eligibilityStatus === "eligible";
+  const hasCertification = (detail?.forms ?? []).some(
+    (f) => f.formType === "CERTIFICATION" && f.status === "verified",
+  );
+  const profileCertifiable =
+    (detail?.kind === "profile" &&
+      [
+        "anecdotal",
+        "consultation",
+        "meeting_parents",
+        "home_visitation",
+        "certification",
+      ].includes(detail.stage)) ||
+    false;
+  const certContext: CertSheetContext | null =
+    detail?.kind === "profile" && detail.profileId
+      ? {
+          profileId: detail.profileId,
+          student: detail.student,
+          lrn: detail.lrn,
+          grade: detail.grade,
+          hasReferral: detail.referral !== null,
+          hasAnecdotal: detail.anecdotal !== null,
+          meetingAttended: hasAttendedMeeting,
+        }
+      : null;
+  const checklist = deriveChecklist({
+    hasReferral: referral !== null,
+    hasAnecdotal: anecdotal !== null,
+    meetingAttended: hasAttendedMeeting,
+    hasMinutes: (detail?.forms ?? []).some(
+      (f) => f.formType === "MINUTES_OF_MEETING",
+    ),
+    hasHomeVisit: (detail?.forms ?? []).some((f) => f.formType === "HV_FORM"),
+    hasCertification,
+  });
+
+  const createProfile = useMutation({
+    mutationFn: async ({
+      referralId,
+    }: {
+      referralId: string;
+      taskId: string | null;
+    }) => {
+      await apiClient.post("/api/adm/profiles", { referralId });
+    },
+    onSuccess: (_data, vars) => {
+      setCreateTarget(null);
+      if (vars.taskId) dock.completeTask(vars.taskId);
+      toast.success({
+        title: "Learner profile created",
+        description: "The certification can now be filed against the profile.",
+      });
+      void detailQuery.refetch();
+      void queryClient.invalidateQueries({ queryKey: ["coordinator-referrals"] });
+      void queryClient.invalidateQueries({ queryKey: ["coordinator-dashboard"] });
+    },
+    onError: (err, vars) => {
+      if (vars.taskId) dock.failTask(vars.taskId, apiErrorMessage(err));
+      toast.error({
+        title: "Could not create profile",
+        description: apiErrorMessage(err),
+      });
+    },
+  });
+
+  const refetchCase = React.useCallback(() => {
+    void detailQuery.refetch();
+    void queryClient.invalidateQueries({ queryKey: ["coordinator-referrals"] });
+  }, [detailQuery, queryClient]);
+
+  // A booking/reschedule made from the footer updates the list row first; when
+  // its meeting summary changes, pull the case detail so the meetings tab and
+  // the certification gate match without closing the drawer.
+  const meetingKey = `${row.meeting?.id ?? ""}|${row.meeting?.datetime ?? ""}|${
+    row.meeting?.attended ? "1" : "0"
+  }|${row.meeting?.parentConfirmedAt ?? ""}`;
+  const lastMeetingKey = React.useRef(meetingKey);
+  React.useEffect(() => {
+    if (lastMeetingKey.current === meetingKey) return;
+    lastMeetingKey.current = meetingKey;
+    void detailQuery.refetch();
+  }, [meetingKey, detailQuery]);
+
+  async function openGcForm() {
+    if (gcLoading || !detail?.referral || !detail?.anecdotal) return;
+    if (gcData) {
+      setGcOpen(true);
+      return;
+    }
+    setGcLoading(true);
+    try {
+      let report: OcForm01Detail | null = null;
+      try {
+        report = await fetchOcForm01Detail(detail.anecdotal.id);
+      } catch {
+        report = null;
+      }
+      const data = buildGcForm03Data(
+        {
+          student: detail.student,
+          grade: detail.grade,
+          section: detail.anecdotal.section,
+          category: detail.anecdotal.category,
+          anecdotalExcerpt: detail.anecdotal.descriptionOfIncident,
+          reason: detail.referral.reason,
+          recommendations: detail.anecdotal.recommendations ?? undefined,
+          referredBy: detail.referral.referredBy,
+          date: detail.anecdotal.observationDate,
+        },
+        report,
+        endorsementRecommendation(detail.referral.notes) ?? "",
+      );
+      if (detail.datePrepared) {
+        data.receivedDate = detail.datePrepared;
+        data.counselorDate = detail.datePrepared;
+      }
+      setGcData(data);
+      setGcOpen(true);
+    } finally {
+      setGcLoading(false);
+    }
+  }
+
+  function seeEvidenceDetails(form: AdmFormRef) {
+    // The referral form (GCForm-03) stays readable after a case is closed — only
+    // the anecdotal report (GCForm-01) is kept private.
+    if (form.formType === "REFERRAL_FORM" && referral && anecdotal) {
+      void openGcForm();
+      return;
+    }
+    if (caseClosed) {
+      openPrivateNotice();
+      return;
+    }
+    if (form.formType === "ANECDOTAL_REPORT" && anecdotal) {
+      if (anecdotalLocked) {
+        toast.info({
+          title: "Anecdotal report locked",
+          description:
+            "The report can be opened once the Principal signs or returns the case.",
+        });
+      } else {
+        setAnecdotalPreviewId(anecdotal.id);
+      }
+      return;
+    }
+    setEvidenceTarget(form);
+  }
+
+  const pending = detailQuery.isPending;
+  const failed = detailQuery.isError && !detail;
+
+  const renderEvidence = (
+    activeTab: "referral" | "anecdotal" | "evidence",
+  ) => (
+    <EvidencePanel
+      d={detail as NonNullable<typeof detail>}
+      activeTab={activeTab}
+      referral={referral}
+      anecdotal={anecdotal}
+      anecdotalLocked={anecdotalLocked}
+      gcLoading={gcLoading}
+      hasAttendedMeeting={hasAttendedMeeting}
+      onOpenGcForm={() => void openGcForm()}
+      onOpenAnecdotal={(id) =>
+        caseClosed ? openPrivateNotice() : setAnecdotalPreviewId(id)
+      }
+      onOpenEndorsedNotice={() =>
+        toast.info({
+          title: "Case endorsed",
+          description:
+            "The anecdotal report can't be opened until the Principal signs or returns the case.",
+        })
+      }
+      onSeeDetails={seeEvidenceDetails}
+    />
+  );
+
+  const tabBody = (() => {
+    if (pending) {
+      // Mirror the Forms tab's two folder cards so the drawer settles into its
+      // real shape instead of a generic stack of bars.
+      return (
+        <ShimmerGroup>
+          <div className={styles.formsGrid} aria-hidden="true">
+            {[0, 1].map((i) => (
+              <div key={i} className={styles.formCardSkel}>
+                <div className={styles.formHeadSkel}>
+                  <Skeleton className={styles.formHeadTitle} />
+                  <Skeleton className={styles.formHeadBadge} />
+                </div>
+                <div className={styles.formBodySkel}>
+                  <div className={styles.formIdentitySkel}>
+                    <Skeleton className={styles.formMascotSkel} />
+                    <div className={styles.formIdentityCopy}>
+                      <Skeleton className={styles.formNameSkel} />
+                      <Skeleton className={styles.formMetaSkel} />
+                    </div>
+                  </div>
+                  <Skeleton className={styles.formFolderSkel} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </ShimmerGroup>
+      );
+    }
+
+    if (failed || !detail) {
+      return (
+        <div className={styles.tabError} role="alert">
+          <p>We couldn&apos;t load the case file for this drawer.</p>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={detailQuery.isRefetching}
+            onClick={() => void detailQuery.refetch()}
+          >
+            {detailQuery.isRefetching ? "Loading…" : "Try again"}
+          </Button>
+        </div>
+      );
+    }
+
+    if (tab === "forms") {
+      return (
+        <div className={styles.formsGrid}>
+          {anecdotal ? (
+            <AnecdotalRecordKanbanCard
+              category={anecdotal.category}
+              headerTitle="GCForm-01"
+              studentName={detail.student}
+              mascotSeed={row.lrn}
+              mascotCharacter={row.mascot ?? undefined}
+              fileName={`OCForm-01_${anecdotal.observationDate}`}
+              fileTag={friendlyWords(anecdotal.category)}
+              folderAlign="start"
+              headerRight={
+                caseClosed || anecdotalLocked ? (
+                  <Badge variant="outline" className="shrink-0 rounded-md">
+                    Locked
+                  </Badge>
+                ) : undefined
+              }
+              openLabel={
+                caseClosed
+                  ? `Anecdotal report for ${detail.student} is kept private because the case is finished`
+                  : anecdotalLocked
+                    ? `Anecdotal report for ${detail.student} is locked awaiting the Principal's signature`
+                    : `Open ${detail.student}'s anecdotal report file (GCForm-01)`
+              }
+              onOpen={() => {
+                if (caseClosed) {
+                  openPrivateNotice();
+                } else if (anecdotalLocked) {
+                  toast.info({
+                    title: "Case endorsed",
+                    description:
+                      "The anecdotal report can't be opened until the Principal signs or returns the case.",
+                  });
+                } else {
+                  setAnecdotalPreviewId(anecdotal.id);
+                }
+              }}
+            />
+          ) : (
+            <p className={styles.formEmpty}>No anecdotal write-up on file.</p>
+          )}
+          {referral && anecdotal ? (
+            <AnecdotalRecordKanbanCard
+              category={anecdotal.category}
+              headerTitle="GCForm-03"
+              studentName={detail.student}
+              mascotSeed={row.lrn}
+              mascotCharacter={row.mascot ?? undefined}
+              fileName={`GCForm-03_${anecdotal.observationDate}`}
+              fileTag={friendlyWords(anecdotal.category)}
+              folderAlign="start"
+              categoryColor="#f59e0b"
+              folderColor="#f59e0b"
+              tone={1}
+              openLabel={`Open the GCForm-03 referral form file for ${detail.student}`}
+              onOpen={() => void openGcForm()}
+            />
+          ) : (
+            <p className={styles.formEmpty}>No referral form on file.</p>
+          )}
+        </div>
+      );
+    }
+
+    if (tab === "evidence") {
+      return renderEvidence("evidence");
+    }
+
+    if (tab === "meetings") {
+      return (
+        <MeetingsPanel
+          orderedMeetings={orderedMeetings}
+          latestMeetingId={latestMeetingId}
+          now={now}
+          meetingIdx={meetingIdx}
+          onMeetingIdx={(idx) => setMeetingIdx(idx)}
+          onChanged={refetchCase}
+          onAttendedConfirmed={() => {
+            refetchCase();
+            setTab("certify");
+          }}
+          onBook={bookCase}
+          allowBook={!caseClosed}
+        />
+      );
+    }
+
+    return (
+      <>
+        <CertifyPanel
+          d={detail}
+          hasCertification={hasCertification}
+          hasAttendedMeeting={hasAttendedMeeting}
+          profileCertifiable={profileCertifiable}
+          createPending={createProfile.isPending}
+          preparingProfile={false}
+          caseClosed={caseClosed}
+          onCreateProfile={(d) => {
+            if (caseClosed || !d.referralId || createProfile.isPending) return;
+            const attended =
+              d.meetings.find((m) => m.attended) ?? d.meetings[0] ?? null;
+            setCreateTarget({
+              id: `referral:${d.referralId}`,
+              lrn: d.lrn,
+              student: d.student,
+              grade: d.grade,
+              stage: d.stage,
+              eligibilityStatus: d.eligibilityStatus,
+              preparedBy: d.preparedBy,
+              datePrepared: d.datePrepared,
+              approvedBy: d.approvedBy,
+              approvalDate: d.approvalDate,
+              forms: d.forms,
+              meeting: attended
+                ? {
+                    id: attended.id,
+                    datetime: attended.meetingDatetime,
+                    venue: attended.venue,
+                    attended: attended.attended,
+                  }
+                : null,
+            });
+          }}
+          onOpenCert={() => setCertSheetOpen(true)}
+        />
+        <div className={styles.checklistWrap}>
+          <div className="flex items-center justify-between gap-2">
+            <p className={styles.tabSectionTitle}>Eligibility checklist</p>
+            <Pill
+              tone={
+                checklist.filter((c) => c.ok).length === checklist.length
+                  ? "green"
+                  : "amber"
+              }
+              label="Checklist progress"
+            >
+              {checklist.filter((c) => c.ok).length}/{checklist.length} complete
+            </Pill>
+          </div>
+          <EligibilityChecklistCard checklist={checklist} />
+        </div>
+      </>
+    );
+  })();
 
   return (
-    <div className={styles.overlay}>
-      <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />
-
-      <div
-        className={styles.card}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Referral record for ${row.student}`}
-      >
+    <SidePanel
+      open
+      onClose={onClose}
+      label={`ADM case — ${row.student}`}
+      width="2xl"
+    >
+      <div className={styles.drawer}>
         {/* Header band — status-tinted accent rail. */}
         <div className={styles.head} data-accent={ACCENT[variant]}>
           <span className={styles.headGlyph} aria-hidden="true">
@@ -153,9 +611,6 @@ export function CoordinatorReferralDetailOverlay({
               <p className={styles.identityName} title={row.student}>
                 {row.student}
               </p>
-              <p className={styles.identityLrn}>
-                {row.lrn || "No LRN on file"}
-              </p>
             </div>
             <Pill
               tone={STATUS_TONE[variant]}
@@ -166,167 +621,44 @@ export function CoordinatorReferralDetailOverlay({
             </Pill>
           </div>
 
-          {/* Meta chips: grade, ADM stage, eligibility. */}
-          <div className={styles.chips}>
-            <Pill tone="blue" label="Grade level">
-              {row.grade || "—"}
-            </Pill>
-            <Pill tone="neutral" label="ADM stage">
-              {stageLabel(row.stage)}
-            </Pill>
-            <Pill
-              tone={
-                row.eligibilityStatus === "eligible"
-                  ? "green"
-                  : row.eligibilityStatus === "ineligible"
-                    ? "red"
-                    : "neutral"
-              }
-              label="Eligibility"
-            >
-              {eligibilityLabel(row.eligibilityStatus)}
-            </Pill>
-          </div>
-
-          {/* Fact grid. */}
-          <dl className={styles.facts}>
-            <div className={styles.fact}>
-              <dt>
-                <UserRound size={12} aria-hidden /> Prepared by
-              </dt>
-              <dd>
-                {row.preparedBy || "—"}
-                {row.datePrepared ? (
-                  <span className={styles.factSub}>
-                    {formatManilaDateLong(row.datePrepared)}
-                  </span>
-                ) : null}
-              </dd>
-            </div>
-            <div className={styles.fact}>
-              <dt>
-                <Eye size={12} aria-hidden /> Consult reviewer
-              </dt>
-              <dd>{row.consultReviewer || "Not assigned"}</dd>
-            </div>
-            <div className={styles.fact}>
-              <dt>
-                <Share2 size={12} aria-hidden /> Endorsed
-              </dt>
-              <dd>
-                {row.endorsedAt
-                  ? formatManilaDateLong(row.endorsedAt)
-                  : "Not yet endorsed"}
-              </dd>
-            </div>
-            <div className={styles.fact}>
-              <dt>
-                <ClipboardList size={12} aria-hidden /> Principal approval
-              </dt>
-              <dd>
-                {row.approvedBy || "Pending"}
-                {row.approvalDate ? (
-                  <span className={styles.factSub}>
-                    {formatManilaDateLong(row.approvalDate)}
-                  </span>
-                ) : null}
-              </dd>
-            </div>
-            {row.section ? (
-              <div className={styles.fact}>
-                <dt>Section</dt>
-                <dd>{row.section}</dd>
-              </div>
-            ) : null}
-            {typeof row.modulesTotal === "number" ? (
-              <div className={styles.fact}>
-                <dt>Modules</dt>
-                <dd className="tabular-nums">
-                  {row.modulesSubmitted ?? 0} / {row.modulesTotal} submitted
-                </dd>
-              </div>
-            ) : null}
-          </dl>
-
-          {/* Parent meeting. */}
-          <div className={styles.note}>
-            <span className={styles.noteIcon} aria-hidden="true">
-              {meeting ? <CalendarClock size={13} /> : <CalendarPlus size={13} />}
-            </span>
-            <div className={styles.noteBody}>
-              <p className={styles.noteTitle}>Parent meeting</p>
-              {meeting ? (
-                <>
-                  <p className={styles.noteText}>
-                    {formatManilaDateLong(meeting.datetime)}
-                    {formatManilaTime(meeting.datetime)
-                      ? ` · ${formatManilaTime(meeting.datetime)}`
-                      : ""}
-                    {" · "}
-                    {venueLabel(meeting.venue)}
-                  </p>
-                  <span className={styles.noteMeta}>
-                    <Pill
-                      tone={meeting.attended ? "green" : "blue"}
-                      label={
-                        meeting.attended
-                          ? "Meeting attended"
-                          : "Booked meeting"
-                      }
-                    >
-                      {meeting.attended ? "Attended" : "Booked"}
-                    </Pill>
-                    <span className={styles.noteMuted}>
-                      {typeof meeting.inviteeIds?.length === "number"
-                        ? `${meeting.inviteeIds.length} invitee${
-                            meeting.inviteeIds.length === 1 ? "" : "s"
-                          }`
-                        : ""}
-                    </span>
-                  </span>
-                </>
-              ) : (
-                <p className={styles.noteText}>
-                  No parent meeting booked for this case yet.
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Latest update. */}
-          <div className={styles.latest}>
-            <span className={styles.latestLabel}>Latest update</span>
-            <span className={styles.latestMain}>{latest.label}</span>
-            {latest.at ? (
-              <span className={styles.latestAt}>
-                {latestMs === null
-                  ? formatManilaDateLong(latest.at)
-                  : `${formatElapsedShort(latestMs)} ago`}
+          {/* Meta strip: LRN, section, grade, term and school year. */}
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground">
+            <span>
+              LRN:{" "}
+              <span className="font-semibold tabular-nums text-foreground">
+                {row.lrn || "—"}
               </span>
-            ) : null}
-          </div>
+            </span>
+            <span aria-hidden className="text-border">
+              |
+            </span>
+            <span>
+              Section:{" "}
+              <span className="font-semibold text-foreground">
+                {row.section || "—"}
+              </span>
+            </span>
+            <span aria-hidden className="text-border">
+              |
+            </span>
+            <span>
+              Grade level:{" "}
+              <span className="font-semibold text-foreground">
+                {row.grade || "—"}
+              </span>
+            </span>
+          </p>
 
-          {/* Case forms. */}
-          {row.forms?.length ? (
-            <div className={styles.forms}>
-              <p className={styles.formsTitle}>Case forms</p>
-              <ul className={styles.formList}>
-                {row.forms.map((form) => (
-                  <li key={form.id} className={styles.formRow}>
-                    <span className={styles.formIcon} aria-hidden="true">
-                      <FileText size={12} />
-                    </span>
-                    <span className={styles.formTitle} title={form.title}>
-                      {form.title}
-                    </span>
-                    <Pill tone="neutral" label="Form status">
-                      {form.status}
-                    </Pill>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
+          <FilterTabs
+            label="Case documents"
+            variant="tags"
+            options={DETAIL_TABS}
+            value={tab}
+            onChange={setTab}
+            className={styles.tabs}
+          />
+
+          <div className={styles.tabBody}>{tabBody}</div>
         </div>
 
         {/* Footer actions — the same verbs as the table row. */}
@@ -339,38 +671,94 @@ export function CoordinatorReferralDetailOverlay({
             <History size={14} aria-hidden />
             Track case
           </Button>
-          <Button
-            variant="outline"
-            className="gap-1.5 bg-card text-xs"
-            disabled={bookingThis || !bookable}
-            title={
-              bookable
-                ? meeting
-                  ? "Move the booked parent meeting"
-                  : "Book a parent meeting for this case"
-                : "Meetings can only be booked before certification"
-            }
-            onClick={() => onBook(row)}
-          >
-            {bookingThis ? (
-              <Loader2 className="size-3.5 animate-spin" aria-hidden />
-            ) : meeting ? (
-              <CalendarClock size={14} aria-hidden />
-            ) : (
-              <CalendarPlus size={14} aria-hidden />
-            )}
-            {bookingThis
-              ? "Saving…"
-              : meeting
-                ? "Reschedule"
-                : "Book meeting"}
-          </Button>
-          <Button className="gap-1.5 text-xs" onClick={openDetails}>
-            <ArrowUpRight size={14} aria-hidden />
-            Open case
-          </Button>
+          {caseClosed ? null : (
+            <Button
+              variant="outline"
+              className="gap-1.5 bg-card text-xs"
+              disabled={bookingThis || !bookable}
+              title={
+                bookable
+                  ? openMeeting
+                    ? "Move the booked parent meeting"
+                    : "Book a parent meeting for this case"
+                  : "Meetings can only be booked before certification"
+              }
+              onClick={bookCase}
+            >
+              {bookingThis ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden />
+              ) : openMeeting ? (
+                <CalendarClock size={14} aria-hidden />
+              ) : (
+                <CalendarPlus size={14} aria-hidden />
+              )}
+              {bookingThis
+                ? "Saving…"
+                : openMeeting
+                  ? "Reschedule"
+                  : "Book meeting"}
+            </Button>
+          )}
         </div>
       </div>
-    </div>
+
+      {privateNoticeOpen ? (
+        <PrivacyNoticeDialog
+          open
+          onClose={() => setPrivateNoticeOpen(false)}
+          studentName={row.student}
+        />
+      ) : null}
+
+      <OcForm01PreviewDialog
+        recordId={anecdotalPreviewId}
+        onClose={() => setAnecdotalPreviewId(null)}
+      />
+      {gcOpen && gcData ? (
+        <GcForm03PreviewDialog
+          open
+          data={gcData}
+          confirming={false}
+          onClose={() => setGcOpen(false)}
+          onConfirm={() => {}}
+          viewOnly
+        />
+      ) : null}
+      <EvidenceDetailsDialog
+        target={evidenceTarget}
+        meetings={orderedMeetings}
+        certificationDetails={detail?.certificationDetails}
+        onClose={() => setEvidenceTarget(null)}
+      />
+      <CertificationSheet
+        open={certSheetOpen}
+        context={certContext}
+        onClose={() => setCertSheetOpen(false)}
+        onCertified={refetchCase}
+      />
+      <CoordinatorReferralsCreateDialog
+        target={createTarget}
+        scopeLabel="the current term"
+        onClose={() => setCreateTarget(null)}
+        onConfirm={() => {
+          const target = createTarget;
+          if (!target || createProfile.isPending) return;
+          const referralId = target.id.replace(/^referral:/, "");
+          setCreateTarget(null);
+          // The shared Dock reports the request until it settles.
+          let taskId: string | null = null;
+          try {
+            taskId = dock.startTask({
+              kind: "generic",
+              title: "Creating learner profile",
+              description: `${target.student} → profile`,
+            });
+          } catch {
+            taskId = null;
+          }
+          createProfile.mutate({ referralId, taskId });
+        }}
+      />
+    </SidePanel>
   );
 }

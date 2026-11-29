@@ -97,6 +97,7 @@ export const ModelName = {
   AdvisoryModuleSubmission: 'AdvisoryModuleSubmission',
   Sf10Record: 'Sf10Record',
   Sf10RecordVersion: 'Sf10RecordVersion',
+  Sf10Submission: 'Sf10Submission',
   AuditLog: 'AuditLog',
   RiskSnapshot: 'RiskSnapshot',
   ReportSnapshot: 'ReportSnapshot',
@@ -856,6 +857,32 @@ export const Sf10RecordVersionScalarFieldEnum = {
 } as const
 
 export type Sf10RecordVersionScalarFieldEnum = (typeof Sf10RecordVersionScalarFieldEnum)[keyof typeof Sf10RecordVersionScalarFieldEnum]
+
+
+export const Sf10SubmissionScalarFieldEnum = {
+  id: 'id',
+  recordId: 'recordId',
+  versionNumber: 'versionNumber',
+  lrn: 'lrn',
+  learnerName: 'learnerName',
+  gradeLevel: 'gradeLevel',
+  desk: 'desk',
+  sectionId: 'sectionId',
+  sectionName: 'sectionName',
+  termNumber: 'termNumber',
+  schoolYearName: 'schoolYearName',
+  adviserId: 'adviserId',
+  fileUrl: 'fileUrl',
+  extraction: 'extraction',
+  status: 'status',
+  note: 'note',
+  reviewedBy: 'reviewedBy',
+  reviewedAt: 'reviewedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type Sf10SubmissionScalarFieldEnum = (typeof Sf10SubmissionScalarFieldEnum)[keyof typeof Sf10SubmissionScalarFieldEnum]
 
 
 export const AuditLogScalarFieldEnum = {

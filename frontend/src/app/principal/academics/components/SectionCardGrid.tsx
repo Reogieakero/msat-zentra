@@ -5,7 +5,6 @@ import { ArrowRight, Share2, ShieldOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { SectionSummary } from "@/services/principal/academics";
 import { InsightCallout } from "@/components/ui/insight-callout";
-import { Pill } from "@/components/ui/pill";
 import { SectionCardSkeleton } from "./SectionCardSkeleton";
 import styles from "./SectionCardGrid.module.css";
 
@@ -127,9 +126,6 @@ export function SectionCardGrid({
             <span className={styles.cardHead}>
               <span className={styles.cardTitle}>
                 <span className={styles.sectionName}>{s.section}</span>
-                <Pill field="grade" className="self-start">
-                  {s.grade}
-                </Pill>
               </span>
               <span
                 className={`${styles.shareState} ${shared ? styles.shareOn : styles.shareOff}`}

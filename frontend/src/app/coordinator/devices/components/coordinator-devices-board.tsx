@@ -4,8 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import {
   ArrowRightLeft,
-  CheckCircle2,
-  CircleDashed,
   Laptop,
   Loader2,
   Monitor,
@@ -17,9 +15,9 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterTabs } from "@/components/ui/filter-tabs";
+import { GlassCard } from "@/components/ui/glass-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
-import { Pill, type PillTone } from "@/components/ui/pill";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
 import { SearchField } from "@/components/ui/search-field";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
@@ -28,6 +26,7 @@ import { toSlug } from "@/lib/slug";
 import type { AdmDeviceRow } from "@/services/coordinator/coordinator.types";
 import { cn } from "@/lib/utils";
 import styles from "./coordinator-devices-table.module.css";
+import cardStyles from "../../overview/components/coordinator-overview-forwards.module.css";
 
 export type DeviceFilter = "all" | "issued" | "returned";
 
@@ -46,25 +45,23 @@ const STATUS_TAB_TONE: Record<
   returned: "green",
 };
 
-const ROW_ACCENT: Record<AdmDeviceRow["status"], string> = {
-  issued: styles.rowIssued,
-  returned: styles.rowReturned,
-};
+// Plain (non-pill) status colours, matching the "Needs you next" cards.
+const STATUS_COLOR = {
+  issued: "oklch(0.769 0.188 70.08)",
+  returned: "oklch(0.62 0.15 150)",
+  overdue: "oklch(0.577 0.245 27.325)",
+} as const;
 
-const STATUS_TONE: Record<AdmDeviceRow["status"], PillTone> = {
-  issued: "amber",
-  returned: "green",
-};
-
-/** Device silhouette — the row reads as hardware at a glance. */
+/** Device silhouette — the card reads as hardware at a glance. */
 function DeviceGlyph({ type }: { type: string }) {
   const t = type.toLowerCase();
-  if (t.includes("phone") || t.includes("mobile")) return <Smartphone />;
-  if (t.includes("laptop") || t.includes("chromebook")) return <Laptop />;
+  const props = { size: 12, "aria-hidden": true } as const;
+  if (t.includes("phone") || t.includes("mobile")) return <Smartphone {...props} />;
+  if (t.includes("laptop") || t.includes("chromebook")) return <Laptop {...props} />;
   if (t.includes("desktop") || t.includes("monitor") || t.includes("pc"))
-    return <Monitor />;
-  if (t.includes("tablet") || t.includes("ipad")) return <Tablet />;
-  return <TabletSmartphone />;
+    return <Monitor {...props} />;
+  if (t.includes("tablet") || t.includes("ipad")) return <Tablet {...props} />;
+  return <TabletSmartphone {...props} />;
 }
 
 interface CoordinatorDevicesBoardProps {
@@ -88,11 +85,10 @@ interface CoordinatorDevicesBoardProps {
 }
 
 /**
- * Device ledger — the same glass list panel as the Files desk: one row per
- * issued learning device, with every important column read left-to-right
- * (learner, grade, ADM stage, device, issue/return dates, status, action).
- * Search, status tags and the issue action share the board header; pagination
- * sits under the board.
+ * Device register — one card per issued learning device in a responsive grid:
+ * learner identity and status up top, grade + ADM stage pills, the device
+ * block, then issued/returned dates and the card action. Search, status tags
+ * and the issue action share the board header; pagination sits under the grid.
  */
 export function CoordinatorDevicesBoard({
   rows,
@@ -212,192 +208,179 @@ export function CoordinatorDevicesBoard({
             : "No devices match the current filters. Try a different status."}
         </PageEmptyCallout>
       ) : (
-        <div className={styles.listPanel}>
-          <div className={styles.listHead} aria-hidden="true">
-            <span>Learner</span>
-            <span>Grade</span>
-            <span>ADM stage</span>
-            <span>Device</span>
-            <span className={styles.headIssued}>Issued</span>
-            <span className={styles.headReturned}>Returned</span>
-            <span>Status</span>
-            <span />
-          </div>
-          <ul className={styles.listBody} aria-label="Device ledger">
-            {filteredRows.map((row, index) => {
-              const issued = row.status === "issued";
-              const overdue = issued && row.stage === "completion";
-              const returning = returningId === row.id;
-              const statusHint = row.conditionNotes
-                ? row.conditionNotes
-                : issued
-                  ? "Out with learner"
-                  : row.returnedDate
-                    ? "Returned"
-                    : "In inventory";
+        <ul className={cardStyles.cardGrid} aria-label="Device ledger">
+          {filteredRows.map((row) => {
+            const issued = row.status === "issued";
+            const overdue = issued && row.stage === "completion";
+            const returning = returningId === row.id;
+            const gradeValue = row.grade?.replace(/^Grade\s+/i, "") || "—";
+            const statusColor = overdue
+              ? STATUS_COLOR.overdue
+              : STATUS_COLOR[row.status];
 
-              return (
-                <li
-                  key={row.id}
-                  className={cn(
-                    styles.row,
-                    styles.rowClickable,
-                    ROW_ACCENT[row.status],
-                    overdue && styles.rowOverdue,
-                  )}
-                  style={{ animationDelay: `${Math.min(index, 14) * 35}ms` }}
-                  data-status={row.status}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Open device record for ${row.student}`}
-                  onClick={() => onOpenDetail(row)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      onOpenDetail(row);
-                    }
-                  }}
-                >
-                  <div className={`${styles.cell} ${styles.cellPerson}`}>
-                    <StudentMascot
-                      name={row.student}
-                      seed={row.lrn}
-                      character={row.mascot ?? undefined}
-                      size={30}
-                    />
-                    <div className={styles.personText}>
-                      <p className={styles.personName} title={row.student}>
-                        {row.student}
-                      </p>
-                      <span className={styles.personLrn}>
-                        {row.lrn || "—"}
-                      </span>
-                    </div>
-                  </div>
-
+            return (
+              <li key={row.id} className={cardStyles.cardItem}>
+                <GlassCard className={cardStyles.glassWrap} disabled>
                   <div
-                    className={`${styles.cell} ${styles.cellPill} ${styles.cellGrade}`}
+                    className={cardStyles.card}
+                    role="link"
+                    tabIndex={0}
+                    aria-label={`Open device record for ${row.student}`}
+                    onClick={() => onOpenDetail(row)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        onOpenDetail(row);
+                      }
+                    }}
                   >
-                    <Pill tone="blue" label="Grade level">
-                      {row.grade || "—"}
-                    </Pill>
-                  </div>
-
-                  <div
-                    className={`${styles.cell} ${styles.cellPill} ${styles.cellStage}`}
-                  >
-                    <Pill
-                      tone={row.stage === "completion" ? "green" : "amber"}
-                      label="ADM stage"
-                      title={stageLabel(row.stage)}
-                    >
-                      {stageLabel(row.stage)}
-                    </Pill>
-                  </div>
-
-                  <div className={`${styles.cell} ${styles.cellDevice}`}>
-                    <span className={styles.deviceGlyph} aria-hidden="true">
-                      <DeviceGlyph type={row.deviceType} />
-                    </span>
-                    <div className={styles.personText}>
-                      <p
-                        className={styles.personName}
-                        title={row.deviceType}
-                      >
-                        {row.deviceType}
-                      </p>
-                      <span
-                        className={styles.personLrn}
-                        title={row.deviceSerial}
-                      >
-                        {row.deviceSerial}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div
-                    className={`${styles.cell} ${styles.cellMetaRow} ${styles.cellIssued}`}
-                  >
-                    <span className={styles.cellLabel}>Issued</span>
-                    <span className={styles.cellValue}>{row.issuedDate}</span>
-                    <span className={styles.cellMuted}>by {row.issuedBy}</span>
-                  </div>
-
-                  <div
-                    className={`${styles.cell} ${styles.cellMetaRow} ${styles.cellReturned}`}
-                  >
-                    <span className={styles.cellLabel}>Returned</span>
-                    <span className={styles.cellValue}>
-                      {row.returnedDate ?? "Not yet"}
-                    </span>
-                  </div>
-
-                  <div className={`${styles.cell} ${styles.cellStatus}`}>
-                    <Pill
-                      tone={STATUS_TONE[row.status]}
-                      label="Device status"
-                    >
-                      {issued ? (
-                        <CircleDashed size={12} aria-hidden />
-                      ) : (
-                        <CheckCircle2 size={12} aria-hidden />
-                      )}
-                      {issued ? "Issued" : "Returned"}
-                      {overdue ? (
-                        <TriangleAlert size={12} aria-hidden />
-                      ) : null}
-                    </Pill>
-                    <span
-                      className={styles.cellMuted}
-                      title={statusHint}
-                    >
-                      {statusHint}
-                    </span>
-                  </div>
-
-                  <div
-                    className={`${styles.cell} ${styles.cellAction}`}
-                    onClick={(event) => event.stopPropagation()}
-                    onKeyDown={(event) => event.stopPropagation()}
-                  >
-                    {issued ? (
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        className="gap-1 bg-card px-2 text-xs text-foreground"
-                        disabled={returning}
-                        aria-busy={returning || undefined}
-                        aria-label={`Record return of ${row.deviceSerial}`}
-                        onClick={() => onRecordReturn(row)}
-                      >
-                        {returning ? (
-                          <Loader2 className="animate-spin" aria-hidden />
-                        ) : (
-                          <ArrowRightLeft aria-hidden />
-                        )}
-                        {returning ? "Recording…" : "Record return"}
-                      </Button>
-                    ) : (
-                      <Button
-                        asChild
-                        variant="outline"
-                        className="gap-1 bg-card px-2 text-xs text-foreground"
-                      >
-                        <Link
-                          href={`/coordinator/enrolled/${encodeURIComponent(
-                            toSlug(row.student),
-                          )}`}
+                    <div className={cardStyles.cardHead}>
+                      <span className={cardStyles.cardHeading}>
+                        <span
+                          className={cardStyles.cardName}
+                          title={row.student}
                         >
-                          View case
-                        </Link>
-                      </Button>
-                    )}
+                          {row.student}
+                        </span>
+                        <span className={cardStyles.cardMetaRow}>
+                          <span
+                            className={cardStyles.statusText}
+                            style={{ color: statusColor }}
+                          >
+                            {issued ? "Issued" : "Returned"}
+                            {overdue ? (
+                              <>
+                                {" · overdue "}
+                                <TriangleAlert
+                                  size={12}
+                                  aria-hidden
+                                  className="inline align-[-2px]"
+                                />
+                              </>
+                            ) : null}
+                          </span>
+                        </span>
+                      </span>
+                      <StudentMascot
+                        name={row.student}
+                        seed={row.lrn}
+                        character={row.mascot ?? undefined}
+                        size={44}
+                      />
+                    </div>
+
+                    <div className={cardStyles.cardMetrics}>
+                      <span className={cardStyles.cardMetric}>
+                        <span className={cardStyles.cardMetricLabel}>Grade</span>
+                        <span
+                          className={`${cardStyles.cardMetricValue} tabular-nums`}
+                        >
+                          {gradeValue}
+                        </span>
+                        <span className={cardStyles.cardMetricHint}>
+                          learner level
+                        </span>
+                      </span>
+                      <span className={cardStyles.cardMetric}>
+                        <span className={cardStyles.cardMetricLabel}>
+                          <span className="inline-flex items-center gap-1">
+                            <DeviceGlyph type={row.deviceType} />
+                            Device
+                          </span>
+                        </span>
+                        <span
+                          className={cardStyles.cardMetricValue}
+                          title={row.deviceType}
+                        >
+                          {row.deviceType || "—"}
+                        </span>
+                        <span
+                          className={cardStyles.cardMetricHint}
+                          title={row.deviceSerial}
+                        >
+                          {row.deviceSerial || "no serial"}
+                        </span>
+                      </span>
+                    </div>
+
+                    <div className={cardStyles.cardFacts}>
+                      <span className={cardStyles.cardFact}>
+                        <span className={cardStyles.cardFactLabel}>Stage</span>
+                        <span
+                          className={cardStyles.cardFactValue}
+                          title={stageLabel(row.stage)}
+                        >
+                          {stageLabel(row.stage)}
+                        </span>
+                      </span>
+                      <span className={cardStyles.cardFact}>
+                        <span className={cardStyles.cardFactLabel}>Issued</span>
+                        <span
+                          className={cardStyles.cardFactValue}
+                          title={`by ${row.issuedBy}`}
+                        >
+                          {row.issuedDate}
+                        </span>
+                      </span>
+                      {row.returnedDate ? (
+                        <span className={cardStyles.cardFact}>
+                          <span className={cardStyles.cardFactLabel}>
+                            Returned
+                          </span>
+                          <span className={cardStyles.cardFactValue}>
+                            {row.returnedDate}
+                          </span>
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div
+                      className={cardStyles.cardActions}
+                      onClick={(event) => event.stopPropagation()}
+                      onKeyDown={(event) => event.stopPropagation()}
+                    >
+                      <span className={cardStyles.cardLrn}>{row.lrn || "—"}</span>
+                      <span className={cardStyles.endActions}>
+                        {issued ? (
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            className="gap-1 bg-card px-2 text-xs text-foreground"
+                            disabled={returning}
+                            aria-busy={returning || undefined}
+                            aria-label={`Record return of ${row.deviceSerial}`}
+                            onClick={() => onRecordReturn(row)}
+                          >
+                            {returning ? (
+                              <Loader2 className="animate-spin" aria-hidden />
+                            ) : (
+                              <ArrowRightLeft aria-hidden />
+                            )}
+                            {returning ? "Recording…" : "Record return"}
+                          </Button>
+                        ) : (
+                          <Button
+                            asChild
+                            variant="outline"
+                            className="gap-1 bg-card px-2 text-xs text-foreground"
+                          >
+                            <Link
+                              href={`/coordinator/enrolled/${encodeURIComponent(
+                                toSlug(row.student),
+                              )}`}
+                            >
+                              View case
+                            </Link>
+                          </Button>
+                        )}
+                      </span>
+                    </div>
                   </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+                </GlassCard>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );
@@ -421,48 +404,38 @@ export function CoordinatorDevicesBoardSkeleton() {
         </div>
       </div>
 
-      <div className={styles.listPanel}>
-        <div className={styles.listHead} aria-hidden>
-          {Array.from({ length: 8 }).map((_, i) => (
-            <span key={i}>
-              <Skeleton className={styles.skelHeadLabel} />
-            </span>
-          ))}
-        </div>
-        <ul className={styles.listBody}>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <li key={i} className={styles.skelRow} aria-hidden="true">
-              <div className={`${styles.cell} ${styles.cellPerson}`}>
-                <Skeleton className={styles.skelAvatar} />
-                <div className={styles.skelPersonLines}>
-                  <Skeleton className={`${styles.skelBar} w-36`} />
-                  <Skeleton className={`${styles.skelMeta} w-20`} />
-                </div>
+      <div className={cardStyles.cardGrid} aria-hidden="true">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className={styles.skelCard}>
+            <div className={styles.skelCardHead}>
+              <div className={styles.skelCardHeading}>
+                <Skeleton className={styles.skelName} />
+                <Skeleton className={styles.skelStatus} />
               </div>
-              <div className={`${styles.cell} ${styles.cellGrade}`}>
-                <Skeleton className={`${styles.skelPill} w-10`} />
+              <Skeleton className={styles.skelMascot} />
+            </div>
+            <div className={styles.skelMetrics}>
+              <div className={styles.skelMetric}>
+                <Skeleton className={styles.skelMetricLabel} />
+                <Skeleton className={styles.skelMetricValue} />
+                <Skeleton className={styles.skelMetricHint} />
               </div>
-              <div className={`${styles.cell} ${styles.cellStage}`}>
-                <Skeleton className={`${styles.skelPill} w-20`} />
+              <div className={styles.skelMetric}>
+                <Skeleton className={styles.skelMetricLabel} />
+                <Skeleton className={styles.skelMetricValue} />
+                <Skeleton className={styles.skelMetricHint} />
               </div>
-              <div className={`${styles.cell} ${styles.cellDevice}`}>
-                <Skeleton className={`${styles.skelBar} w-28`} />
-              </div>
-              <div className={`${styles.cell} ${styles.cellIssued}`}>
-                <Skeleton className={`${styles.skelMeta} w-16`} />
-              </div>
-              <div className={`${styles.cell} ${styles.cellReturned}`}>
-                <Skeleton className={`${styles.skelMeta} w-16`} />
-              </div>
-              <div className={`${styles.cell} ${styles.cellStatus}`}>
-                <Skeleton className={`${styles.skelPill} w-20`} />
-              </div>
-              <div className={`${styles.cell} ${styles.cellAction}`}>
-                <Skeleton className={styles.skelAction} />
-              </div>
-            </li>
-          ))}
-        </ul>
+            </div>
+            <div className={styles.skelFacts}>
+              <Skeleton className={styles.skelFact} />
+              <Skeleton className={styles.skelFact} />
+            </div>
+            <div className={styles.skelActions}>
+              <Skeleton className={styles.skelLrn} />
+              <Skeleton className={styles.skelAction} />
+            </div>
+          </div>
+        ))}
       </div>
       </section>
     </ShimmerGroup>

@@ -9,6 +9,7 @@ import type {
 } from "@/services/coordinator/coordinator.types";
 import type { HistoryTarget } from "../../components/CaseHistoryDialog";
 import { useCoordinatorFilters } from "./use-coordinator-filters";
+import type { CoordinatorStageTab } from "./use-coordinator-filters";
 import { useCoordinatorMeetings } from "./use-coordinator-meetings";
 import { useCoordinatorCaseMutations } from "./use-coordinator-case-mutations";
 import { useCoordinatorBooking } from "./use-coordinator-booking";
@@ -42,6 +43,8 @@ interface CoordinatorReferralsFilters {
   debounced: string;
   elig: "all" | AdmEligibility;
   setElig: (v: "all" | AdmEligibility) => void;
+  stageTab: CoordinatorStageTab;
+  setStageTab: (v: CoordinatorStageTab) => void;
   page: number;
   setPage: React.Dispatch<React.SetStateAction<number>>;
   hasActiveFilters: boolean;
@@ -125,7 +128,7 @@ export function useCoordinatorReferrals(): CoordinatorReferralsModel {
   const [selected, setSelected] = React.useState<AdmCaseRow | null>(null);
   const [historyTarget, setHistoryTarget] =
     React.useState<HistoryTarget | null>(null);
-  const scopeLabel = "the current term";
+  const scopeLabel = "the selected school year";
   const invalidateReferrals = React.useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ["coordinator-referrals"] });
     void queryClient.invalidateQueries({ queryKey: ["coordinator-notifications"] });
@@ -179,6 +182,8 @@ export function useCoordinatorReferrals(): CoordinatorReferralsModel {
     debounced: filters.debounced,
     elig: filters.elig,
     setElig: filters.setElig,
+    stageTab: filters.stageTab,
+    setStageTab: filters.setStageTab,
     page: filters.page,
     setPage: filters.setPage,
     hasActiveFilters: filters.hasActiveFilters,

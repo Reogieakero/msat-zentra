@@ -489,6 +489,12 @@
   gap: 0.5rem;
 }
 
+/* Narrow column (registrar overview bottom row) — two per row so each cell
+   keeps a readable label + value + meter instead of squeezing four. */
+.ledgerGrid[data-columns="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .ledgerCell {
   display: flex;
   flex-direction: column;
@@ -597,6 +603,9 @@
     border-bottom: 0;
   }
   .ledgerGrid {
+    grid-template-columns: 1fr;
+  }
+  .ledgerGrid[data-columns="2"] {
     grid-template-columns: 1fr;
   }
 }

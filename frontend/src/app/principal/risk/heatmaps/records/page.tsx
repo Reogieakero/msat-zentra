@@ -7,6 +7,7 @@ import { RecordsSummary } from "./components/RecordsSummary";
 import { RecordsCharts } from "./components/RecordsCharts";
 import { RecordsHeatblocks } from "./components/RecordsHeatblocks";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
+import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import { useTerm } from "@/lib/term/TermContext";
 import { liveQueryOptions } from "@/lib/api/live";
 import type { BehavioralCategory } from "./types";
@@ -78,29 +79,31 @@ export default function PrincipalRecordsPage() {
   const isEmpty = !isPending && !isError && total === 0;
 
   return (
-    <section className={styles.page} aria-busy={isPending || undefined}>
-      {isEmpty ? (
-        <PageEmptyCallout>
-          No anecdotal records filed for the active term yet. New records will
-          appear here once filed.
-        </PageEmptyCallout>
-      ) : (
-        <div className={styles.mainColumn}>
-          <RecordsSummary
-            category={category}
-            onSelectCategory={selectCategory}
-            onFocusLearner={focusLearner}
-          />
-          <RecordsCharts />
-          <div ref={boardRef} style={{ scrollMarginTop: "5rem" }}>
-            <RecordsHeatblocks
+    <ShimmerGroup>
+      <section className={styles.page} aria-busy={isPending || undefined}>
+        {isEmpty ? (
+          <PageEmptyCallout>
+            No anecdotal records filed for the active term yet. New records will
+            appear here once filed.
+          </PageEmptyCallout>
+        ) : (
+          <div className={styles.mainColumn}>
+            <RecordsSummary
               category={category}
-              onClearCategory={() => selectCategory(null)}
-              focus={focus}
+              onSelectCategory={selectCategory}
+              onFocusLearner={focusLearner}
             />
+            <RecordsCharts />
+            <div ref={boardRef} style={{ scrollMarginTop: "5rem" }}>
+              <RecordsHeatblocks
+                category={category}
+                onClearCategory={() => selectCategory(null)}
+                focus={focus}
+              />
+            </div>
           </div>
-        </div>
-      )}
-    </section>
+        )}
+      </section>
+    </ShimmerGroup>
   );
 }

@@ -16,6 +16,7 @@ import {
   type RiskLevelKey,
 } from "@/services/principal/riskStudents.types";
 import type { FactorFilter, RiskFilter } from "./StudentsListTable";
+import { Skeleton } from "@/components/ui/skeleton";
 import styles from "./RiskInsightRow.module.css";
 
 const FACTORS: RiskFactor[] = ["Academic", "Attendance", "Behavioral"];
@@ -137,7 +138,17 @@ export function RiskInsightRow({
         </header>
         <div className={styles.body}>
           {pending ? (
-            <p className={styles.placeholder}>Loading the term&apos;s figures…</p>
+            <div className={styles.skeletonBlock} aria-hidden="true">
+              <Skeleton className="h-3 w-full rounded-full" />
+              <div className="grid grid-cols-2 gap-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+              </div>
+              <Skeleton className="mt-1 h-2.5 w-20" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-full" />
+              <Skeleton className="h-5 w-full" />
+            </div>
           ) : total === 0 ? (
             <p className={styles.placeholder}>No learner is flagged this term.</p>
           ) : (
@@ -251,7 +262,11 @@ export function RiskInsightRow({
         </header>
         <div className={styles.body}>
           {pending ? (
-            <p className={styles.placeholder}>Loading sections…</p>
+            <div className={styles.skeletonBlock} aria-hidden="true">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <Skeleton key={index} className="h-7 w-full" />
+              ))}
+            </div>
           ) : sectionRows.length === 0 ? (
             <p className={styles.placeholder}>Every section is clear this term.</p>
           ) : (

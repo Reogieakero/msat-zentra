@@ -1,11 +1,8 @@
 "use client";
 import { ArrowUpRight, FileText, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Pill } from "@/components/ui/pill";
 import { KanbanOverlay } from "@/components/ui/kanban-overlay";
-import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { formatDate } from "@/lib/labels/datetime";
-import { formStatusLabel, formStatusTone } from "@/lib/labels/status-tone";
 import type { AdmReferralForm } from "@/services/principal/adm.types";
 import styles from "../all.module.css";
 
@@ -34,6 +31,11 @@ export interface AdmPreviewState {
   anecdotalRecordId: string | null;
 }
 
+/**
+ * Linked-form preview: one quiet sheet with the document type, upload date,
+ * notes and the attached file. The case identity stays on the drawer behind it,
+ * so this overlay carries no repeated student header.
+ */
 export function AdmPreviewModal({
   preview,
   onClose,
@@ -54,32 +56,17 @@ export function AdmPreviewModal({
       onClose={onClose}
       title={form?.title ?? "Report"}
       icon={
-        preview ? (
-          <StudentMascot name={preview.student} seed={preview.lrn} size={24} />
-        ) : undefined
-      }
-      description={
-        preview ? (
-          <span className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-medium text-foreground">
-              {preview.student}
-            </span>
-            <Pill label="LRN" className="tabular-nums">
-              {preview.lrn}
-            </Pill>
-            <Pill
-              tone={formStatusTone(preview.form.status)}
-              label="Form status"
-            >
-              {formStatusLabel(preview.form.status)}
-            </Pill>
-          </span>
-        ) : undefined
+        <span
+          className="flex h-6 w-6 items-center justify-center rounded-md border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+          aria-hidden
+        >
+          <FileText size={13} />
+        </span>
       }
       width="lg"
       footer={
         preview ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-1 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-1 pb-1">
             <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <Paperclip className="size-3.5" aria-hidden />
               {preview.form.fileUrl ? "Attachment on file" : "No file attached"}
@@ -104,35 +91,25 @@ export function AdmPreviewModal({
       }
     >
       {preview ? (
-        <div className={styles.previewBody}>
-          <dl className={styles.previewFacts}>
-            <div className={styles.previewFact}>
-              <dt className={styles.previewLabel}>Document</dt>
-              <dd className={styles.previewValue}>{typeLabel}</dd>
-            </div>
-            <div className={styles.previewFact}>
-              <dt className={styles.previewLabel}>Uploaded</dt>
-              <dd className={styles.previewValue}>
-                {preview.form.uploadedAt
-                  ? formatDate(preview.form.uploadedAt.slice(0, 10))
-                  : "—"}
-              </dd>
-            </div>
-            <div
-              className={`${styles.previewFact} ${styles.previewFactWide}`}
-            >
-              <dt className={styles.previewLabel}>Notes</dt>
-              <dd
-                className={`${styles.previewValue} ${
-                  preview.form.notes?.trim() ? "" : styles.previewValueMuted
-                }`}
-              >
-                {preview.form.notes?.trim() || "No notes on file."}
-              </dd>
-            </div>
-          </dl>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[12px] text-muted-foreground">
+            <span className="font-medium text-foreground">{typeLabel}</span>
+            <span aria-hidden>·</span>
+            <span className="tabular-nums">
+              Uploaded{" "}
+              {preview.form.uploadedAt
+                ? formatDate(preview.form.uploadedAt.slice(0, 10))
+                : "—"}
+            </span>
+          </div>
 
-          <div className={styles.previewSection}>
+          {preview.form.notes?.trim() ? (
+            <p className="m-0 rounded-md border border-border bg-muted/40 px-3 py-2.5 text-[13px] leading-relaxed text-muted-foreground">
+              {preview.form.notes.trim()}
+            </p>
+          ) : null}
+
+          <div className="flex flex-col gap-2">
             <span className={styles.previewLabel}>Preview</span>
             {preview.form.fileUrl ? (
               isImageFile(preview.form.fileUrl) ? (
@@ -162,9 +139,11 @@ export function AdmPreviewModal({
                 </a>
               )
             ) : (
-              <p className={styles.previewEmpty}>
-                No file attached to this report.
-              </p>
+              <div className="flex min-h-24 items-center justify-center rounded-md border border-dashed border-border bg-muted/20 px-4 py-6 text-center">
+                <p className="m-0 text-[12px] text-muted-foreground">
+                  No file attached to this report.
+                </p>
+              </div>
             )}
           </div>
         </div>

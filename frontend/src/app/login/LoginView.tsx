@@ -1,164 +1,258 @@
 "use client";
 
-import { useState } from "react";
+import * as React from "react";
 import Link from "next/link";
-import { ArrowUpRight, Asterisk, Briefcase, GraduationCap, Users } from "lucide-react";
-import { ScrollField } from "@/components/landing/ScrollField";
-import type { Palette } from "@/components/landing/palette";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowUpRight,
+  BookOpenCheck,
+  Eye,
+  EyeOff,
+  Loader2,
+  LockKeyhole,
+  ShieldCheck,
+  Timer,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { GoogleButton } from "@/components/auth/GoogleButton";
+import { setAccessToken } from "@/lib/api/client";
+import { isTeacherRole } from "@/lib/auth/roles";
+import { homeForRole } from "@/lib/auth/home";
+import { useTerm } from "@/lib/term/TermContext";
+import { toast } from "@/components/ui/sonner";
 import styles from "./login.module.css";
 
-const ROLE_OPTIONS = [
+const HIGHLIGHTS = [
   {
-    href: "/login/students",
-    label: "Student",
-    description: "Check your grades, attendance, and learner record.",
-    icon: GraduationCap,
+    icon: ShieldCheck,
+    title: "One sign-in, role-scoped access",
+    text: "Your account opens only the desks your role owns.",
   },
   {
-    href: "/login/staff",
-    label: "Staff",
-    description: "Teachers, advisers, guidance, health, and school leadership.",
-    icon: Briefcase,
+    icon: BookOpenCheck,
+    title: "Living learner record",
+    text: "Grades, attendance and support notes stay in sync all term.",
   },
   {
-    href: "/login/parents",
-    label: "Parent / Guardian",
-    description: "Follow your child's grades, attendance, and school updates.",
-    icon: Users,
+    icon: Timer,
+    title: "Term-aware by default",
+    text: "Every view follows the active school year and trimester.",
   },
 ];
 
+const GLANCE = [
+  { label: "Workspaces", value: "10" },
+  { label: "Terms / year", value: "3" },
+  { label: "Grade levels", value: "7–12" },
+];
+
 export function LoginView() {
-  const [palette, setPalette] = useState<Palette>("mint");
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { setPromptRequired } = useTerm();
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(false);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/login`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          // No portal: the account's own role decides which desk it enters.
+          body: JSON.stringify({ email, password }),
+        },
+      );
+      let data: { message?: string; role?: string; accessToken?: string } = {};
+      const contentType = res.headers.get("content-type") ?? "";
+      if (contentType.includes("application/json")) {
+        data = await res.json();
+      }
+      if (!res.ok) {
+        const message =
+          data?.message ??
+          (res.status === 0
+            ? "Cannot reach the server. Check your connection."
+            : `Sign in failed (${res.status}). Check your credentials.`);
+        setError(message);
+        toast.error({ title: "Sign in failed", description: message });
+        return;
+      }
+      if (data.accessToken) setAccessToken(data.accessToken);
+
+      queryClient.clear();
+      setPromptRequired(isTeacherRole(data.role));
+      toast.success({ title: "Signed in", description: "Redirecting you now." });
+      router.push(homeForRole(data.role ?? ""));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Something went wrong.";
+      setError(message);
+      toast.error({ title: "Sign in failed", description: message });
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
-    <main className={styles.page} data-palette={palette}>
-      <ScrollField palette={palette} autoCycle align="topRight" />
-
-      <header className={styles.nav}>
-        <div className={styles.navInner}>
-          <Link href="/" className={styles.brand} aria-label="Zentra home">
-            <span className={styles.mark} aria-hidden="true">
-              <Asterisk size={18} />
-            </span>
-            <span className={styles.wordmark}>Zentra</span>
-          </Link>
-
-          <div className={styles.navActions}>
-            <div className={styles.palette} role="group" aria-label="Color palette">
-              <button
-                type="button"
-                className={styles.swatch}
-                data-active={palette === "mint"}
-                aria-pressed={palette === "mint"}
-                aria-label="Mint and violet palette"
-                onClick={() => setPalette("mint")}
-              >
-                <span className={styles.swatchMint} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className={styles.swatch}
-                data-active={palette === "amber"}
-                aria-pressed={palette === "amber"}
-                aria-label="Amber palette"
-                onClick={() => setPalette("amber")}
-              >
-                <span className={styles.swatchAmber} aria-hidden="true" />
-              </button>
-            </div>
-
-            <Link href="/" className={styles.home}>
-              Back to site
-              <span aria-hidden="true">↗</span>
-            </Link>
-          </div>
-        </div>
-      </header>
-
+    <main className={styles.page}>
       <div className={styles.stage}>
+        <section className={styles.formColumn}>
+          <div className={styles.card}>
+            <header className={styles.cardHead}>
+              <span className={styles.cardIcon} aria-hidden="true">
+                <LockKeyhole size={17} />
+              </span>
+              <div className={styles.cardHeadText}>
+                <h1 className={styles.cardTitle}>Sign in</h1>
+                <p className={styles.cardSubtitle}>
+                  Use the school email and password issued to you.
+                </p>
+              </div>
+            </header>
+
+            <form className={styles.form} onSubmit={handleSubmit} noValidate>
+              <div className={styles.field}>
+                <Label htmlFor="email">School email</Label>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  placeholder="name@msat.edu"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className={styles.input}
+                  required
+                />
+              </div>
+
+              <div className={styles.field}>
+                <Label htmlFor="password">Password</Label>
+                <div className={styles.passwordWrap}>
+                  <Input
+                    id="password"
+                    name="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    className={`${styles.input} ${styles.passwordInput}`}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className={styles.eyeButton}
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-pressed={showPassword}
+                    title={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </div>
+
+              {error ? (
+                <p role="alert" className={styles.error}>
+                  {error}
+                </p>
+              ) : null}
+
+              <Button type="submit" disabled={loading} className={styles.submit}>
+                {loading ? (
+                  <>
+                    <Loader2 size={15} className={styles.spinner} />
+                    Signing in
+                  </>
+                ) : (
+                  <>
+                    Sign in
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </>
+                )}
+              </Button>
+
+              <div className={styles.divider}>
+                <span className={styles.dividerLine} />
+                <span className={styles.dividerText}>or</span>
+                <span className={styles.dividerLine} />
+              </div>
+
+              <GoogleButton
+                intent="login"
+                disabled={loading}
+                onError={setError}
+                className={styles.google}
+                label="Continue with Google"
+              />
+
+              <p className={styles.signup}>
+                No account yet?{" "}
+                <Link href="/register" className={styles.signupLink}>
+                  Sign up
+                </Link>
+              </p>
+            </form>
+          </div>
+
+          <p className={styles.support}>
+            Forgot your password? Ask the school ICT office to reset it for you.
+          </p>
+        </section>
+
         <section className={styles.intro}>
           <p className={styles.eyebrow}>
             <span className={styles.eyebrowDot} aria-hidden="true" />
             Mati School of Arts and Trades
           </p>
 
-          <h1 className={styles.title}>
-            Sign in to <span className={styles.titleAccent}>Zentra</span>
-          </h1>
+          <h2 className={styles.title}>
+            Every learner in focus, every desk in <span className={styles.titleAccent}>sync</span>
+          </h2>
 
           <p className={styles.lede}>
-            Pick the account that matches your role. The next step asks for your
-            school email and password.
+            Zentra keeps grading, attendance, learner records and support work in one place —
+            so the school sees a learner&apos;s whole term, not last month&apos;s printout.
           </p>
 
-          <ul className={styles.roles}>
-            {ROLE_OPTIONS.map((option, index) => {
-              const Icon = option.icon;
+          <ul className={styles.highlights}>
+            {HIGHLIGHTS.map((item) => {
+              const Icon = item.icon;
               return (
-                <li key={option.href}>
-                  <Link
-                    href={option.href}
-                    className={styles.role}
-                    style={{ ["--role-delay" as string]: `${120 + index * 90}ms` }}
-                  >
-                    <span className={styles.roleIndex} aria-hidden="true">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span className={styles.roleIcon} aria-hidden="true">
-                      <Icon size={19} />
-                    </span>
-                    <span className={styles.roleText}>
-                      <span className={styles.roleLabel}>{option.label}</span>
-                      <span className={styles.roleDescription}>
-                        {option.description}
-                      </span>
-                    </span>
-                    <span className={styles.roleCta}>
-                      <span className={styles.roleCtaText}>Continue</span>
-                      <ArrowUpRight size={16} aria-hidden="true" />
-                    </span>
-                  </Link>
+                <li key={item.title} className={styles.highlight}>
+                  <span className={styles.highlightIcon} aria-hidden="true">
+                    <Icon size={16} />
+                  </span>
+                  <span className={styles.highlightText}>
+                    <span className={styles.highlightTitle}>{item.title}</span>
+                    <span className={styles.highlightBody}>{item.text}</span>
+                  </span>
                 </li>
               );
             })}
           </ul>
 
-          <p className={styles.footnote}>
-            Need an account? Students can{" "}
-            <Link href="/register" className={styles.footnoteLink}>
-              create one here
-            </Link>
-            . Staff and parents can ask the school administrator for access.
-          </p>
+          <dl className={styles.glance}>
+            {GLANCE.map((stat) => (
+              <div key={stat.label} className={styles.glanceItem}>
+                <dt>{stat.label}</dt>
+                <dd>{stat.value}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
-
-        <aside className={styles.aside}>
-          <div className={styles.panel}>
-            <p className={styles.panelLabel}>At a glance</p>
-            <p className={styles.panelTitle}>
-              One learner record, read by every desk.
-            </p>
-            <dl className={styles.stats}>
-              <div className={styles.stat}>
-                <dt>Workspaces</dt>
-                <dd>10</dd>
-              </div>
-              <div className={styles.stat}>
-                <dt>Terms / year</dt>
-                <dd>3</dd>
-              </div>
-              <div className={styles.stat}>
-                <dt>Grade levels</dt>
-                <dd>7–12</dd>
-              </div>
-            </dl>
-            <p className={styles.panelNote}>
-              Grades, attendance, and support notes stay in sync, so nothing waits
-              for the end of the term.
-            </p>
-          </div>
-        </aside>
       </div>
     </main>
   );

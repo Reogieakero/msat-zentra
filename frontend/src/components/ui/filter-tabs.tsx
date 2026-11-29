@@ -10,7 +10,18 @@ export type FilterTabOption<T extends string> = {
   /** Optional right-aligned count chip (row totals, per-status totals…). */
   count?: number;
   /** Optional status dot colour for the `tags` variant. */
-  tone?: "amber" | "blue" | "green" | "red" | "neutral";
+  tone?:
+    | "amber"
+    | "blue"
+    | "green"
+    | "red"
+    | "violet"
+    | "teal"
+    | "orange"
+    | "pink"
+    | "cyan"
+    | "lime"
+    | "neutral";
 };
 
 /**

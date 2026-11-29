@@ -21,7 +21,7 @@ import { ClassTimetable } from "./ClassTimetable";
 import { TeacherCodeCard, TeacherCodeDrawer } from "./TeacherCodeCard";
 import type { MyClass, MySlot } from "./class-types";
 import cardStyles from "@/app/principal/academics/assign/components/sections-kanban.module.css";
-import scheduleCardStyles from "@/app/admin/academics/schedule/components/schedule-overview-board.module.css";
+import scheduleCardStyles from "@/components/schedule/section-overview.module.css";
 
 interface TermGrant {
   via: string;

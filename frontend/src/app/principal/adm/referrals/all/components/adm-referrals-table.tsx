@@ -1,24 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { ArrowLeftRight, Check, FolderOpen } from "lucide-react";
+import { ArrowLeftRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableRow,
-} from "@/components/ui/table";
-import { Pill } from "@/components/ui/pill";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { InsightCallout } from "@/components/ui/insight-callout";
-import { StudentMascot } from "@/components/student-mascot/StudentMascot";
-import {
-  admStageTone,
-  eligibilityLabel,
-  eligibilityTone,
-} from "@/lib/labels/status-tone";
+import { Spinner } from "@/components/ui/spinner";
+import { eligibilityLabel } from "@/lib/labels/status-tone";
 import type { AdmReferralRow } from "@/services/principal/adm.types";
 import {
   canReturn,
@@ -59,19 +46,18 @@ export function matchesLane(row: AdmReferralRow, lane: AdmReferralLaneFilter) {
   return true;
 }
 
-const COLUMNS = [
-  "Student",
-  "Stage",
-  "Eligibility",
-  "Status",
-  "Forms",
-  "Dates",
-  "Actions",
-];
+const TH =
+  "px-4 py-2.5 text-left text-[12px] font-medium tracking-[0.02em] whitespace-nowrap text-muted-foreground";
+const TH_RIGHT = `${TH} text-right`;
+const TD = "px-4 py-2.5 align-middle";
 
+/**
+ * Endorsed ADM cases as a data list — the same anatomy as the principal
+ * timetable desk table (hairline header row, muted 12px column labels, row
+ * separators, hover tint). Metadata is plain text; no status pills.
+ */
 export function AdmReferralsTable({
   rows,
-  loading,
   isFetching = false,
   error,
   search,
@@ -79,11 +65,11 @@ export function AdmReferralsTable({
   actionId,
   onRequestSign,
   onRequestReturn,
-  onViewForms,
+  activeRowId = null,
+  onOpenRow,
   onRetry,
 }: {
   rows: AdmReferralRow[];
-  loading: boolean;
   isFetching?: boolean;
   error: string | null;
   search: string;
@@ -91,37 +77,15 @@ export function AdmReferralsTable({
   actionId: string | null;
   onRequestSign: (id: string) => void;
   onRequestReturn: (id: string) => void;
-  onViewForms: (row: AdmReferralRow) => void;
+  /** The case whose detail drawer is open (its row stays highlighted). */
+  activeRowId?: string | null;
+  onOpenRow: (row: AdmReferralRow) => void;
   onRetry: () => void;
 }) {
   const visibleRows = React.useMemo(
     () => rows.filter((row) => matchesLane(row, laneFilter)),
     [rows, laneFilter],
   );
-
-  if (loading) {
-    return (
-      <div className="relative overflow-x-auto rounded-md border">
-        <Table className="w-full" aria-label="Loading referral cases">
-          <TableBody>
-            {Array.from({ length: 8 }).map((_, i) => (
-              <TableRow key={i}>
-                <TableCell>
-                  <Skeleton className="h-3 w-32" />
-                  <Skeleton className="mt-1.5 h-3 w-24" />
-                </TableCell>
-                {Array.from({ length: COLUMNS.length - 1 }).map((__, j) => (
-                  <TableCell key={j}>
-                    <Skeleton className="h-3 w-16" />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    );
-  }
 
   if (error) {
     return (
@@ -156,149 +120,151 @@ export function AdmReferralsTable({
 
   return (
     <div
-      className="relative overflow-x-auto rounded-md border"
+      className="overflow-x-auto rounded-lg border border-border bg-card dark:bg-transparent"
       aria-busy={isFetching || undefined}
     >
-      <Table className="w-full" aria-label="ADM referral cases">
-        <TableBody>
+      <table className="w-full border-collapse text-[13px]" aria-label="ADM referral cases">
+        <thead>
+          <tr className="border-b border-border">
+            <th scope="col" className={TH}>
+              Student
+            </th>
+            <th scope="col" className={TH}>
+              Stage
+            </th>
+            <th scope="col" className={TH}>
+              Eligibility
+            </th>
+            <th scope="col" className={TH}>
+              Status
+            </th>
+            <th scope="col" className={TH}>
+              Dates
+            </th>
+            <th scope="col" className={TH_RIGHT}>
+              <span className="sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
           {visibleRows.map((row) => {
-              const awaiting = isAwaitingSignature(asCase(row));
-              const returned = row.returnedAt !== null;
-              const signed = row.approvedBy !== null;
-              const formCount = row.forms?.length ?? 0;
-              const busy = actionId === row.id;
-              const locked = actionId !== null;
-              return (
-                <TableRow key={row.id}>
-                  <TableCell className="min-w-56">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <StudentMascot name={row.student} seed={row.lrn} size={32} />
-                      <div className="flex min-w-0 flex-col items-start gap-1">
-                        <p className="max-w-full truncate text-sm font-medium">
-                          {row.student}
-                        </p>
-                        <span className="flex min-w-0 max-w-full flex-wrap items-center gap-1">
-                          <Pill label="LRN" className="tabular-nums">
-                            {row.lrn}
-                          </Pill>
-                          {row.section ? (
-                            <Pill tone="amber" label="Section">
-                              {row.section}
-                            </Pill>
-                          ) : null}
-                          <Pill label="Grade">{row.grade}</Pill>
-                        </span>
-                      </div>
+            const awaiting = isAwaitingSignature(asCase(row));
+            const returned = row.returnedAt !== null;
+            const signed = row.approvedBy !== null;
+            const busy = actionId === row.id;
+            const locked = actionId !== null;
+            const isActive = activeRowId === row.id;
+            const openRow = () => onOpenRow(row);
+            return (
+              <tr
+                key={row.id}
+                onClick={openRow}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    openRow();
+                  }
+                }}
+                tabIndex={0}
+                aria-label={`${row.student} — open case details`}
+                className={`cursor-pointer border-b border-border/60 transition-colors duration-150 outline-none last:border-b-0 hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/40 ${
+                  isActive ? "bg-muted/70" : ""
+                }`}
+              >
+                <td className={`${TD} min-w-56`}>
+                  <p className="m-0 text-[13px] leading-tight font-semibold text-foreground">
+                    {row.student}
+                  </p>
+                  <p className="m-0 truncate text-[12px] leading-tight text-muted-foreground tabular-nums">
+                    LRN {row.lrn}
+                    {row.section ? ` · ${row.section}` : ""} · Grade {row.grade}
+                  </p>
+                </td>
+                <td className={`${TD} whitespace-nowrap text-[12px] text-muted-foreground`}>
+                  {stageLabel(row.stage)}
+                </td>
+                <td className={`${TD} whitespace-nowrap text-[12px] text-muted-foreground`}>
+                  {eligibilityLabel(row.eligibilityStatus)}
+                </td>
+                <td className={`${TD} max-w-64 min-w-52`}>
+                  {returned ? (
+                    <div className="min-w-0">
+                      <p className="m-0 text-[12px] font-medium text-destructive">
+                        Returned for revision
+                      </p>
+                      <p
+                        className="m-0 line-clamp-2 text-[12px] leading-tight text-muted-foreground"
+                        title={row.returnReason ?? undefined}
+                      >
+                        {row.returnReason ?? "No reason recorded."}
+                      </p>
                     </div>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <Pill
-                      tone={admStageTone(row.stage)}
-                      label="ADM stage"
-                    >
-                      {stageLabel(row.stage)}
-                    </Pill>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <Pill
-                      tone={eligibilityTone(row.eligibilityStatus)}
-                      label="Eligibility"
-                    >
-                      {eligibilityLabel(row.eligibilityStatus)}
-                    </Pill>
-                  </TableCell>
-                  <TableCell className="max-w-64 min-w-52">
-                    {returned ? (
-                      <div className="min-w-0">
-                        <Pill tone="red" label="Approval state">
-                          Returned
-                        </Pill>
-                        <p
-                          className="mt-1 line-clamp-2 text-xs text-destructive"
-                          title={row.returnReason ?? undefined}
-                        >
-                          {row.returnReason ?? "No reason recorded."}
-                        </p>
-                      </div>
-                    ) : signed ? (
-                      <Pill tone="green" label="Principal approval">
-                        Signed
-                      </Pill>
-                    ) : (
-                      <Pill tone="amber" label="Approval state">
-                        Awaiting
-                      </Pill>
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {formCount === 0 ? (
-                      <span className={styles.noForms}>No forms</span>
-                    ) : (
+                  ) : signed ? (
+                    <p className="m-0 text-[12px] font-medium text-emerald-600 dark:text-emerald-400">
+                      Signed
+                    </p>
+                  ) : (
+                    <p className="m-0 text-[12px] text-muted-foreground">
+                      Awaiting signature
+                    </p>
+                  )}
+                </td>
+                <td className={`${TD} whitespace-nowrap text-[12px] text-muted-foreground tabular-nums`}>
+                  <span className="block">Prepared {row.datePrepared}</span>
+                  {row.approvalDate ? (
+                    <span className="block">Signed {row.approvalDate}</span>
+                  ) : null}
+                  {returned ? (
+                    <span className="block text-destructive">
+                      Returned {row.returnedAt}
+                    </span>
+                  ) : null}
+                </td>
+                <td className={`${TD} text-right whitespace-nowrap`}>
+                  <span
+                    className="inline-flex items-center justify-end gap-1"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    {awaiting ? (
                       <Button
                         variant="outline"
                         size="sm"
                         className="h-6 px-2 text-[12px] [&_svg]:size-3"
-                        aria-label={`View ${formCount} linked form${formCount === 1 ? "" : "s"} for ${row.student}`}
-                        title={`${formCount} linked form${formCount === 1 ? "" : "s"}`}
-                        onClick={() => onViewForms(row)}
+                        aria-label={`Sign and approve case for ${row.student}`}
+                        title="Sign & approve"
+                        disabled={locked}
+                        aria-busy={busy || undefined}
+                        onClick={() => onRequestSign(row.id)}
                       >
-                        <FolderOpen aria-hidden />
-                        {formCount}
+                        {busy ? <Spinner aria-hidden /> : <Check aria-hidden />}
+                        Sign
                       </Button>
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
-                    <span className="block">Prepared {row.datePrepared}</span>
-                    {row.approvalDate ? (
-                      <span className="block">Signed {row.approvalDate}</span>
                     ) : null}
-                    {returned ? (
-                      <span className="block text-destructive">
-                        Returned {row.returnedAt}
-                      </span>
+                    {canReturn(asCase(row)) && !returned ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 px-2 text-[12px] [&_svg]:size-3"
+                        aria-label={`Return case for ${row.student} for revision`}
+                        title="Return for revision"
+                        disabled={locked}
+                        onClick={() => onRequestReturn(row.id)}
+                      >
+                        <ArrowLeftRight aria-hidden />
+                        Return
+                      </Button>
                     ) : null}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <span className="flex items-center gap-1">
-                      {awaiting ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-6 px-2 text-[12px] [&_svg]:size-3"
-                          aria-label={`Sign and approve case for ${row.student}`}
-                          title="Sign & approve"
-                          disabled={locked}
-                          aria-busy={busy || undefined}
-                          onClick={() => onRequestSign(row.id)}
-                        >
-                          {busy ? <Spinner aria-hidden /> : <Check aria-hidden />}
-                          Sign
-                        </Button>
-                      ) : null}
-                      {canReturn(asCase(row)) && !returned ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 px-2 text-[12px] [&_svg]:size-3"
-                          aria-label={`Return case for ${row.student} for revision`}
-                          title="Return for revision"
-                          disabled={locked}
-                          onClick={() => onRequestReturn(row.id)}
-                        >
-                          <ArrowLeftRight aria-hidden />
-                          Return
-                        </Button>
-                      ) : null}
-                      {!awaiting && (!canReturn(asCase(row)) || returned) ? (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      ) : null}
-                    </span>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-        </TableBody>
-      </Table>
+                    {!awaiting && (!canReturn(asCase(row)) || returned) ? (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    ) : null}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }

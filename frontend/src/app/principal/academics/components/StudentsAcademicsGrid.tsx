@@ -9,7 +9,6 @@ import { useTerm } from "@/lib/term/TermContext";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/utils";
-import { AcademicsSummary } from "./AcademicsSummary";
 import { SectionCardGrid } from "./SectionCardGrid";
 import { SectionStudentsTable } from "./SectionStudentsTable";
 import { Pill } from "@/components/ui/pill";
@@ -154,7 +153,6 @@ export function StudentsAcademicsGrid() {
               <div className={styles.detailIdentity}>
                 <h2 className={styles.detailTitle}>{selectedSection.section}</h2>
                 <p className={styles.detailMeta}>
-                  <Pill field="grade">{selectedSection.grade}</Pill>
                   <Pill label="Learners">
                     {selectedSection.students?.length ?? 0}{" "}
                     {(selectedSection.students?.length ?? 0) === 1
@@ -196,15 +194,7 @@ export function StudentsAcademicsGrid() {
         </div>
       ) : (
         <div key="all-sections" ref={gridRef} className={styles.gridAnchor}>
-          <AcademicsSummary sections={sections} loading={loading} />
-
           <div className={styles.toolbar} aria-label="Find a section">
-            <span className={styles.resultCount} aria-live="polite">
-              {loading
-                ? "Loading sections…"
-                : `Showing ${visibleSections.length} of ${sections.length} sections`}
-            </span>
-
             <SearchField
               className="w-60"
               placeholder="Find a section…"

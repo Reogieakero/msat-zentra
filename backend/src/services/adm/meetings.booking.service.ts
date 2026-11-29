@@ -8,7 +8,15 @@ import type { AdmContext } from "./adm.types.js";
 
 const INVITABLE_ROLES = ["nurse", "guidance_counselor", "adviser", "subject_teacher"] as const;
 
-export const PRE_CERT_STAGES: AdmStage[] = ["anecdotal", "consultation", "meeting_parents"];
+// Stages in which the coordinator may still book / record parent meetings.
+// `home_visitation` is included because a missed in-school meeting is followed
+// by another booking (often the home visit) before certification.
+export const PRE_CERT_STAGES: AdmStage[] = [
+  "anecdotal",
+  "consultation",
+  "meeting_parents",
+  "home_visitation",
+];
 
 export async function resolveInvitees(
   actorId: string,
@@ -100,7 +108,14 @@ export async function bookProfileMeeting(ctx: AdmContext, profileId: string, inp
   }
 
   const pendingMeeting = await prisma.admParentMeeting.count({
-    where: { admLearnerProfileId: profile.id, attended: false },
+    // A meeting the coordinator already marked "not attended" keeps its row as
+    // a missed record (parentConfirmedAt is stamped) and no longer blocks a
+    // fresh booking for the same case.
+    where: {
+      admLearnerProfileId: profile.id,
+      attended: false,
+      parentConfirmedAt: null,
+    },
   });
   if (pendingMeeting > 0) {
     throw new AppError(
@@ -241,9 +256,19 @@ export async function bookReferralMeeting(ctx: AdmContext, referralId: string, i
   }
 
   const pendingMeeting = await prisma.admParentMeeting.count({
+    // Missed (outcome recorded) bookings stay as history and do not block a
+    // new booking; only an open, unconfirmed booking does.
     where: profile
-      ? { admLearnerProfileId: profile.id, attended: false }
-      : { referralId: referral.id, attended: false },
+      ? {
+          admLearnerProfileId: profile.id,
+          attended: false,
+          parentConfirmedAt: null,
+        }
+      : {
+          referralId: referral.id,
+          attended: false,
+          parentConfirmedAt: null,
+        },
   });
   if (pendingMeeting > 0) {
     throw new AppError(
@@ -345,4 +370,43 @@ export async function bookReferralMeeting(ctx: AdmContext, referralId: string, i
       `${actor} booked a parent meeting for ${studentName} on ${when} (${venueLabel}) — sent to you, ${r.fullName}.`,
   });
   return meeting;
+}
+
+/**
+ * Books a fresh parent meeting for the same case as an existing one, keeping
+ * the source row untouched. Used after a appointment is marked "not attended":
+ * the missed booking stays on the case record and a new schedule is added
+ * instead of moving the missed row.
+ */
+export async function rebookMeeting(
+  ctx: AdmContext,
+  meetingId: string,
+  input: BookMeetingInput,
+) {
+  const source = await prisma.admParentMeeting.findUnique({
+    where: { id: meetingId },
+    select: {
+      admLearnerProfileId: true,
+      referralId: true,
+      invitees: { select: { userId: true } },
+    },
+  });
+  if (!source) throw new AppError(404, "NOT_FOUND", "Meeting not found");
+  const inviteeIds =
+    input.inviteeIds ??
+    source.invitees
+      .map((i) => i.userId)
+      .filter((id) => id !== ctx.userId);
+  const payload = { ...input, inviteeIds };
+  if (source.admLearnerProfileId) {
+    return bookProfileMeeting(ctx, source.admLearnerProfileId, payload);
+  }
+  if (source.referralId) {
+    return bookReferralMeeting(ctx, source.referralId, payload);
+  }
+  throw new AppError(
+    409,
+    "MEETING_NOT_LINKED",
+    "This meeting is not linked to an ADM case",
+  );
 }

@@ -26,6 +26,13 @@ import {
   pendingAccountsQuerySchema,
   rejectSchema,
 } from "../auth/auth.schemas.js";
+import {
+  approveLearnerLink,
+  listAdminLinkRequests,
+  rejectLearnerLink,
+  unlinkLearnerLink,
+} from "../../services/parent/link.service.js";
+import { linkDecisionSchema } from "../parent/link.schemas.js";
 import type { GradeLevel } from "../../generated/prisma/client.js";
 
 const router = Router();
@@ -408,6 +415,87 @@ router.post(
           { userId: req.user!.id, role: req.user!.role },
           String(req.params.userId),
           (req.body as { reason: string }).reason,
+        ),
+      );
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+/* ---- Guardian link requests ---------------------------------------------
+ * A parent files an LRN-based request from the parent workspace; the admin
+ * approves (stamping `ParentStudentLink.approvedBy`) or declines (row removed).
+ * Lives on the same approval desk as guardian sign-ups.
+ */
+router.get(
+  "/link-requests",
+  validate(
+    "query",
+    paginationQuerySchema().extend({
+      // `validate` replaces req.query with the parsed object, so every accepted
+      // parameter has to be declared here or it is silently dropped.
+      status: z.enum(["pending", "linked"]).optional(),
+    }),
+  ),
+  async (req, res, next) => {
+    try {
+      const q = req.query as unknown as {
+        page: number;
+        pageSize: number;
+        q: string;
+        status?: string;
+      };
+      res.json(
+        await listAdminLinkRequests({
+          page: q.page,
+          pageSize: q.pageSize,
+          q: q.q,
+          status: q.status === "linked" ? "linked" : "pending",
+        }),
+      );
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+router.delete(
+  "/link-requests/:id",
+  validate("query", linkDecisionSchema),
+  async (req, res, next) => {
+    try {
+      res.json(
+        await unlinkLearnerLink(
+          req.user!.id,
+          String(req.params.id),
+          (req.query as { reason?: string }).reason,
+        ),
+      );
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+router.post("/link-requests/:id/approve", async (req, res, next) => {
+  try {
+    res.json(await approveLearnerLink(req.user!.id, String(req.params.id)));
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post(
+  "/link-requests/:id/reject",
+  validate("body", linkDecisionSchema),
+  async (req, res, next) => {
+    try {
+      res.json(
+        await rejectLearnerLink(
+          req.user!.id,
+          String(req.params.id),
+          (req.body as { reason?: string }).reason,
         ),
       );
     } catch (e) {

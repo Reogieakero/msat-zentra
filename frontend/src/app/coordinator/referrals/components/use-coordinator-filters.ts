@@ -11,6 +11,9 @@ import { useSearchParams } from "next/navigation";
 
 export const COORDINATOR_PAGE_SIZE = PAGE_SIZE;
 
+/** Endorsement tabs — the stages between "ready to endorse" and the Principal. */
+export type CoordinatorStageTab = "all" | "certification" | "principal_approval";
+
 export function useCoordinatorFilters() {
   const searchParams = useSearchParams();
   const [queryInput, setQueryInput] = React.useState(searchParams.get("q") ?? "");
@@ -19,7 +22,14 @@ export function useCoordinatorFilters() {
     const e = searchParams.get("eligibility");
     return e === "eligible" || e === "ineligible" || e === "pending" ? e : "all";
   });
-  const pager = useUrlPager(0, {}, { searchParam: "q", extraParams: ["q", "eligibility"] });
+  const [stageTab, setStageTabState] = React.useState<CoordinatorStageTab>(() => {
+    const t = searchParams.get("tab");
+    return t === "certification" || t === "principal_approval" ? t : "all";
+  });
+  const pager = useUrlPager(0, {}, {
+    searchParam: "q",
+    extraParams: ["q", "eligibility", "tab"],
+  });
   const page = pager.page;
   const setPage: React.Dispatch<React.SetStateAction<number>> = React.useCallback(
     (v) => {
@@ -50,12 +60,28 @@ export function useCoordinatorFilters() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
+  const setStageTab = React.useCallback(
+    (v: CoordinatorStageTab) => {
+      setStageTabState(v);
+      pager.setFilters({ tab: v === "all" ? undefined : v });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
   const referralsQuery = useQuery({
-    queryKey: ["coordinator-referrals", page, debounced, elig, COORDINATOR_PAGE_SIZE],
+    queryKey: [
+      "coordinator-referrals",
+      page,
+      debounced,
+      elig,
+      stageTab,
+      COORDINATOR_PAGE_SIZE,
+    ],
     queryFn: ({ signal }) =>
       fetchCoordinatorReferrals(page, {
         q: debounced || undefined,
         eligibility: elig,
+        stage: stageTab,
         limit: COORDINATOR_PAGE_SIZE,
         signal,
       }),
@@ -65,12 +91,13 @@ export function useCoordinatorFilters() {
   const rows = Array.isArray(referralsQuery.data?.rows)
     ? referralsQuery.data.rows
     : [];
-  const hasActiveFilters = debounced !== "" || elig !== "all";
+  const hasActiveFilters = debounced !== "" || elig !== "all" || stageTab !== "all";
   const eligMenuLabel =
     ELIG_OPTIONS.find((o) => o.value === elig)?.label ?? "All statuses";
   function clearFilters() {
     setQuery("");
     setElig("all");
+    setStageTab("all");
     setPage(1);
   }
   const total = referralsQuery.data?.total ?? 0;
@@ -88,6 +115,8 @@ export function useCoordinatorFilters() {
     debounced,
     elig,
     setElig,
+    stageTab,
+    setStageTab,
     page,
     setPage,
     hasActiveFilters,

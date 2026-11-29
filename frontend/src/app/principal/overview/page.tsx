@@ -5,7 +5,6 @@ import { useTerm } from "@/lib/term/TermContext";
 import { fetchOverview } from "@/services/principal/overview.service";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
 import { OverviewRisk } from "./components/OverviewRisk";
-import { OverviewPopulation } from "./components/OverviewPopulation";
 import { PrincipalOverviewStats } from "./components/PrincipalOverviewStats";
 import styles from "./components/overview.module.css";
 
@@ -53,8 +52,6 @@ export default function PrincipalOverviewPage() {
             <PrincipalOverviewStats />
 
             <OverviewRisk />
-
-            <OverviewPopulation />
           </div>
         </div>
       )}

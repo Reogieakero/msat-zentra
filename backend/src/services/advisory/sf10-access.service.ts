@@ -162,30 +162,39 @@ interface LrnMatch {
 interface Sf10RecordPick {
   lrn: string;
   desk: string;
+  /** Set on a released form: it is that school year's vault copy. */
+  archivedAt: Date | null;
+  updatedAt: Date;
 }
 
 /**
  * The record the advisory desk should read for a section: the one filed by the
  * desk that owns the section's grade band (G7–10 → record keeper, G11–12 →
- * registrar). The SF10 store is keyed by `[lrn, desk]`, so a learner can carry
- * a record on both desks (a legacy/manual upload on the other desk) — reading
- * "the first one" showed a stale record with no auto-fill renders while Bama
- * filed versions on the banded record. Same rule as `recordFor` in
- * `sf10-autofill.service.ts`, so the desk and the autofill always agree.
+ * registrar). The SF10 store is keyed by `[lrn, desk]` per OPEN form — a
+ * learner keeps every released form of earlier school years (archived, in the
+ * vault) plus the open form of the year being filled, so prefer the open one
+ * and fall back to the newest archived copy (the adviser's history drawer and
+ * the carry-forward both need the live record first).
  */
 function pickRecordForGrade<T extends Sf10RecordPick>(
   records: T[],
   gradeLevel: string | null | undefined,
 ): T | null {
   if (records.length === 0) return null;
+  const ordered = [...records].sort((a, b) => {
+    const aArchived = a.archivedAt ? 1 : 0;
+    const bArchived = b.archivedAt ? 1 : 0;
+    if (aArchived !== bArchived) return aArchived - bArchived;
+    return b.updatedAt.getTime() - a.updatedAt.getTime();
+  });
   if (gradeLevel) {
     const desk = (GRADE_BAND_7_10 as string[]).includes(gradeLevel)
       ? "record_keeper"
       : "registrar";
-    const match = records.find((r) => r.desk === desk);
+    const match = ordered.find((r) => r.desk === desk);
     if (match) return match;
   }
-  return records[0] ?? null;
+  return ordered[0] ?? null;
 }
 
 /**
@@ -245,6 +254,8 @@ async function matchAdvisoryLrns(
         desk: true,
         source: true,
         status: true,
+        archivedAt: true,
+        updatedAt: true,
         uploadedFileUrl: true,
         verifiedAt: true,
         validatedAt: true,
@@ -555,6 +566,13 @@ export interface Sf10HistoryVersion {
   fileUrl: string | null;
   subjectCount: number;
   subjects: Sf10HistorySubject[];
+  /** Registry review of this render, once the adviser sent it. */
+  submission: {
+    id: string;
+    status: "pending" | "approved" | "rejected";
+    note: string | null;
+    reviewedAt: string | null;
+  } | null;
 }
 
 export interface Sf10History {
@@ -640,6 +658,30 @@ export async function getMySf10History(
   if (!row) throw new AppError(404, "NOT_FOUND", "Learner is not on this advisory section");
 
   const versions: Sf10HistoryVersion[] = [];
+  const submissionByVersion = new Map<
+    number,
+    NonNullable<Sf10HistoryVersion["submission"]>
+  >();
+  if (row.rec) {
+    const submissions = await prisma.sf10Submission.findMany({
+      where: { recordId: row.rec.id },
+      select: {
+        id: true,
+        versionNumber: true,
+        status: true,
+        note: true,
+        reviewedAt: true,
+      },
+    });
+    for (const s of submissions) {
+      submissionByVersion.set(s.versionNumber, {
+        id: s.id,
+        status: s.status,
+        note: s.note,
+        reviewedAt: s.reviewedAt?.toISOString() ?? null,
+      });
+    }
+  }
   if (row.rec) {
     for (const v of row.rec.versions) {
       const snap = v.dataSnapshot as
@@ -659,6 +701,7 @@ export async function getMySf10History(
             : null,
         subjectCount: subjects.length,
         subjects,
+        submission: submissionByVersion.get(v.versionNumber) ?? null,
       });
     }
   }

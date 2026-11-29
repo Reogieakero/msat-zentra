@@ -31,9 +31,66 @@
   height: 150px;
 }
 
-.chartSkel {
+/* ---- Loading skeleton: mirrors the live chart layout --------------------- */
+.skelBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.skelPlot {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.5rem;
   height: 150px;
+}
+
+.skelBars {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 0.75rem;
+  min-height: 0;
+  padding: 0 1rem;
+}
+
+.skelBar {
+  flex: 1 1 0;
+  min-height: 1rem;
+  max-width: 44px;
+  border-radius: 4px 4px 0 0;
+}
+
+.skelAxis {
+  display: flex;
+  justify-content: space-around;
+  gap: 0.75rem;
+}
+
+.skelAxisLabel {
+  width: 3rem;
+  height: 0.625rem;
+}
+
+.skelNote {
+  width: 100%;
+  height: 2.5rem;
   border-radius: var(--radius-md);
+}
+
+.skelFooter {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 0.25rem 0.125rem;
+}
+
+.skelFooterLink {
+  width: 9.5rem;
+  height: 0.75rem;
 }
 
 /* ---- Donut -------------------------------------------------------------- */
@@ -50,9 +107,39 @@
   height: 128px;
 }
 
-.donutSkel {
+.skelDonutWrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.5rem;
+}
+
+.skelDonut {
+  width: 128px;
   height: 128px;
-  border-radius: var(--radius-md);
+  border-radius: 9999px;
+}
+
+.skelLevels {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.skelLevelRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.skelLevelKey {
+  width: 4.75rem;
+  height: 0.75rem;
+}
+
+.skelLevelVal {
+  width: 1.25rem;
+  height: 0.75rem;
 }
 
 .donutCenter {

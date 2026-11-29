@@ -6,7 +6,6 @@ import type { LucideIcon } from "lucide-react";
 
 import { GlassDock } from "./nav/GlassDock";
 import { NAV_ICONS } from "./nav/sidebar-icons";
-import { usePendingApprovalCounts } from "@/components/registry/account-approvals/api";
 import {
   useAdminNavDotInvalidation,
   useAdminNavDots,
@@ -17,7 +16,6 @@ type NavItem = {
   title: string;
   href: string;
   icon: LucideIcon;
-  badge?: string;
   dot?: boolean;
 };
 
@@ -100,6 +98,11 @@ export const NAV: NavGroup[] = [
         icon: NAV_ICONS.pendingApprovals,
       },
       {
+        title: "Create Account",
+        href: "/admin/users/create",
+        icon: NAV_ICONS.createAccount,
+      },
+      {
         title: "Audit Log",
         href: "/admin/audit",
         icon: NAV_ICONS.auditLog,
@@ -117,8 +120,6 @@ export const NAV: NavGroup[] = [
     ],
   },
 ];
-
-const PENDING_APPROVALS_HREF = "/admin/users/pending";
 
 /* Which live page each nav entry watches. The dot comes from
    `/api/admin/nav-counts`; a page with nothing unseen shows no dot. */
@@ -148,32 +149,16 @@ function withDots(groups: NavGroup[], dots: AdminNavDots): NavGroup[] {
   }));
 }
 
-/** Show the live pending-sign-up count on the administrator approval item. */
-function withPendingBadge(groups: NavGroup[], total: number): NavGroup[] {
-  if (total <= 0) return groups;
-  const badge = total > 99 ? "99+" : String(total);
-  return groups.map((group) => ({
-    ...group,
-    items: group.items.map((item) =>
-      item.href === PENDING_APPROVALS_HREF ? { ...item, badge } : item,
-    ),
-  }));
-}
-
 /**
- * Administrator desk navigation host: the shared floating glass dock, with
- * the live pending-approvals count on its approvals tile.
+ * Administrator desk navigation host: the shared floating glass dock. The
+ * approvals tile carries only the red "new activity" dot, never a count.
  */
 export function AdminSidebar() {
   const pathname = usePathname();
   const search = useSearchParams();
-  const { total: pendingTotal } = usePendingApprovalCounts();
   const dots = useAdminNavDots();
   useAdminNavDotInvalidation(dots);
-  const nav = React.useMemo(
-    () => withDots(withPendingBadge(NAV, pendingTotal), dots),
-    [pendingTotal, dots],
-  );
+  const nav = React.useMemo(() => withDots(NAV, dots), [dots]);
 
   return (
     <GlassDock

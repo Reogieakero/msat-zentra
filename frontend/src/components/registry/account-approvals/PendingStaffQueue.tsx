@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Briefcase, Loader2, X } from "lucide-react";
+import { Briefcase, Clock, Loader2, X } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 import { SearchField } from "@/components/ui/search-field";
@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/sonner";
 import { KanbanBoard } from "@/components/ui/kanban-board";
 import { KanbanOverlay } from "@/components/ui/kanban-overlay";
+import { InsightCallout } from "@/components/ui/insight-callout";
 import { PAGE_SIZE, Pagination } from "@/components/shared/pagination";
 import {
   ACCOUNT_APPROVALS_BASE,
@@ -135,11 +136,19 @@ export function PendingStaffQueue({ filterTabs }: { filterTabs?: React.ReactNode
         ) : isError ? (
           <p className="py-4 text-sm text-muted-foreground">Could not load pending teachers.</p>
         ) : visibleRows.length === 0 ? (
-          <p className="py-4 text-sm text-muted-foreground">
-            {queryInput.trim()
-              ? `No pending teachers match “${queryInput.trim()}”.`
-              : "No teacher accounts are waiting for approval."}
-          </p>
+          <div className="flex w-full justify-center py-4">
+            {queryInput.trim() ? (
+              <InsightCallout role="status" className="w-full max-w-xl text-left">
+                <strong>No pending teachers match &ldquo;{queryInput.trim()}&rdquo;.</strong> Clear
+                the filter to see the whole queue.
+              </InsightCallout>
+            ) : (
+              <InsightCallout role="status" className="w-full max-w-xl text-left">
+                <Clock size={14} className="mr-1 inline" aria-hidden />
+                No teacher accounts are waiting for approval.
+              </InsightCallout>
+            )}
+          </div>
         ) : (
           <PendingStaffTable
             rows={visibleRows}

@@ -151,6 +151,8 @@ export async function listFinalGrades(ctx: RegistryContext, query: FinalsQuery) 
       mascot: r0.student?.mascot ?? r0.roster?.mascot ?? null,
       hasAccount: r0.student != null,
       term: `${r0.term.schoolYear.name.split(" ")[0]} T${r0.term.termNumber}`,
+      termNumber: r0.term.termNumber,
+      schoolYearName: r0.term.schoolYear.name,
       overall: Math.round(
         (group.reduce((sum, r) => sum + (r.transmutedGrade ?? 0), 0) / group.length) * 100
       ) / 100,

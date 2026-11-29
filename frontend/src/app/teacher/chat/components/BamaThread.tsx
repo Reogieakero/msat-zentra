@@ -1091,7 +1091,7 @@ export function BamaThread({
                         <span className={dialogStyles.pickerName}>{s.name}</span>
                         <span className={dialogStyles.pickerMeta}>
                           {s.ready
-                            ? `${s.lrn} · ${s.subjectsReady} subject${s.subjectsReady === 1 ? "" : "s"} ready${s.recordId ? "" : " · new SF10"}`
+                            ? `${s.lrn} · ${s.subjectsReady} subject${s.subjectsReady === 1 ? "" : "s"} ready${s.recordId ? "" : " · new SF10"}${s.carryForward ? " · continues the released form" : ""}`
                             : `${s.lrn} · ${s.reason ?? "Not ready"}`}
                         </span>
                       </span>

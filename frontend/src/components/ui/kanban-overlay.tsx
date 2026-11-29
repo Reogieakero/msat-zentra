@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { FocusScope } from "radix-ui/internal";
 import { X } from "lucide-react";
 import { KanbanBoard } from "./kanban-board";
 import styles from "./kanban-overlay.module.css";
@@ -104,6 +105,15 @@ export function KanbanOverlay({
   showClose = true,
 }: KanbanOverlayProps) {
   const [mounted, setMounted] = React.useState(false);
+  const [rootNode, setRootNode] = React.useState<HTMLDivElement | null>(null);
+
+  // This overlay portals to <body>, so when it is opened from inside a Radix
+  // modal (e.g. the coordinator's case drawer) it sits outside that modal's
+  // focus trap. Without registering it as a branch of the parent FocusScope,
+  // the trap reclaims focus on every `focusin` and its inputs can never keep
+  // the caret. Radix's branch registry treats a portalled nested layer as
+  // in-scope (and keeps its scrollable body usable) for the same reason.
+  FocusScope.useFocusScopeBranch(rootNode);
 
   React.useEffect(() => {
     // Guards the document.body portal during prerender.
@@ -124,6 +134,7 @@ export function KanbanOverlay({
 
   return createPortal(
     <div
+      ref={setRootNode}
       className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center p-4"
       // Marks this portal as a nested layer for `SidePanel`: without it, Radix
       // sees a click inside the overlay as "outside" the sheet and closes the

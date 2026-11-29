@@ -39,6 +39,8 @@ export interface AdmCaseRow {
     datetime: string;
     venue: string;
     attended: boolean;
+    /** When the outcome was confirmed; set on a no-show ("missed") too. */
+    parentConfirmedAt?: string | null;
 
     inviteeIds?: string[];
   } | null;
@@ -65,6 +67,8 @@ export interface AdmDashboard {
   kpis: { pendingSignature: number; signed: number; active: number };
   stageBreakdown: { stage: string; short: string; count: number }[];
   latestReferred: AdmCaseRow[];
+  /** Daily ADM endorsements over the last 30 days (oldest first). */
+  endorsementTrend?: { date: string; label: string; count: number }[];
 
   totalReferred?: number;
   needsRevision?: number;

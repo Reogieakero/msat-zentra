@@ -153,9 +153,20 @@ export function RiskLevelDistribution() {
   const viewToggle = (
     <FilterTabs
       label="Break down risk by"
+      variant="tags"
       options={[
-        { value: "section", label: "Sections", count: data?.bySection?.length ?? 0 },
-        { value: "grade", label: "Grade levels", count: data?.byGrade?.length ?? 0 },
+        {
+          value: "section",
+          label: "Sections",
+          count: data?.bySection?.length ?? 0,
+          tone: "neutral",
+        },
+        {
+          value: "grade",
+          label: "Grade levels",
+          count: data?.byGrade?.length ?? 0,
+          tone: "neutral",
+        },
       ]}
       value={view}
       onChange={(next) => setView(next as ViewMode)}
@@ -182,7 +193,8 @@ export function RiskLevelDistribution() {
     >
       {isPending ? (
         <div className={styles.skeletonWrap} aria-hidden="true">
-          <Skeleton className="h-[240px] w-full" />
+          <Skeleton className="h-[260px] w-full" />
+          <Skeleton className={styles.skeletonInsight} />
         </div>
       ) : isEmpty ? (
         <PrincipalEmptyState

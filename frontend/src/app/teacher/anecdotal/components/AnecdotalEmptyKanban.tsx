@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
 import { cn } from "@/lib/utils";
 import cardStyles from "@/app/principal/academics/assign/components/sections-kanban.module.css";
-import scheduleCardStyles from "@/app/admin/academics/schedule/components/schedule-overview-board.module.css";
+import scheduleCardStyles from "@/components/schedule/section-overview.module.css";
 import styles from "./anecdotal-empty-kanban.module.css";
 
 function BamaMascot({ size = 14 }: { size?: number }) {

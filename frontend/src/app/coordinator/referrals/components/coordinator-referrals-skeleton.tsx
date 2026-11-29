@@ -4,47 +4,41 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import styles from "./coordinator-referrals-skeleton.module.css";
 
-function SkeletonCards({ rows }: { rows: number }) {
-  return (
-    <div className={styles.grid}>
-      {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className={styles.skelCard}>
-          <div className={styles.skelTop}>
-            <Skeleton className={styles.skelTitle} />
-            <Skeleton className={styles.skelStatus} />
-          </div>
-          <div className={styles.skelInner}>
-            <div className={styles.skelHead}>
-              <Skeleton className={styles.skelAvatar} />
-              <div className={styles.skelId}>
-                <Skeleton className={styles.line} />
-                <Skeleton className={styles.lineSm} />
-              </div>
-            </div>
-            <div className={styles.skelPills}>
-              <Skeleton className={styles.skelPill} />
-              <Skeleton className={styles.skelPillSm} />
-            </div>
-            <Skeleton className={styles.skelBlock} />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Table-view skeleton — same row rhythm as the data table. */
+/**
+ * Table-view skeleton — same header, column rhythm and action cluster as the
+ * ADM case data table (learner avatar + name/LRN, grade, status, latest
+ * update, actions) so the swap to real rows does not shift the layout.
+ */
 function TableSkeletonBlock({ rows }: { rows: number }) {
   return (
     <div className={styles.tableShell} aria-hidden="true">
+      <div className={styles.tableHeadRow}>
+        <Skeleton className={styles.thName} />
+        <Skeleton className={styles.thSm} />
+        <Skeleton className={styles.thStatus} />
+        <Skeleton className={styles.thUpdate} />
+        <Skeleton className={styles.thActions} />
+      </div>
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className={styles.tableRowSkel}>
-          <Skeleton className={styles.tableCellName} />
-          <Skeleton className={styles.tableCellSm} />
-          <Skeleton className={styles.tableCellMd} />
-          <Skeleton className={styles.tableCellSm} />
-          <Skeleton className={styles.tableCellMd} />
-          <Skeleton className={styles.tableCellMd} />
+          <div className={styles.rowLearner}>
+            <Skeleton className={styles.rowAvatar} />
+            <div className={styles.rowId}>
+              <Skeleton className={styles.rowName} />
+              <Skeleton className={styles.rowLrn} />
+            </div>
+          </div>
+          <Skeleton className={styles.rowGrade} />
+          <Skeleton className={styles.rowStatus} />
+          <div className={styles.rowUpdate}>
+            <Skeleton className={styles.rowUpdateLabel} />
+            <Skeleton className={styles.rowUpdateAt} />
+          </div>
+          <div className={styles.rowActions}>
+            <Skeleton className={styles.rowActionBook} />
+            <Skeleton className={styles.rowActionOpen} />
+            <Skeleton className={styles.rowActionIcon} />
+          </div>
         </div>
       ))}
     </div>
@@ -55,12 +49,14 @@ function TableSkeletonBlock({ rows }: { rows: number }) {
 export function CoordinatorReferralsCardsSkeleton({ rows = 9 }: { rows?: number }) {
   return (
     <div aria-busy="true" aria-label="Loading referrals">
-      <SkeletonCards rows={rows} />
+      <ShimmerGroup>
+        <TableSkeletonBlock rows={rows} />
+      </ShimmerGroup>
     </div>
   );
 }
 
-export function CoordinatorReferralsTableSkeleton({ rows = 10 }: { rows?: number }) {
+export function CoordinatorReferralsTableSkeleton({ rows = 15 }: { rows?: number }) {
   return (
     <div aria-busy="true" aria-label="Loading referrals">
       <TableSkeletonBlock rows={rows} />
@@ -68,21 +64,7 @@ export function CoordinatorReferralsTableSkeleton({ rows = 10 }: { rows?: number
   );
 }
 
-function BoardSkeleton({ rows }: { rows: number }) {
-  return (
-    <div className={styles.boardShell} aria-hidden="true">
-      <div className={styles.tabRow}>
-        <Skeleton className={styles.tab} />
-        <Skeleton className={styles.tab} />
-        <Skeleton className={styles.tab} />
-        <Skeleton className={styles.tab} />
-      </div>
-      <TableSkeletonBlock rows={rows} />
-    </div>
-  );
-}
-
-/** Desk-head mirror — badge, title, search; the figure strip sits underneath. */
+/** Desk-head mirror — badge, title, search. */
 function DeskHeadSkeleton() {
   return (
     <div className={styles.deskHead} aria-hidden="true">
@@ -95,34 +77,19 @@ function DeskHeadSkeleton() {
   );
 }
 
-function FiguresSkeleton() {
-  return (
-    <div className={styles.deck} aria-hidden="true">
-      {Array.from({ length: 6 }, (_, i) => (
-        <div key={i} className={styles.deckTile}>
-          <div className={styles.deckTileTop}>
-            <Skeleton className={styles.deckIcon} />
-            <Skeleton className={styles.deckLabel} />
-          </div>
-          <Skeleton className={styles.deckValue} />
-          <Skeleton className={styles.deckHint} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function CoordinatorReferralsSkeleton({
-  rows = 9,
+  rows = 15,
   layout = "full",
 }: {
   rows?: number;
   layout?: "full" | "board";
 }) {
+  // The page renders the desk head + endorsement tabs above the board, so the
+  // in-place board skeleton must not repeat them — only the table and pager.
   if (layout === "board") {
     return (
       <div aria-busy="true" aria-label="Loading referrals">
-        <BoardSkeleton rows={rows} />
+        <TableSkeletonBlock rows={rows} />
       </div>
     );
   }
@@ -130,10 +97,14 @@ export function CoordinatorReferralsSkeleton({
     <div aria-busy="true" aria-label="Loading referrals">
       <ShimmerGroup>
         <DeskHeadSkeleton />
-        <FiguresSkeleton />
+        <div className={styles.filterBar} aria-hidden="true">
+          <Skeleton className={styles.tab} />
+          <Skeleton className={`${styles.tab} ${styles.tabWide}`} />
+          <Skeleton className={`${styles.tab} ${styles.tabWider}`} />
+        </div>
         <div className={styles.body}>
           <div className={styles.mainCol}>
-            <BoardSkeleton rows={rows} />
+            <TableSkeletonBlock rows={rows} />
             <div className={styles.pager}>
               <Skeleton className={styles.range} />
               <div className={styles.pagerButtons}>

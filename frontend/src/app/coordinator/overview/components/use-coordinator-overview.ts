@@ -25,6 +25,7 @@ export interface CoordinatorOverviewModel {
   awaitingPrincipal: number;
   activeEnrolled: number;
   stageDonut: StageDonutEntry[];
+  endorsementTrend: { date: string; label: string; count: number }[];
   needsReview: number | null;
   needsReviewReady: boolean;
   forwards: {
@@ -124,6 +125,11 @@ export function useCoordinatorOverview(): CoordinatorOverviewModel {
     () => (Array.isArray(forwardsQuery.data?.rows) ? forwardsQuery.data.rows : []),
     [forwardsQuery.data],
   );
+  const endorsementTrend = React.useMemo(
+    () =>
+      Array.isArray(data?.endorsementTrend) ? data.endorsementTrend : [],
+    [data],
+  );
   const needsReview = React.useMemo(() => {
     const raw = forwardsQuery.data?.needsReview;
     return typeof raw === "number" ? raw : null;
@@ -156,6 +162,7 @@ export function useCoordinatorOverview(): CoordinatorOverviewModel {
     awaitingPrincipal,
     activeEnrolled,
     stageDonut,
+    endorsementTrend,
     needsReview,
     needsReviewReady,
     forwards: {

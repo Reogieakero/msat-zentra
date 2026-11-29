@@ -101,11 +101,10 @@
 }
 
 /* ---- Case-card grid ------------------------------------------------------ */
-/* Flat responsive grid — cards flow and wrap like the principal academics
-   board instead of stacking into columns. */
+/* Three hand-offs per row, stepping down to two then one as the column narrows. */
 .cardGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(264px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
   align-items: stretch;
   min-width: 0;
@@ -222,11 +221,25 @@
   min-width: 0;
 }
 
-/* LRN identity pill pinned to the card's action strip. */
-.cardLrnPill {
+/* LRN identity pinned to the card's action strip — plain text, no pill. */
+.cardLrn {
   display: inline-flex;
   min-width: 0;
   overflow: hidden;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Status text — plain coloured label, never a pill. */
+.statusText {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
 .cardAvatar {
@@ -659,6 +672,12 @@
 .interpretNum {
   color: oklch(0.769 0.188 70.08);
   font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .cardGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 560px) {

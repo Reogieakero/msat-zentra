@@ -1,11 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api/client";
 import {
   BookSessionDialog,
   type BookSessionFields,
-  type InviteStaffOption,
 } from "@/components/session-booking/BookSessionDialog";
 import type { AdmCaseRow } from "@/services/coordinator/coordinator.types";
 
@@ -58,34 +55,6 @@ export function CoordinatorReferralsBookDialog({
   onClose,
   onSubmit,
 }: CoordinatorReferralsBookDialogProps) {
-  const caseParams =
-    selected && selected.id.startsWith("referral:")
-      ? { referralId: selected.id.slice("referral:".length) }
-      : selected
-        ? { profileId: selected.id }
-        : {};
-  const caseKey = "referralId" in caseParams ? `r:${caseParams.referralId}` : "profileId" in caseParams ? `p:${caseParams.profileId}` : "none";
-  const staffQuery = useQuery<{ staff: InviteStaffOption[]; sectionAdviserId: string | null }>({
-    queryKey: ["coordinator-invite-staff", caseKey],
-    queryFn: async () => {
-      const { data } = await apiClient.get("/api/adm/staff", { params: caseParams });
-      return data;
-    },
-    enabled: open,
-    staleTime: 1000 * 60 * 5,
-  });
-  const scopedAdviserId = staffQuery.data?.sectionAdviserId ?? null;
-
-  const adviserRow = (staffQuery.data?.staff ?? []).find(
-    (s) => s.role === "adviser" || (scopedAdviserId !== null && s.id === scopedAdviserId),
-  );
-  const noAdviserAssigned =
-    open &&
-    caseKey !== "none" &&
-    !staffQuery.isPending &&
-    !staffQuery.isError &&
-    !adviserRow;
-
   if (!open) return null;
 
   function handleSubmit(f: BookSessionFields) {
@@ -93,7 +62,12 @@ export function CoordinatorReferralsBookDialog({
       meetingDatetime: f.scheduledAt,
       venue: f.sessionType === "home" ? "home" : "school",
       logbook: f.venue,
-      inviteeIds: f.inviteeIds ?? [],
+      // The coordinator booking sheet has no invitee picker; keep any invitees
+      // already on the meeting when rescheduling instead of clearing them.
+      inviteeIds:
+        f.inviteeIds && f.inviteeIds.length > 0
+          ? f.inviteeIds
+          : (rescheduleMeeting?.invitees ?? []).map((u) => u.id),
     });
   }
 
@@ -105,15 +79,6 @@ export function CoordinatorReferralsBookDialog({
       open
       onClose={onClose}
       onSubmit={handleSubmit}
-      inviteStaff={staffQuery.data?.staff}
-      inviteStaffLoading={staffQuery.isPending}
-      initialInviteIds={(rescheduleMeeting?.invitees ?? []).map((u) => u.id)}
-      sectionAdviserId={scopedAdviserId}
-      inviteHint={
-        noAdviserAssigned
-          ? "No adviser is assigned to this student's section — ask the principal or registrar to assign one to invite them."
-          : "Invited staff get a notification now and a reminder card 5 minutes before the meeting."
-      }
       title={isReschedule ? "Reschedule meeting" : "Book session"}
       description={
         selected

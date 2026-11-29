@@ -41,8 +41,9 @@ export const NAV: NavGroup[] = [
         href: "/registrar/adviser-access",
         icon: NAV_ICONS.adviserAccessRequests,
       },
-      { title: "Report Cards", href: "/registrar/report-cards", icon: NAV_ICONS.reportCards },
       { title: "SF10 Records", href: "/registrar/sf10", icon: NAV_ICONS.sf10Records },
+      { title: "SF10 Review", href: "/registrar/sf10/review", icon: NAV_ICONS.sf10Review },
+      { title: "SF10 Vault", href: "/registrar/sf10/vault", icon: NAV_ICONS.sf10Vault },
       { title: "Upload SF10", href: "/registrar/sf10/upload", icon: NAV_ICONS.uploadSf10 },
       { title: "Subjects", href: "/registrar/academics", icon: NAV_ICONS.subjects },
     ],
@@ -66,6 +67,8 @@ const QUEUE_FOR_HREF: Record<string, keyof RegistrarNavDots> = {
   "/registrar/final-grades": "finalGrades",
   "/registrar/adviser-access": "adviserAccess",
   "/registrar/sf10": "sf10",
+  "/registrar/sf10/review": "sf10",
+  "/registrar/sf10/vault": "sf10",
   "/registrar/academics": "subjects",
 };
 

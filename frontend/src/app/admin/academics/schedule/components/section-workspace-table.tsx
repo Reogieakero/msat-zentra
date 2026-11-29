@@ -50,10 +50,13 @@ export function SectionWorkspaceTable({
   sections,
   activeId,
   onSelect,
+  activeLabel = "Building",
 }: {
   sections: WorkspaceSection[];
   activeId: string;
   onSelect: (id: string) => void;
+  /** Label of the row action while that row's grid is open (default admin wording). */
+  activeLabel?: string;
 }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-card dark:bg-transparent">
@@ -157,7 +160,7 @@ export function SectionWorkspaceTable({
                     }}
                   >
                     <CalendarDays size={12} aria-hidden />
-                    {active ? "Building" : "Open grid"}
+                    {active ? activeLabel : "Open grid"}
                   </Button>
                 </td>
               </tr>

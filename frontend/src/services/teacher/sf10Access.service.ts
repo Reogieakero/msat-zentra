@@ -90,6 +90,13 @@ export interface Sf10HistoryVersion {
   fileUrl: string | null;
   subjectCount: number;
   subjects: Sf10HistorySubject[];
+  /** Registry review of this render, once the adviser sent it. */
+  submission: {
+    id: string;
+    status: "pending" | "approved" | "rejected";
+    note: string | null;
+    reviewedAt: string | null;
+  } | null;
 }
 
 export interface Sf10History {

@@ -21,7 +21,7 @@ import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { sectionSlug } from "@/lib/sectionSlug";
 import cardStyles from "@/app/principal/academics/assign/components/sections-kanban.module.css";
-import styles from "./schedule-overview-board.module.css";
+import styles from "@/components/schedule/section-overview.module.css";
 import type { ScheduleSectionSummary } from "../page";
 
 const GRADES = [7, 8, 9, 10, 11, 12] as const;

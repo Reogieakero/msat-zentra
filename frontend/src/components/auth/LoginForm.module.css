@@ -40,7 +40,7 @@
 .forgot {
   font-size: 0.75rem;
   font-weight: 500;
-  color: var(--primary);
+  color: var(--accent-deep, #b45309);
   text-decoration: none;
 }
 
@@ -131,7 +131,7 @@
 }
 
 .signupLink {
-  color: var(--primary);
+  color: var(--accent-deep, #b45309);
   font-weight: 500;
   text-decoration: none;
 }

@@ -41,8 +41,9 @@ export const NAV: NavGroup[] = [
         href: "/record-keeper/adviser-access",
         icon: NAV_ICONS.adviserAccessRequests,
       },
-      { title: "Report Cards", href: "/record-keeper/report-cards", icon: NAV_ICONS.reportCards },
       { title: "SF10 Records", href: "/record-keeper/sf10", icon: NAV_ICONS.sf10Records },
+      { title: "SF10 Review", href: "/record-keeper/sf10/review", icon: NAV_ICONS.sf10Review },
+      { title: "SF10 Vault", href: "/record-keeper/sf10/vault", icon: NAV_ICONS.sf10Vault },
       { title: "Upload SF10", href: "/record-keeper/sf10/upload", icon: NAV_ICONS.uploadSf10 },
       { title: "Subjects", href: "/record-keeper/academics", icon: NAV_ICONS.subjects },
     ],
@@ -66,6 +67,8 @@ const QUEUE_FOR_HREF: Record<string, keyof RecordKeeperNavDots> = {
   "/record-keeper/final-grades": "finalGrades",
   "/record-keeper/adviser-access": "adviserAccess",
   "/record-keeper/sf10": "sf10",
+  "/record-keeper/sf10/review": "sf10",
+  "/record-keeper/sf10/vault": "sf10",
   "/record-keeper/academics": "subjects",
 };
 

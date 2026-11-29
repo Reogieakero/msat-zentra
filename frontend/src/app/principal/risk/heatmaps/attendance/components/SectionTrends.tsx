@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Users } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { KanbanBoard } from "@/components/ui/kanban-board";
-import { Pill } from "@/components/ui/pill";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PrincipalEmptyState } from "../../../../components/PrincipalEmptyCard";
 import styles from "./SectionTrends.module.css";
@@ -60,8 +59,6 @@ const gradeNum = (level: string) => {
   return Number.isNaN(n) ? 0 : n;
 };
 
-const clampRate = (rate: number) => Math.min(100, Math.max(0, rate));
-
 /** Local YYYY-MM-DD — the heatmap day keys are ISO dates. */
 function todayKey() {
   const now = new Date();
@@ -81,13 +78,6 @@ interface BarDay {
   marked: number;
 }
 
-interface SubjectAvg {
-  subjectId: string;
-  code: string;
-  name: string;
-  rate: number;
-}
-
 interface SectionModel {
   rate: number;
   /** One day group per school day from the term start through today. */
@@ -97,13 +87,11 @@ interface SectionModel {
   /** School days elapsed (term start → today). */
   elapsedDays: number;
   belowDays: number;
-  subjects: SubjectAvg[];
-  weakest: SubjectAvg | null;
 }
 
 /**
- * A section's recorded attendance rolled up twice: the section average and
- * weakest subject (for the KPI columns), and a per-day status stack
+ * A section's recorded attendance rolled up into the section average and a
+ * per-day status stack
  * (present / late / excused / absent) for the chart. A meetup with no record
  * counts as absent — the subject teacher never took the sheet — except for
  * transferees before their enlistment day, which the API already excludes from
@@ -156,32 +144,7 @@ function buildModel(section: SubjectRow, today: string): SectionModel {
     0,
   );
 
-  const subjects: SubjectAvg[] = section.subjects.map((subject, index) => {
-    let present = 0;
-    let total = 0;
-    for (const day of section.days) {
-      if (day.isoDate > today) continue;
-      const cell = day.cells[index];
-      if (!cell) continue;
-      present += cell.present ?? 0;
-      total += cell.present ?? 0;
-      total += cell.late ?? 0;
-      total += cell.excused ?? 0;
-      total += cell.absent ?? 0;
-    }
-    return {
-      subjectId: subject.subjectId,
-      code: subject.code,
-      name: subject.name,
-      rate: total > 0 ? round1((present / total) * 100) : 0,
-    };
-  });
-
-  const weakest = subjects.length
-    ? subjects.reduce((worst, subject) => (subject.rate < worst.rate ? subject : worst))
-    : null;
-
-  return { rate, bars, maxCount, elapsedDays, belowDays, subjects, weakest };
+  return { rate, bars, maxCount, elapsedDays, belowDays };
 }
 
 function SectionTrendRow({
@@ -215,16 +178,12 @@ function SectionTrendRow({
       <span className={styles.colId}>
         <span className={styles.name}>{section.section}</span>
         <span className={styles.metaRow}>
-          <Pill field="grade" label="Grade level">
-            Grade {section.gradeLevel}
-          </Pill>
-          <Pill label="Learners enrolled in this section">
-            {section.enrolled} enrolled
-          </Pill>
-          <Pill label="Subjects offered in this section">
-            {section.subjects.length} subject
-            {section.subjects.length === 1 ? "" : "s"}
-          </Pill>
+          Grade {section.gradeLevel}
+          <span className={styles.metaDot} aria-hidden="true">·</span>
+          {section.enrolled} enrolled
+          <span className={styles.metaDot} aria-hidden="true">·</span>
+          {section.subjects.length} subject
+          {section.subjects.length === 1 ? "" : "s"}
         </span>
       </span>
 
@@ -306,36 +265,13 @@ function SectionTrendRow({
         )}
       </span>
 
-      <span className={styles.colWeak}>
-        <span className={styles.colLabel}>Weakest subject</span>
-        {model.weakest ? (
-          <>
-            <span className={styles.weakRow}>
-              <strong>{model.weakest.code}</strong>
-              <span className={styles.weakRate}>{model.weakest.rate}%</span>
-            </span>
-            <span className={styles.weakTrack} aria-hidden="true">
-              <span
-                className={`${styles.weakFill} ${
-                  model.weakest.rate < 80 ? styles.weakFillLow : ""
-                }`}
-                style={{ width: `${clampRate(model.weakest.rate)}%` }}
-              />
-            </span>
-          </>
-        ) : (
-          <span className={styles.muted}>No subject marks yet</span>
-        )}
-      </span>
-
       <span className={styles.colRate}>
-        <Pill
-          tone={alert ? "red" : "green"}
-          label="Section attendance"
-          className={styles.ratePill}
+        <span
+          className={`${styles.rateValue} ${alert ? styles.rateLow : styles.rateOk}`}
+          aria-label={`Section attendance ${model.rate}%`}
         >
           {model.rate}%
-        </Pill>
+        </span>
         <span className={styles.rateHint}>
           {model.elapsedDays === 0
             ? "No school days yet"
@@ -393,11 +329,25 @@ export function SectionTrends() {
       title="Subject Trends"
       icon={<CalendarDays size={14} aria-hidden="true" />}
       description="One row per section — grouped daily bars counting each learner once (present vs absent) from the term start to today. A learner counts as present only when marked present in every subject held that day; late and excused are counted as not present, and a day without a taken sheet counts as absent (transferee windows open at enlistment). Hover a day for its numbers."
+      bare
     >
       {isPending ? (
         <div className={styles.list} aria-hidden="true">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className={styles.skelRow} />
+            <div key={i} className={styles.row}>
+              <span className={styles.colId}>
+                <Skeleton className="h-3.5 w-32" />
+                <Skeleton className="mt-1.5 h-2.5 w-48 max-w-full" />
+              </span>
+              <span className={styles.colChart}>
+                <Skeleton className={styles.skelChart} />
+                <Skeleton className="h-2.5 w-full" />
+              </span>
+              <span className={styles.colRate}>
+                <Skeleton className="h-4 w-12" />
+                <Skeleton className="h-2.5 w-24 max-w-full" />
+              </span>
+            </div>
           ))}
         </div>
       ) : visible.length === 0 ? (
@@ -423,7 +373,6 @@ export function SectionTrends() {
                 </span>
               </span>
             </span>
-            <span>Weakest subject</span>
             <span className={styles.railRate}>Attendance</span>
           </div>
           {visible.map((section) => (

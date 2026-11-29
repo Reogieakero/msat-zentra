@@ -35,12 +35,49 @@ export const registerSchema = z.object({
 export const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
-  role: z.enum(["student", "staff", "parent", "admin"]),
+  // Optional: the unified /login form has no portal picker, so the account's
+  // own role decides which desk it enters. The per-portal pages still send it.
+  role: z.enum(["student", "staff", "parent", "admin"]).optional(),
 });
 
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
   newPassword: z.string().min(8),
+});
+
+/**
+ * Mobile student sign-up, step 1: account identity only. The LRN is collected
+ * in a second request (students sign up as `student`, never staff/parent) so
+ * the account is only announced to the administrator once its details are in.
+ */
+export const mobileRegisterSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(8),
+  fullName: z.string().trim().min(1).max(120),
+  suffix: suffixField,
+  contactNumber: contactNumberField,
+});
+
+/** Mobile student sign-up, step 2: the details step, proven by the signup token. */
+export const mobileCompleteSignupSchema = z.object({
+  signupToken: z.string().min(1),
+  lrn: z.string().trim().min(1).max(20),
+  contactNumber: contactNumberField,
+});
+
+/** Mobile sign-in. Same rule as the unified web /login: role decides itself. */
+export const mobileLoginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+  role: z.enum(["student", "staff", "parent"]).optional(),
+});
+
+export const mobileRefreshSchema = z.object({
+  refreshToken: z.string().min(1),
+});
+
+export const mobileLogoutSchema = z.object({
+  refreshToken: z.string().optional(),
 });
 
 export const approveSchema = z.object({ userId: z.string().min(1) });
@@ -50,7 +87,9 @@ export const rejectSchema = z.object({ reason: z.string().min(1) });
 /** Google flows: the browser posts the Supabase access token it obtained. */
 export const googleExchangeSchema = z.object({
   supabaseAccessToken: z.string().min(1),
-  role: z.enum(["student", "parent", "staff"]),
+  // Omitted by the unified /login page: sign-in then accepts whichever role the
+  // verified email owns. Sign-up still needs a portal (it decides the new role).
+  role: z.enum(["student", "parent", "staff"]).optional(),
   // Sign-in never creates accounts; only an explicit sign-up does.
   intent: z.enum(["login", "signup"]).optional().default("login"),
 });

@@ -2,6 +2,7 @@ import { CalendarDays, FileText, Layers } from "lucide-react";
 import { KanbanBoard } from "@/components/ui/kanban-board";
 import { InsightCallout } from "@/components/ui/insight-callout";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import chartStyles from "./components/RecordsCharts.module.css";
 import blockStyles from "./components/RecordsHeatblocks.module.css";
 import styles from "./components/records.module.css";
@@ -14,11 +15,12 @@ import styles from "./components/records.module.css";
  */
 export default function PrincipalRecordsHeatmapLoading() {
   return (
-    <section
-      className={styles.page}
-      aria-label="Loading records heatmap"
-      aria-busy="true"
-    >
+    <ShimmerGroup>
+      <section
+        className={styles.page}
+        aria-label="Loading records heatmap"
+        aria-busy="true"
+      >
       <div className={styles.mainColumn} aria-hidden="true">
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -41,7 +43,7 @@ export default function PrincipalRecordsHeatmapLoading() {
             <div className={chartStyles.skeleton}>
               <Skeleton className={chartStyles.skeletonChart} />
               <InsightCallout>
-                <span className={chartStyles.skeletonLine} />
+                <span className={chartStyles.skeletonLine} data-slot="skeleton" />
               </InsightCallout>
             </div>
           </KanbanBoard>
@@ -55,7 +57,7 @@ export default function PrincipalRecordsHeatmapLoading() {
             <div className={chartStyles.skeleton}>
               <Skeleton className={chartStyles.skeletonChart} />
               <InsightCallout>
-                <span className={chartStyles.skeletonLine} />
+                <span className={chartStyles.skeletonLine} data-slot="skeleton" />
               </InsightCallout>
             </div>
           </KanbanBoard>
@@ -64,7 +66,7 @@ export default function PrincipalRecordsHeatmapLoading() {
         <KanbanBoard
           title="Anecdotal Records"
           icon={<FileText size={14} />}
-          actions={<Skeleton className="h-8 w-[220px] rounded-[16px]" />}
+          actions={<Skeleton className="h-8 w-60 rounded-lg" />}
           ariaLabel="Anecdotal records"
         >
           <div className={blockStyles.grid}>
@@ -77,6 +79,7 @@ export default function PrincipalRecordsHeatmapLoading() {
           </div>
         </KanbanBoard>
       </div>
-    </section>
+      </section>
+    </ShimmerGroup>
   );
 }

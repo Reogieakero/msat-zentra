@@ -199,7 +199,7 @@ export function RecordsCharts() {
           <div className={styles.skeleton} aria-hidden>
             <Skeleton className={styles.skeletonChart} />
             <InsightCallout>
-              <span className={styles.skeletonLine} />
+              <span className={styles.skeletonLine} data-slot="skeleton" />
             </InsightCallout>
           </div>
         ) : (
@@ -279,7 +279,7 @@ export function RecordsCharts() {
           <div className={styles.skeleton} aria-hidden>
             <Skeleton className={styles.skeletonChart} />
             <InsightCallout>
-              <span className={styles.skeletonLine} />
+              <span className={styles.skeletonLine} data-slot="skeleton" />
             </InsightCallout>
           </div>
         ) : (

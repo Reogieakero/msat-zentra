@@ -12,7 +12,6 @@ import { GcForm03PreviewDialog } from "@/app/guidance/adm/components/GcForm03Pre
 import { SignReturnConfirmDialog } from "./SignReturnConfirmDialog";
 import { ShieldCheck } from "lucide-react";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
-import { KanbanBoard } from "@/components/ui/kanban-board";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Pagination } from "@/components/shared/pagination";
 import { useDock } from "@/components/dock/dock-store";
@@ -23,23 +22,23 @@ import {
   matchesLane,
   type AdmReferralLaneFilter,
 } from "./components/adm-referrals-table";
-import { AdmReferralsBoard } from "./components/adm-referrals-board";
-import { AdmFormsModal } from "./components/adm-forms-modal";
+import { AdmReferralsSkeleton } from "./components/adm-referrals-skeleton";
+import { AdmCaseDrawer } from "./components/adm-case-drawer";
 import { AdmPreviewModal, type AdmPreviewState } from "./components/adm-preview-modal";
 import { PAGE_SIZE } from "@/components/shared/pagination";
 import { useSearchParams } from "next/navigation";
 import { stageLabel } from "../../adm";
-import menu from "../../../risk/heatmaps/components/heatmap.module.css";
 import styles from "./all.module.css";
 
 const LANE_TABS: {
   key: AdmReferralLaneFilter;
   label: string;
+  tone: "neutral" | "amber" | "red" | "green";
 }[] = [
-  { key: "all", label: "All" },
-  { key: "awaiting", label: "Awaiting signature" },
-  { key: "returned", label: "Returned for revision" },
-  { key: "signed", label: "Signed" },
+  { key: "all", label: "All", tone: "neutral" },
+  { key: "awaiting", label: "Awaiting signature", tone: "amber" },
+  { key: "returned", label: "Returned for revision", tone: "red" },
+  { key: "signed", label: "Signed", tone: "green" },
 ];
 
 export default function PrincipalAdmReferralsAllPage() {
@@ -80,8 +79,21 @@ function PrincipalAdmReferralsAllPageInner() {
   }, [rows, search, laneFilter]);
 
   const total = filteredRows.length;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const safePage = Math.min(Math.max(1, page), totalPages);
+  const laneCounts = React.useMemo(() => {
+    const counts: Record<AdmReferralLaneFilter, number> = {
+      all: rows.length,
+      awaiting: 0,
+      returned: 0,
+      signed: 0,
+    };
+    for (const row of rows) {
+      if (matchesLane(row, "awaiting")) counts.awaiting += 1;
+      if (matchesLane(row, "returned")) counts.returned += 1;
+      if (matchesLane(row, "signed")) counts.signed += 1;
+    }
+    return counts;
+  }, [rows]);
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));  const safePage = Math.min(Math.max(1, page), totalPages);
   const pageRows = React.useMemo(
     () => filteredRows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
     [filteredRows, safePage],
@@ -98,7 +110,12 @@ function PrincipalAdmReferralsAllPageInner() {
   } | null>(null);
   const [preview, setPreview] = React.useState<AdmPreviewState | null>(null);
   const [officialFormId, setOfficialFormId] = React.useState<string | null>(null);
-  const [formsFor, setFormsFor] = React.useState<AdmReferralRow | null>(null);
+  /** The case whose detail drawer is open. */
+  const [drawerId, setDrawerId] = React.useState<string | null>(null);
+  const drawerRow = React.useMemo(
+    () => rows.find((r) => r.id === drawerId) ?? null,
+    [rows, drawerId],
+  );
   const openForm = React.useCallback(
     (f: AdmReferralForm, r: AdmReferralRow) => {
       // The preview opens on top of the linked-forms sheet, which stays open
@@ -193,131 +210,127 @@ function PrincipalAdmReferralsAllPageInner() {
     pendingAction && rows.find((r) => r.id === pendingAction.id);
   const isEmpty = !loading && !error && rows.length === 0 && search === "";
   return (
-    <div className={menu.shell}>
-      <div className={menu.layout}>
-        <section
-          aria-label="ADM cases"
-          className={styles.page}
-          aria-busy={loading || undefined}
-        >
+    <section
+      aria-label="ADM cases"
+      className={styles.page}
+      aria-busy={loading || undefined}
+    >
+      {loading ? (
+        <AdmReferralsSkeleton />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                aria-hidden
+              >
+                <ShieldCheck size={14} />
+              </span>
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <p className="m-0 text-[13px] leading-tight font-semibold">
+                  Endorsed ADM Cases
+                </p>
+                <p className="m-0 text-[12px] leading-tight text-muted-foreground">
+                  {isEmpty
+                    ? "No ADM referrals on record."
+                    : `${total} case${total === 1 ? "" : "s"}`}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <FilterTabs
+                label="Filter by approval state"
+                variant="tags"
+                options={LANE_TABS.map((tab) => ({
+                  value: tab.key,
+                  label: tab.label,
+                  count: laneCounts[tab.key] ?? 0,
+                  tone: tab.tone,
+                }))}
+                value={laneFilter}
+                onChange={setLaneFilter}
+              />
+              <SearchField
+                className="w-60"
+                placeholder="Search name, LRN, or ID…"
+                value={searchInput}
+                onChange={(next) => setSearchInput(next)}
+                aria-label="Search referrals"
+              />
+            </div>
+          </div>
+
           {isEmpty ? (
             <PageEmptyCallout>
               No referrals found. Endorsed ADM cases will appear here once
               filed.
             </PageEmptyCallout>
           ) : (
-            <KanbanBoard
-              title="Endorsed ADM Cases"
-              icon={<ShieldCheck size={14} aria-hidden="true" />}
-              description={
-                total === 0
-                  ? search
-                    ? "No cases match your search."
-                    : "No ADM referrals on record."
-                  : `${total} case${total === 1 ? "" : "s"} endorsed by the ADM Coordinator — signed cases stay on this list and are final.`
-              }
-              headerCenter={
-                <FilterTabs
-                  label="Filter by approval state"
-                  options={LANE_TABS.map((tab) => ({
-                    value: tab.key,
-                    label: tab.label,
-                  }))}
-                  value={laneFilter}
-                  onChange={setLaneFilter}
-                />
-              }
-              actions={
-                <SearchField
-                  className="w-60"
-                  placeholder="Search name, LRN, or ID…"
-                  value={searchInput}
-                  onChange={(next) => setSearchInput(next)}
-                  aria-label="Search referrals"
-                />
-              }
-              footer={
-                <Pagination
-                  currentPage={safePage}
-                  totalItems={total}
-                  pageSize={PAGE_SIZE}
-                  onPageChange={setPage}
-                />
-              }
-            >
-              {laneFilter === "all" ? (
-                <AdmReferralsTable
-                  rows={pageRows}
-                  loading={loading}
-                  isFetching={isFetching}
-                  error={error}
-                  search={search}
-                  laneFilter={laneFilter}
-                  actionId={actionId}
-                  onRequestSign={(id) => setPendingAction({ id, type: "sign" })}
-                  onRequestReturn={(id) =>
-                    setPendingAction({ id, type: "return" })
-                  }
-                  onViewForms={(r) => setFormsFor(r)}
-                  onRetry={() => void refetch()}
-                />
-              ) : (
-                <AdmReferralsBoard
-                  rows={pageRows}
-                  loading={loading}
-                  isFetching={isFetching}
-                  error={error}
-                  search={search}
-                  laneFilter={laneFilter}
-                  actionId={actionId}
-                  onRequestSign={(id) => setPendingAction({ id, type: "sign" })}
-                  onRequestReturn={(id) =>
-                    setPendingAction({ id, type: "return" })
-                  }
-                  onViewForms={(r) => setFormsFor(r)}
-                  onRetry={() => void refetch()}
-                />
-              )}
-            </KanbanBoard>
+            <>
+              <AdmReferralsTable
+                rows={pageRows}
+                isFetching={isFetching}
+                error={error}
+                search={search}
+                laneFilter={laneFilter}
+                actionId={actionId}
+                activeRowId={drawerId}
+                onRequestSign={(id) => setPendingAction({ id, type: "sign" })}
+                onRequestReturn={(id) =>
+                  setPendingAction({ id, type: "return" })
+                }
+                onOpenRow={(r) => setDrawerId(r.id)}
+                onRetry={() => void refetch()}
+              />
+              <Pagination
+                currentPage={safePage}
+                totalItems={total}
+                pageSize={PAGE_SIZE}
+                onPageChange={setPage}
+              />
+            </>
           )}
-          <AdmPreviewModal
-            preview={preview}
-            onClose={() => setPreview(null)}
-            onOpenOfficial={(id) => setOfficialFormId(id)}
-          />
-          <AdmFormsModal
-            formsFor={formsFor}
-            onClose={() => setFormsFor(null)}
-            onOpenForm={openForm}
-            dismissable={preview === null && officialFormId === null && !gcOpen}
-          />
-          <OcForm01PreviewDialog
-            recordId={officialFormId}
-            onClose={() => setOfficialFormId(null)}
-          />
-          <GcForm03PreviewDialog
-            open={gcOpen}
-            data={gcData}
-            confirming={false}
-            onClose={() => {
-              setGcOpen(false);
-            }}
-            onConfirm={() => setGcOpen(false)}
-            viewOnly
-          />
-          <SignReturnConfirmDialog
-            pendingAction={pendingAction}
-            busyActionId={actionId}
-            pendingRow={pendingRow}
-            onClose={() => setPendingAction(null)}
-            onConfirm={(target) => {
-              setPendingAction(null);
-              if (target.type === "sign") void handleSign(target.id);
-              else void handleReturn(target.id, target.reason ?? "");
-            }}
-          />
-        </section>
-      </div>
-    </div>
+        </>
+      )}
+      <AdmPreviewModal
+        preview={preview}
+        onClose={() => setPreview(null)}
+        onOpenOfficial={(id) => setOfficialFormId(id)}
+      />
+      <AdmCaseDrawer
+        row={drawerRow}
+        onClose={() => setDrawerId(null)}
+        actionId={actionId}
+        onRequestSign={(id) => setPendingAction({ id, type: "sign" })}
+        onRequestReturn={(id) => setPendingAction({ id, type: "return" })}
+        onOpenForm={openForm}
+      />
+      <OcForm01PreviewDialog
+        recordId={officialFormId}
+        onClose={() => setOfficialFormId(null)}
+      />
+      <GcForm03PreviewDialog
+        open={gcOpen}
+        data={gcData}
+        confirming={false}
+        onClose={() => {
+          setGcOpen(false);
+        }}
+        onConfirm={() => setGcOpen(false)}
+        viewOnly
+      />
+      <SignReturnConfirmDialog
+        pendingAction={pendingAction}
+        busyActionId={actionId}
+        pendingRow={pendingRow}
+        onClose={() => setPendingAction(null)}
+        onConfirm={(target) => {
+          setPendingAction(null);
+          if (target.type === "sign") void handleSign(target.id);
+          else void handleReturn(target.id, target.reason ?? "");
+        }}
+      />
+    </section>
   );
 }

@@ -31,7 +31,7 @@ const KEY_FOR_SOURCE: Record<string, string[][]> = {
   intervention_alert: [["interventions-list"]],
   attendance: [["attendance-section-averages"], ["attendance-needs-attention"]],
 };
-const ALWAYS_KEYS: string[][] = [["principal-notifications"]];
+const ALWAYS_KEYS: string[][] = [["principal-notifications"], ["principal", "nav-counts"]];
 
 interface PrincipalNotification {
   id: string;
@@ -117,11 +117,25 @@ export function usePrincipalRealtime(enabled = true) {
     // the principal's intervention cohort. The page's live poll is the safety
     // net; these subscriptions make the board update instantly.
     let lastDeskInvalidated = 0;
+    let lastNavCounts = 0;
+    // Direct table frames bypass the notification fanout, so the sidebar dots
+    // need their own (throttled) refresh or a plain edit — a referral moved to
+    // another status, a risk snapshot written by the hourly sweep — would wait
+    // for the next poll.
+    function touchNavCounts() {
+      const now = Date.now();
+      if (now - lastNavCounts < 1_000) return;
+      lastNavCounts = now;
+      markRealtimeUpdate();
+      void queryClient.invalidateQueries({ queryKey: ["principal", "nav-counts"] });
+    }
+
     function touchInterventionDesk() {
       const now = Date.now();
       if (now - lastDeskInvalidated < 2_000) return;
       lastDeskInvalidated = now;
       void queryClient.invalidateQueries({ queryKey: ["interventions-list"] });
+      touchNavCounts();
     }
 
     try {
@@ -152,6 +166,31 @@ export function usePrincipalRealtime(enabled = true) {
           "postgres_changes",
           { event: "*", schema: "public", table: "CounselingSession" },
           () => touchInterventionDesk(),
+        )
+        // Referrals, ADM profiles, sections and risk snapshots all back a
+        // principal page (ADM boards, Assigning, risk boards); their frames are
+        // RLS-scoped to the principal desk, so a plain refresh of the tiny
+        // nav-counts map keeps the sidebar dot honest without waiting for the
+        // 60s poll.
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "Referral" },
+          () => touchNavCounts(),
+        )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "AdmLearnerProfile" },
+          () => touchNavCounts(),
+        )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "Section" },
+          () => touchNavCounts(),
+        )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "RiskSnapshot" },
+          () => touchNavCounts(),
         )
         .subscribe((status) => {
           realtimeOk.current = status === "SUBSCRIBED";

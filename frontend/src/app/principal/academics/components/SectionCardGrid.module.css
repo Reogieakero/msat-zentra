@@ -1,8 +1,8 @@
-/* Section board — one card per class section. A coloured grade chip and
-   sharing pill keep the board from reading as flat black-and-white, while the
-   three figures and the passing meter still carry the meaning and only a
-   below-threshold average or a non-zero at-risk count picks up a warning
-   colour. Flat card surface: no accent rail, no gradient wash. */
+/* Section board — one card per class section. The sharing state keeps the
+   board from reading as flat black-and-white, while the three figures and the
+   passing meter still carry the meaning and only a below-threshold average or
+   a non-zero at-risk count picks up a warning colour. Flat card surface: no
+   accent rail, no gradient wash. */
 
 .wrap {
   display: flex;
@@ -309,10 +309,18 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* Name + grade chip stack — same two-line identity the live card renders. */
+.skeletonTitle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1875rem;
+  min-width: 0;
+}
+
 .skeletonName {
   height: 0.9375rem;
   width: 7rem;
-  max-width: 60%;
+  max-width: 100%;
 }
 
 .skeletonSource {
@@ -348,10 +356,41 @@
   width: 2.5rem;
 }
 
+.skeletonMeterRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.skeletonMeter {
+  flex: 1 1 auto;
+  height: 0.1875rem;
+  border-radius: 9999px;
+}
+
+.skeletonMeterCaption {
+  flex-shrink: 0;
+  height: 0.5rem;
+  width: 3rem;
+}
+
+.skeletonFootRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.375rem;
+}
+
 .skeletonFoot {
   height: 0.75rem;
   width: 4.5rem;
-  margin-top: auto;
+}
+
+.skeletonFootArrow {
+  height: 0.875rem;
+  width: 0.875rem;
 }
 
 /* ---- Empty board -------------------------------------------------------- */

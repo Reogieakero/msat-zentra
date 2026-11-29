@@ -231,6 +231,30 @@
   background-color: #ef4444;
 }
 
+.tabDot[data-tone="violet"] {
+  background-color: #8b5cf6;
+}
+
+.tabDot[data-tone="teal"] {
+  background-color: #14b8a6;
+}
+
+.tabDot[data-tone="orange"] {
+  background-color: #f97316;
+}
+
+.tabDot[data-tone="pink"] {
+  background-color: #ec4899;
+}
+
+.tabDot[data-tone="cyan"] {
+  background-color: #06b6d4;
+}
+
+.tabDot[data-tone="lime"] {
+  background-color: #84cc16;
+}
+
 .tagActive .tabDot {
   opacity: 1;
   box-shadow: 0 0 0 3px color-mix(in oklch, #f59e0b 18%, transparent);

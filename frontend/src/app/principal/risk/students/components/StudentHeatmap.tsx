@@ -11,7 +11,6 @@ import {
   type RiskFactor,
 } from "@/services/principal/riskStudents.types";
 import { KanbanBoard } from "@/components/ui/kanban-board";
-import { Pill } from "@/components/ui/pill";
 import { PrincipalEmptyState } from "../../../components/PrincipalEmptyCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import styles from "./StudentHeatmap.module.css";
@@ -101,28 +100,23 @@ export function StudentHeatmap({
       title="Section Factor Heatmap"
       icon={<Grid3x3 size={14} aria-hidden="true" />}
       actions={
-        <>
-          <Pill tone="green" label="Data source">
-            Adviser-shared
-          </Pill>
-          <span className={styles.legend} aria-hidden="true">
-            <span className={styles.legendLabel}>Fewer</span>
-            <span className={styles.legendScale}>
-              {[0.18, 0.36, 0.54, 0.72, 0.9].map((step) => (
-                <span
-                  key={step}
-                  className={styles.legendSwatch}
-                  style={{
-                    backgroundColor: `color-mix(in srgb, var(--primary) ${Math.round(
-                      12 + step * 44,
-                    )}%, transparent)`,
-                  }}
-                />
-              ))}
-            </span>
-            <span className={styles.legendLabel}>More</span>
+        <span className={styles.legend} aria-hidden="true">
+          <span className={styles.legendLabel}>Fewer</span>
+          <span className={styles.legendScale}>
+            {[0.18, 0.36, 0.54, 0.72, 0.9].map((step) => (
+              <span
+                key={step}
+                className={styles.legendSwatch}
+                style={{
+                  backgroundColor: `color-mix(in srgb, var(--primary) ${Math.round(
+                    12 + step * 44,
+                  )}%, transparent)`,
+                }}
+              />
+            ))}
           </span>
-        </>
+          <span className={styles.legendLabel}>More</span>
+        </span>
       }
       ariaLabel="Section factor heatmap"
     >

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiClient, getAccessToken } from "@/lib/api/client";
+import { apiClient, AUTH_CHANGED_EVENT, getAccessToken } from "@/lib/api/client";
 import { decodeTokenIdentity, canSteerTermRole } from "@/lib/auth/roles";
 import {
   clearStoredTerm,
@@ -92,6 +92,19 @@ export function TermProvider({ children }: { children: React.ReactNode }) {
   const [activeTerm, setActiveTermState] = React.useState<ActiveTerm | null>(null);
   const [promptRequired, setPromptRequiredState] = React.useState(false);
   const [ready, setReady] = React.useState(false);
+  // `getAccessToken()` is a localStorage read, so a client-side sign-in (the
+  // login form only pushes a route) would otherwise leave this provider rendered
+  // against the signed-out session forever: `hasToken` stayed false, the
+  // school-year query never ran, and the School year panel read empty until a
+  // hard refresh. The auth event forces a re-render with the new token.
+  const [, setAuthVersion] = React.useState(0);
+
+  React.useEffect(() => {
+    const bump = () => setAuthVersion((v) => v + 1);
+    window.addEventListener(AUTH_CHANGED_EVENT, bump);
+    return () => window.removeEventListener(AUTH_CHANGED_EVENT, bump);
+  }, []);
+
 
   // Decoded fresh each render so login/logout/account switches are picked up
   // as soon as the provider re-renders (e.g. when LoginForm sets the prompt).

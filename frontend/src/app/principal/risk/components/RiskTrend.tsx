@@ -25,6 +25,7 @@ import { useTerm } from "@/lib/term/TermContext";
 import { KanbanBoard } from "@/components/ui/kanban-board";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Pill } from "@/components/ui/pill";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { RiskTrendData } from "@/services/principal/risk.types";
 import styles from "./RiskTrend.module.css";
 
@@ -153,7 +154,19 @@ export function RiskTrend() {
           hint="No risk history is available for adviser-shared learners in the active school year and term."
         />
       ) : isPending ? (
-        <div className={styles.skeleton} aria-hidden="true" />
+        <div className={styles.skeletonBody} aria-hidden="true">
+          <div className={styles.stats}>
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div key={index} className={styles.stat}>
+                <Skeleton className="h-2.5 w-24" />
+                <Skeleton className="mt-1 h-4 w-12" />
+                <Skeleton className="mt-1 h-2.5 w-20" />
+              </div>
+            ))}
+          </div>
+          <Skeleton className={styles.skeletonChart} />
+          <Skeleton className={styles.skeletonInsight} />
+        </div>
       ) : (
         <>
           <div className={styles.stats}>

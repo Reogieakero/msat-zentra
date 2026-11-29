@@ -23,11 +23,11 @@ import { useSearchParams } from "next/navigation";
 import { fetchSf10Records } from "@/services/registry/sf10.service";
 import { Sf10FolderGrid, Sf10RecordKanbanGrid } from "@/components/registry/sf10/sf10-folders";
 import { Sf10RecordOverlay } from "@/components/registry/sf10/Sf10RecordOverlay";
+import { Sf10SubmissionsBoard } from "@/components/registry/sf10/Sf10SubmissionsBoard";
 import {
   type Sf10Record,
   type Sf10Status,
 } from "@/services/registry/sf10.types";
-import assign from "@/app/principal/academics/assign/components/section-assignments.module.css";
 import styles from "@/components/registry/sf10/sf10.module.css";
 const STATUS_FILTERS: {
   key: Sf10Status | "all";
@@ -39,19 +39,38 @@ const STATUS_FILTERS: {
   { key: "available", label: "Available", tone: "green" },
   { key: "released", label: "Released", tone: "blue" },
 ];
+/**
+ * The desk's SF10 board comes in three scopes:
+ * - `records` — every filed form (the full desk board, status tabs shown);
+ * - `review`  — only the forms still in the verify/validate pipeline;
+ * - `vault`   — only the released forms (the archive).
+ */
+export type Sf10View = "records" | "review" | "vault";
+
+type StatusFilter = Sf10Status | "all" | "review";
+
+const FIXED_STATUS: Record<Exclude<Sf10View, "records">, StatusFilter> = {
+  review: "review",
+  vault: "released",
+};
+
 export function Sf10Page({
   desk,
   pageSize,
+  view = "records",
 }: {
   desk: "registrar" | "record-keeper";
   pageSize: number;
+  view?: Sf10View;
 }) {
   const [openRecordId, setOpenRecordId] = React.useState<string | null>(null);
   const searchParams = useSearchParams();
   const [queryInput, setQueryInput] = React.useState(searchParams.get("q") ?? "");
   const query = useDebouncedValue(queryInput.trim(), 300);
-  const [status, setStatusState] = React.useState<Sf10Status | "all">(
-    (searchParams.get("status") as Sf10Status | null) ?? "all",
+  // Scoped views lock the shelf; the full records board follows the URL.
+  const fixedStatus = view === "records" ? null : FIXED_STATUS[view];
+  const [status, setStatusState] = React.useState<StatusFilter>(
+    fixedStatus ?? (searchParams.get("status") as Sf10Status | null) ?? "all",
   );
   const pager = useUrlPager(0, {}, { searchParam: "q", extraParams: ["q", "status"] });
   const page = pager.page;
@@ -79,7 +98,10 @@ export function Sf10Page({
     setOpenRecordId(r.id);
   };
   const { data, isPending, isError, isPlaceholderData } = useQuery({
-    queryKey: [`${desk}-sf10`, page, query, status],
+    queryKey: [`${desk}-sf10`, view, page, query, status],
+    // The vault/review views render the submissions board, not the released-record
+    // shelf, so this query only runs on the records view.
+    enabled: view === "records",
     queryFn: ({ signal }) =>
       fetchSf10Records({
         page,
@@ -141,7 +163,14 @@ export function Sf10Page({
   const filteredTotal = data?.total ?? pageRows.length;
   const totalPages = Math.max(1, Math.ceil(filteredTotal / pageSize));
   const safePage = Math.min(page, totalPages);
-  const filtering = queryInput.trim().length > 0 || status !== "all";
+  const filtering = queryInput.trim().length > 0 || (fixedStatus === null && status !== "all");
+  // Records the scoped view is allowed to show — drives its true-empty state.
+  const scopedTotal =
+    view === "review"
+      ? counts.attach + counts.available
+      : view === "vault"
+        ? counts.released
+        : counts.total;
   // Both desks now share the record-keeper board layout (KPI kanban board +
   // records board + icon-only upload rail). Scope (grades) is enforced by the
   // backend per desk; the UI is identical.
@@ -159,7 +188,8 @@ export function Sf10Page({
       `${r.fullName} ${r.lrn} ${r.section}`.toLowerCase().includes(searchTerm),
     );
   }, [pageRows, searchTerm]);
-  if (!isPending && !isError && counts.total === 0) {
+  const showRecordsEmpty = view === "records" && !isPending && !isError && scopedTotal === 0;
+  if (showRecordsEmpty) {
     return (
       <section className={styles.page}>
         <PageEmptyCallout
@@ -173,9 +203,18 @@ export function Sf10Page({
             </Button>
           }
         >
-          No SF10 records yet. Upload a file to attach the first SF10 record filed by
-          the {deskLabel}.
+          No SF10 records yet. Upload a file to attach the first SF10 record filed by the{" "}
+          {deskLabel}.
         </PageEmptyCallout>
+      </section>
+    );
+  }
+  // The vault is the desk's accepted adviser originals — its own board, not the
+  // released-record shelf.
+  if (view === "vault") {
+    return (
+      <section className={styles.page}>
+        <Sf10SubmissionsBoard desk={desk} status="approved" />
       </section>
     );
   }
@@ -204,7 +243,10 @@ export function Sf10Page({
       </div>
     );
   };
-  const recordsFilters = (
+  // Scoped views (review / vault) have a locked shelf, so the status tabs
+  // belong to the full records board only.
+  const tabStatus: Sf10Status | "all" = status === "review" ? "all" : status;
+  const recordsFilters = fixedStatus !== null ? null : (
     <FilterTabs
       label="Filter by status"
       variant="tags"
@@ -221,14 +263,17 @@ export function Sf10Page({
                 ? counts.available
                 : counts.released,
       }))}
-      value={status}
+      value={tabStatus}
       onChange={setStatus}
     />
   );
   return (
     <section className={styles.page}>
       <div className={styles.stack}>
-        {recordKeeper ? (
+        {view === "review" ? (
+          <Sf10SubmissionsBoard desk={desk} status="pending" />
+        ) : null}
+        {view === "records" ? (
           <ShimmerGroup>
             <StatDeck
               ariaLabel="SF10 summary"
@@ -247,43 +292,8 @@ export function Sf10Page({
               loading={isPending}
             />
           </ShimmerGroup>
-        ) : (
-          <section className={assign.card} aria-label="SF10 summary">
-            <span className={assign.glowClip} aria-hidden="true">
-              <span className={assign.cardGlow} />
-            </span>
-            {isPending ? (
-              <ShimmerGroup>
-                <ul className={`${styles.tiles} relative`}>
-                  {Array.from({ length: 3 }).map((_, i) => (
-                    <li key={i}>
-                      <Skeleton className={styles.tileSkel} />
-                    </li>
-                  ))}
-                </ul>
-              </ShimmerGroup>
-            ) : (
-              <ul className={`${styles.tiles} relative`}>
-                <li className={styles.tile}>
-                  <span className={styles.tileValue}>{counts.attach}</span>
-                  <span className={styles.tileLabel}>Attached</span>
-                  <span className={styles.tileHint}>Uploaded files, stored as-is</span>
-                </li>
-                <li className={styles.tile}>
-                  <span className={styles.tileValue}>{counts.released}</span>
-                  <span className={styles.tileLabel}>Released</span>
-                  <span className={styles.tileHint}>Released to another school</span>
-                </li>
-                <li className={styles.tile}>
-                  <span className={styles.tileValue}>{counts.total}</span>
-                  <span className={styles.tileLabel}>Total records</span>
-                  <span className={styles.tileHint}>SF10 files filed by this desk</span>
-                </li>
-              </ul>
-            )}
-          </section>
-        )}
-        {recordKeeper ? (
+        ) : null}
+        {view === "records" && recordKeeper ? (
           <section className={styles.recordsBoard} aria-label="SF10 Records">
             <div className={styles.recordsToolbar}>
               {recordsFilters}
@@ -325,7 +335,7 @@ export function Sf10Page({
               />
             ) : null}
           </section>
-        ) : (
+        ) : view === "records" ? (
           <section className={styles.recordsSection} aria-labelledby="sf10-records">
             <div className={`${styles.listHead} relative`}>
               <div className={styles.listHeadText}>
@@ -367,7 +377,7 @@ export function Sf10Page({
               />
             )}
           </section>
-        )}
+        ) : null}
       </div>
       <Sf10RecordOverlay
         desk={desk}

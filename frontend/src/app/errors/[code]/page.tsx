@@ -1,14 +1,7 @@
 import { notFound } from "next/navigation";
 import { StatusPage, type StatusVariant } from "@/components/errors/StatusPage";
 
-const VALID: StatusVariant[] = ["401", "403", "404", "500"];
-
-const CODE_TO_PRESET: Record<string, StatusVariant> = {
-  "401": "403",
-  "403": "403",
-  "404": "404",
-  "500": "500",
-};
+const VALID: StatusVariant[] = ["401", "403", "404", "429", "500"];
 
 export default async function ErrorCodePage({
   params,
@@ -21,10 +14,10 @@ export default async function ErrorCodePage({
     notFound();
   }
 
-  const preset = CODE_TO_PRESET[code];
+  const preset = code as StatusVariant;
 
-  if (code === "401") {
-    return <StatusPage code={preset} backHref="/login" />;
+  if (preset === "401") {
+    return <StatusPage code="401" backHref="/login" />;
   }
 
   return <StatusPage code={preset} />;

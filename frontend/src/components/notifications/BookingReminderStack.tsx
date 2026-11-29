@@ -80,7 +80,7 @@ function hrefFor(
   }
   if (desk === "coordinator") {
     if (s.sourceTable === "adm_profiles") {
-      return `/coordinator/referrals/${encodeURIComponent(s.sourceId)}`;
+      return `/coordinator/referrals?highlight=${encodeURIComponent(s.sourceId)}`;
     }
     return `/coordinator/referrals?highlight=${encodeURIComponent(`referral:${s.sourceId}`)}`;
   }

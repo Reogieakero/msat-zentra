@@ -9,7 +9,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { TabletSmartphone } from "lucide-react";
-import { CoordinatorEmptyCard } from "../components/CoordinatorEmptyCard";
+import { DeskGateCard } from "@/components/shared/desk-gate-card/DeskGateCard";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api/client";
 import { toast } from "@/components/ui/sonner";
@@ -217,21 +217,34 @@ function CoordinatorDevicesPageInner() {
       aria-busy={devicesQuery.isPending || undefined}
     >
       {ledgerTrulyEmpty ? (
-        <CoordinatorEmptyCard
+        <DeskGateCard
           icon={TabletSmartphone}
           title="No devices issued yet"
-          hint={
+          subtitle="Your learning-device register is empty"
+          status="No devices"
+          tone="neutral"
+          description={
             showNeeds
               ? needsCountText
               : "Devices you issue to principal-approved cases will appear here."
           }
-          label="Learning devices"
+          facts={[
+            "Only principal-approved ADM cases are eligible for a device.",
+            "Issuing records the learner, device type, serial and condition.",
+            "Returned devices stay in the register with their return date.",
+          ]}
+          hint={showNeeds ? "Ready to issue" : undefined}
           action={
             showNeeds ? (
-              <Button onClick={() => setIssueOpen(true)}>Issue device</Button>
+              <Button
+                className="h-6 shrink-0 gap-1 px-2 text-[12px]"
+                onClick={() => setIssueOpen(true)}
+              >
+                Issue device
+              </Button>
             ) : undefined
           }
-          centered
+          fit
         />
       ) : (
         <>

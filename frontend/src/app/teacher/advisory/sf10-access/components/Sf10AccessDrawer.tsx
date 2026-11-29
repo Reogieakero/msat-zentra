@@ -1,17 +1,21 @@
 "use client";
 
 import * as React from "react";
-import { Download, Eye, FileSpreadsheet, FileText, History, Loader2 } from "lucide-react";
+import { Download, Eye, FileSpreadsheet, FileText, History, Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
 import { SidePanel } from "@/components/ui/side-panel";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
 import { SharedTermPill } from "@/components/shared/shared-term-pill";
 import { toast } from "@/components/ui/sonner";
+import { useDock } from "@/components/dock/dock-store";
 import { useTerm } from "@/lib/term/TermContext";
 import { formatManilaDateLong, formatManilaTime } from "@/lib/labels/datetime";
 import { useSf10History, type Sf10HistoryVersion } from "@/services/teacher/sf10Access.service";
-import { downloadSf10FileFromUrl } from "@/services/teacher/sf10Autofill.service";
+import {
+  downloadSf10FileFromUrl,
+  sendSf10Version,
+} from "@/services/teacher/sf10Autofill.service";
 import { StudentMascot } from "../../referrals/components/StudentMascot";
 import { fileExtOf, type Sf10DeskRow } from "./sf10-desk-row";
 import listStyles from "../../list/components/advisory-list.module.css";
@@ -28,18 +32,38 @@ interface Sf10AccessDrawerProps {
   onView: (fileUrl: string) => void;
 }
 
+/** Registry desk an advisee's SF10 is routed to, based on the grade band. */
+function deskLabelForGrade(gradeLevel: string | null | undefined): string {
+  if (!gradeLevel) return "record keeper";
+  const g = Number(gradeLevel.replace(/^G/, ""));
+  return g >= 11 ? "registrar" : "record keeper";
+}
+
 function VersionCard({
   version,
   name,
+  lrn,
+  sectionId,
+  recordId,
+  deskLabel,
   onView,
+  onSent,
 }: {
   version: Sf10HistoryVersion;
   name: string;
+  lrn: string;
+  sectionId: string;
+  recordId: string;
+  deskLabel: string;
   onView: (fileUrl: string) => void;
+  onSent: () => void;
 }) {
   const [busy, setBusy] = React.useState(false);
+  const [sending, setSending] = React.useState(false);
+  const dock = useDock();
   const fileUrl = version.fileUrl;
   const ext = fileUrl ? fileExtOf(fileUrl) || "file" : "file";
+  const submission = version.submission;
 
   async function save() {
     if (!fileUrl || busy) return;
@@ -59,6 +83,44 @@ function VersionCard({
     }
   }
 
+  async function send() {
+    if (!fileUrl || sending) return;
+    setSending(true);
+    // The hand-off reports through the shared dock — the drawer closes on
+    // success, so the dock is what tells the adviser it landed.
+    let taskId: string | null = null;
+    try {
+      taskId = dock.startTask({
+        kind: "sf10-request",
+        title: "Sending SF10",
+        description: `${name} · v${version.versionNumber} → ${deskLabel}`,
+      });
+    } catch {
+      taskId = null;
+    }
+    try {
+      await sendSf10Version({
+        sectionId,
+        lrn,
+        recordId,
+        versionNumber: version.versionNumber,
+      });
+      if (taskId) {
+        dock.completeTask(
+          taskId,
+          `${name} · version ${version.versionNumber} is waiting for the ${deskLabel} to review it.`,
+        );
+      }
+      onSent();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Try again in a moment.";
+      if (taskId) dock.failTask(taskId, message);
+      toast.error({ title: "Could not send this version", description: message });
+    } finally {
+      setSending(false);
+    }
+  }
+
   return (
     <li className="flex min-w-0 flex-col gap-2 rounded-md border border-border bg-card px-3 py-2">
       <div className="flex min-w-0 items-center gap-2">
@@ -73,6 +135,25 @@ function VersionCard({
         </span>
       </div>
       <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+        {submission ? (
+          <Pill
+            tone={
+              submission.status === "approved"
+                ? "green"
+                : submission.status === "rejected"
+                  ? "red"
+                  : "amber"
+            }
+            title={submission.note ?? undefined}
+            className="mr-auto"
+          >
+            {submission.status === "approved"
+              ? "Approved"
+              : submission.status === "rejected"
+                ? "Returned"
+                : "Pending review"}
+          </Pill>
+        ) : null}
         <Button
           type="button"
           size="sm"
@@ -102,6 +183,23 @@ function VersionCard({
           )}
           Download
         </Button>
+        {submission?.status === "approved" ? null : (
+          <Button
+            type="button"
+            size="sm"
+            className="h-6 gap-1 px-2 text-[12px]"
+            disabled={!fileUrl || sending}
+            onClick={send}
+            aria-label={`Send ${name}'s SF10 v${version.versionNumber} to the ${deskLabel}`}
+          >
+            {sending ? (
+              <Loader2 size={12} className="animate-spin" aria-hidden />
+            ) : (
+              <Send size={12} aria-hidden />
+            )}
+            {submission?.status === "rejected" ? "Send again" : `Send to ${deskLabel}`}
+          </Button>
+        )}
       </div>
     </li>
   );
@@ -132,6 +230,8 @@ export function Sf10AccessDrawer({
   const versions = historyQuery.data?.versions ?? [];
   const shownVersions = showAllVersions ? versions : versions.slice(0, 3);
   const busy = row ? downloading?.lrn === row.lrn : false;
+  const deskLabel = deskLabelForGrade(row?.gradeLevel);
+  const historyRecordId = historyQuery.data?.recordId ?? row?.record?.id ?? "";
 
   return (
     <SidePanel
@@ -297,7 +397,17 @@ export function Sf10AccessDrawer({
                               key={v.versionNumber}
                               version={v}
                               name={row.name}
+                              lrn={row.lrn}
+                              sectionId={row.sectionId}
+                              recordId={historyRecordId}
+                              deskLabel={deskLabel}
                               onView={onView}
+                              onSent={() => {
+                                void historyQuery.refetch();
+                                // A sent version closes the drawer; the shared
+                                // dock carries the outcome.
+                                onClose();
+                              }}
                             />
                           ))}
                         </ul>

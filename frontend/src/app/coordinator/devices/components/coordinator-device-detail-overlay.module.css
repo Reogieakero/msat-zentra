@@ -1,38 +1,15 @@
-/* Full-record device overlay — a proper information card: status-tinted
-   header band, learner identity, fact grid and the row's own actions. */
-
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-}
-
-.backdrop {
-  position: absolute;
-  inset: 0;
-  background-color: rgb(0 0 0 / 0.42);
-  backdrop-filter: blur(3px);
-  animation: detail-fade-in 140ms ease-out;
-}
+/* Full-record device drawer — a proper information card: status-tinted header
+   band, learner identity, fact grid and the card's own actions. The panel
+   shell (SidePanel) supplies the slide-in, backdrop and elevation. */
 
 .card {
   position: relative;
   display: flex;
-  width: min(32rem, 100%);
-  max-height: min(88vh, 44rem);
+  height: 100%;
+  min-height: 0;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 0.875rem;
   background-color: var(--card);
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.06),
-    0 24px 60px -20px rgb(0 0 0 / 0.35);
-  animation: detail-pop-in 170ms ease-out;
 }
 
 /* ── Header band ─────────────────────────────────────────────────────────── */
@@ -110,6 +87,8 @@
 
 .body {
   display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
   flex-direction: column;
   gap: 0.75rem;
   padding: 0.875rem;
@@ -167,6 +146,24 @@
   gap: 0.25rem;
 }
 
+.statusText {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #b45309;
+}
+
+.statusText[data-status="returned"] {
+  color: #15803d;
+}
+
+:global(.dark) .statusText {
+  color: #fbbf24;
+}
+
+:global(.dark) .statusText[data-status="returned"] {
+  color: #4ade80;
+}
+
 .overdueTag {
   display: inline-flex;
   align-items: center;
@@ -178,13 +175,6 @@
 
 :global(.dark) .overdueTag {
   color: #f87171;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem;
 }
 
 /* ── Fact grid ───────────────────────────────────────────────────────────── */
@@ -297,38 +287,10 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  flex-shrink: 0;
   justify-content: flex-end;
   gap: 0.5rem;
   padding: 0.75rem 0.875rem;
   border-top: 1px solid var(--border);
   background-color: color-mix(in oklch, var(--card) 88%, var(--muted));
-}
-
-/* ── Motion ──────────────────────────────────────────────────────────────── */
-
-@keyframes detail-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes detail-pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .backdrop,
-  .card {
-    animation: none;
-  }
 }

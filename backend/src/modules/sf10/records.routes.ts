@@ -43,10 +43,12 @@ router.get(
       const page = Math.max(1, Number(req.query.page) || 1);
       const pageSize = Math.min(Math.max(Number(req.query.pageSize) || 15, 1), 100);
       const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+      // `review` is a virtual shelf: every record still in the verify/validate
+      // pipeline (attached + available), i.e. everything not yet released.
       const status =
         typeof req.query.status === "string" &&
-        ["attach", "available", "released"].includes(req.query.status)
-          ? (req.query.status as "attach" | "available" | "released")
+        ["attach", "available", "released", "review"].includes(req.query.status)
+          ? (req.query.status as "attach" | "available" | "released" | "review")
           : null;
       res.json(await listRecords({ desk, page, pageSize, q, status }));
     } catch (e) {

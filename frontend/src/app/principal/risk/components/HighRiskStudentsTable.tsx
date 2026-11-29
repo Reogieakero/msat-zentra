@@ -12,35 +12,19 @@ import {
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table";
-import {
-  Search,
-  ShieldCheck,
-  SlidersHorizontal,
-} from "lucide-react";
+import { Search, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { PrincipalEmptyState } from "../../components/PrincipalEmptyCard";
 import { useTerm } from "@/lib/term/TermContext";
 import { usePersistentState } from "@/lib/hooks/usePersistentState";
 import { Button } from "@/components/ui/button";
-import { Pill, type PillTone } from "@/components/ui/pill";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { riskTone } from "@/lib/labels/status-tone";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { InsightCallout } from "@/components/ui/insight-callout";
-import {
-  Table,
-  TableBody,
-  TableHeader,
-  TableHead,
-  TableRow,
-  TableCell,
-} from "@/components/ui/table";
-import type { BackendStudent, RiskFactor } from "@/services/principal/riskStudents.types";
+import type {
+  BackendStudent,
+  RiskFactor,
+  RiskLevelKey,
+} from "@/services/principal/riskStudents.types";
 import { fetchAllRiskStudents } from "@/services/principal/riskStudents.service";
 import styles from "./HighRiskStudentsTable.module.css";
 import { KanbanBoard } from "@/components/ui/kanban-board";
@@ -57,10 +41,16 @@ const FACTOR_LABEL: Record<RiskFactor, string> = {
 const FACTOR_ORDER: RiskFactor[] = ["Academic", "Attendance", "Behavioral"];
 
 /** Same colour family the risk deck uses for each factor. */
-const FACTOR_TONE: Record<RiskFactor, PillTone> = {
-  Academic: "amber",
-  Attendance: "green",
-  Behavioral: "blue",
+const FACTOR_COLOR: Record<RiskFactor, string> = {
+  Academic: "#f59e0b",
+  Attendance: "#22c55e",
+  Behavioral: "#3b82f6",
+};
+
+const RISK_COLOR: Record<RiskLevelKey, string> = {
+  High: "#dc2626",
+  Moderate: "#f59e0b",
+  Low: "#16a34a",
 };
 
 /**
@@ -158,9 +148,9 @@ export function HighRiskStudentsTable() {
         id: "name",
         accessorFn: (row) => row.name,
         header: sortableHeader("Student"),
-        size: 240,
-        minSize: 240,
-        maxSize: 240,
+        size: 260,
+        minSize: 260,
+        maxSize: 260,
         cell: ({ row }) => (
           <div className={styles.studentCell}>
             <StudentMascot
@@ -169,12 +159,10 @@ export function HighRiskStudentsTable() {
               character={row.original.mascot ?? undefined}
               size={30}
             />
-            <div className={styles.studentMeta}>
+            <span className={styles.studentMeta}>
               <span className={styles.studentName}>{row.original.name}</span>
-              <Pill tone="neutral" label="LRN" className="w-fit">
-                {row.original.lrn}
-              </Pill>
-            </div>
+              <span className={styles.studentLrn}>{row.original.lrn}</span>
+            </span>
           </div>
         ),
       },
@@ -186,22 +174,25 @@ export function HighRiskStudentsTable() {
         minSize: 170,
         maxSize: 170,
         cell: ({ row }) => (
-          <Pill tone="green" label="Section">
-            {row.original.section}
-          </Pill>
+          <span className={styles.cellText}>{row.original.section}</span>
         ),
       },
       {
         id: "risk",
         accessorFn: (row) => row.riskLevel,
         header: sortableHeader("Risk"),
-        size: 120,
-        minSize: 120,
-        maxSize: 120,
+        size: 130,
+        minSize: 130,
+        maxSize: 130,
         cell: ({ row }) => (
-          <Pill tone={riskTone(row.original.riskLevel)} label="Risk level">
+          <span className={styles.riskTag}>
+            <span
+              className={styles.riskDot}
+              style={{ background: RISK_COLOR[row.original.riskLevel] }}
+              aria-hidden="true"
+            />
             {row.original.riskLevel}
-          </Pill>
+          </span>
         ),
       },
       {
@@ -210,39 +201,39 @@ export function HighRiskStudentsTable() {
         accessorFn: (row) =>
           FACTOR_ORDER.filter((factor) => row.factors[factor]).length,
         header: sortableHeader("Factors"),
-        size: 230,
-        minSize: 230,
-        maxSize: 230,
+        size: 260,
+        minSize: 260,
+        maxSize: 260,
         cell: ({ row }) => (
           <span className={styles.factors}>
             {FACTOR_ORDER.filter((factor) => row.original.factors[factor]).map(
               (factor) => {
                 const active = focus.factor === factor;
                 return (
-                  <Tooltip key={factor}>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        className={cn(styles.factorBtn, active && styles.factorBtnActive)}
-                        aria-pressed={active}
-                        aria-label={
-                          active
-                            ? `Stop focusing ${FACTOR_LABEL[factor]} factor`
-                            : `Focus ${FACTOR_LABEL[factor]} factor`
-                        }
-                        onClick={() => focus.toggleFactor(factor)}
-                      >
-                        <Pill tone={FACTOR_TONE[factor]}>{FACTOR_LABEL[factor]}</Pill>
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="top" sideOffset={6}>
-                      <span className="font-medium">
-                        {active
-                          ? `Stop focusing ${FACTOR_LABEL[factor].toLowerCase()}`
-                          : `Focus ${FACTOR_LABEL[factor].toLowerCase()} factor`}
-                      </span>
-                    </TooltipContent>
-                  </Tooltip>
+                  <button
+                    key={factor}
+                    type="button"
+                    className={cn(styles.factorBtn, active && styles.factorBtnActive)}
+                    aria-pressed={active}
+                    aria-label={
+                      active
+                        ? `Stop focusing ${FACTOR_LABEL[factor]} factor`
+                        : `Focus ${FACTOR_LABEL[factor]} factor`
+                    }
+                    title={
+                      active
+                        ? `Stop focusing ${FACTOR_LABEL[factor].toLowerCase()}`
+                        : `Focus ${FACTOR_LABEL[factor].toLowerCase()} factor`
+                    }
+                    onClick={() => focus.toggleFactor(factor)}
+                  >
+                    <span
+                      className={styles.factorDot}
+                      style={{ background: FACTOR_COLOR[factor] }}
+                      aria-hidden="true"
+                    />
+                    {FACTOR_LABEL[factor]}
+                  </button>
                 );
               },
             )}
@@ -281,25 +272,20 @@ export function HighRiskStudentsTable() {
         <>
           {`${level}-risk learners${focus.section ? ` in ${focus.section}` : ""}${
             focus.factor ? ` flagged for ${focus.factor.toLowerCase()}` : ""
-          } — click a factor pill to narrow the list.`}
+          } — click a factor to narrow the list.`}
         </>
       }
       actions={
-        <>
-          <Pill tone="green" label="Data source">
-            Adviser-shared
-          </Pill>
-          <div className={styles.searchWrap}>
-            <Search className={styles.searchIcon} aria-hidden />
-            <Input
-              className={styles.search}
-              placeholder="Search name or LRN…"
-              value={query}
-              onChange={(event) => applySearch(event.target.value)}
-              aria-label="Search at-risk students"
-            />
-          </div>
-        </>
+        <div className={styles.searchWrap}>
+          <Search className={styles.searchIcon} aria-hidden />
+          <Input
+            className={styles.search}
+            placeholder="Search name or LRN…"
+            value={query}
+            onChange={(event) => applySearch(event.target.value)}
+            aria-label="Search at-risk students"
+          />
+        </div>
       }
       footer={
         <Pagination
@@ -352,97 +338,99 @@ export function HighRiskStudentsTable() {
             </InsightCallout>
           </div>
         ) : (
-          <TooltipProvider delayDuration={100}>
-            <div className={`${styles.tableWrap} rounded-md border`}>
-              <Table className="w-full table-fixed">
-                <TableHeader className={styles.thead}>
-                  {headerGroups.map((headerGroup) => (
-                    <TableRow key={headerGroup.id} className={styles.headRow}>
-                      {headerGroup.headers.map((header) => (
-                        <TableHead
-                          key={header.id}
-                          style={{ width: header.getSize() }}
-                          aria-sort={
-                            header.column.getIsSorted() === "asc"
-                              ? "ascending"
-                              : header.column.getIsSorted() === "desc"
-                                ? "descending"
-                                : undefined
-                          }
-                        >
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(
-                                header.column.columnDef.header,
-                                header.getContext(),
-                              )}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableHeader>
-                <TableBody>
-                  {isPending ? (
-                    <SkeletonRows />
-                  ) : tableRows.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={columns.length} className={styles.empty}>
-                        No students on this page.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    tableRows.map((row, index) => (
-                      <TableRow
-                        key={row.id}
-                        className={styles.rowIn}
-                        style={{ animationDelay: `${60 + Math.min(index, 11) * 40}ms` }}
+          <div className={cn(styles.dataList, "rounded-lg border border-border bg-card dark:bg-transparent")}>
+            <table className="w-full border-collapse text-[13px]">
+              <thead>
+                <tr className="border-b border-border">
+                  {headerGroups.map((headerGroup) =>
+                    headerGroup.headers.map((header) => (
+                      <th
+                        key={header.id}
+                        scope="col"
+                        style={{ width: header.getSize() }}
+                        aria-sort={
+                          header.column.getIsSorted() === "asc"
+                            ? "ascending"
+                            : header.column.getIsSorted() === "desc"
+                              ? "descending"
+                              : undefined
+                        }
+                        className="px-4 py-2.5 text-left text-[12px] font-medium tracking-[0.02em] whitespace-nowrap text-muted-foreground"
                       >
-                        {row.getVisibleCells().map((cell) => (
-                          <TableCell
-                            key={cell.id}
-                            style={{ width: cell.column.getSize() }}
-                            className="truncate"
-                          >
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )}
+                      </th>
+                    )),
                   )}
-                </TableBody>
-              </Table>
-            </div>
-          </TooltipProvider>
+                </tr>
+              </thead>
+              <tbody>
+                {isPending ? (
+                  <SkeletonRows columnCount={columns.length} />
+                ) : tableRows.length === 0 ? (
+                  <tr>
+                    <td colSpan={columns.length} className={styles.empty}>
+                      No students on this page.
+                    </td>
+                  </tr>
+                ) : (
+                  tableRows.map((row, index) => (
+                    <tr
+                      key={row.id}
+                      className={cn(
+                        styles.rowIn,
+                        "border-b border-border/60 transition-colors duration-150 last:border-b-0 hover:bg-muted/60",
+                      )}
+                      style={{ animationDelay: `${60 + Math.min(index, 11) * 40}ms` }}
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <td
+                          key={cell.id}
+                          style={{ width: cell.column.getSize() }}
+                          className="px-4 py-2.5 align-middle"
+                        >
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      ))}
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </KanbanBoard>
   );
 }
 
-function SkeletonRows() {
+function SkeletonRows({ columnCount }: { columnCount: number }) {
   return (
     <>
       {Array.from({ length: 6 }).map((_, index) => (
-        <TableRow key={index}>
-          <TableCell>
+        <tr key={index} className="border-b border-border/60 last:border-b-0">
+          <td className="px-4 py-2.5 align-middle">
             <div className={styles.studentCell}>
-              <span className={styles.skelName} />
-              <span className={styles.skelLrn} />
+              <span className={styles.studentMeta}>
+                <span className={styles.skelName} data-slot="skeleton" />
+                <span className={styles.skelLrn} data-slot="skeleton" />
+              </span>
             </div>
-          </TableCell>
-          <TableCell>
-            <span className={styles.skelCell} style={{ width: "50%" }} />
-          </TableCell>
-          <TableCell>
-            <span className={styles.skelCell} style={{ width: "38%" }} />
-          </TableCell>
-          <TableCell>
-            <span className={styles.factors}>
-              <span className={styles.skelChip} />
-              <span className={styles.skelChip} />
-            </span>
-          </TableCell>
-        </TableRow>
+          </td>
+          {Array.from({ length: Math.max(0, columnCount - 1) }).map((__, cellIndex) => (
+            <td key={cellIndex} className="px-4 py-2.5 align-middle">
+              <span
+                className={styles.skelCell}
+                style={{ width: cellIndex === 0 ? "50%" : "38%" }}
+                data-slot="skeleton"
+              />
+            </td>
+          ))}
+        </tr>
       ))}
     </>
   );

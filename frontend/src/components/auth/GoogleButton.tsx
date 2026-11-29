@@ -10,8 +10,11 @@ import styles from "./GoogleButton.module.css";
 type PortalRole = "student" | "parent" | "staff";
 
 export interface GoogleButtonProps {
-  /** Portal the user is signing in/up through; scopes which roles may enter. */
-  role: PortalRole;
+  /**
+   * Portal the user is signing in/up through; scopes which roles may enter.
+   * Omit it on the unified /login page — the verified email's own role decides.
+   */
+  role?: PortalRole;
   intent: "login" | "signup";
   /** Button copy; defaults to the intent-appropriate label. */
   label?: string;
@@ -39,7 +42,8 @@ export function GoogleButton({
     setLoading(true);
     onError?.("");
     try {
-      window.sessionStorage.setItem("zentra.oauth.role", role);
+      if (role) window.sessionStorage.setItem("zentra.oauth.role", role);
+      else window.sessionStorage.removeItem("zentra.oauth.role");
       window.sessionStorage.setItem("zentra.oauth.intent", intent);
       const supabase = createAuthClient();
       const { error } = await supabase.auth.signInWithOAuth({

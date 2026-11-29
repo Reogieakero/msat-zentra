@@ -2,10 +2,10 @@
 
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CircleDot, FileText, Search, X } from "lucide-react";
+import { CircleDot, FileText, X } from "lucide-react";
 import { PrincipalEmptyState } from "../../../../components/PrincipalEmptyCard";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/search-field";
 import { KanbanBoard } from "@/components/ui/kanban-board";
 import { InsightCallout } from "@/components/ui/insight-callout";
 import { PrivacyNoticeDialog } from "@/components/privacy-notice-dialog";
@@ -104,21 +104,16 @@ export function RecordsHeatblocks({
                 <X size={12} aria-hidden />
               </button>
             ) : null}
-            <div className={styles.search}>
-              <Search className={styles.searchIcon} aria-hidden />
-              <Input
-                type="search"
-                placeholder="Search LRN or name"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setPage(1);
-                }}
-                aria-label="Search students"
-                className={`${styles.searchInput} rounded-[16px]`}
-                style={{ height: "2rem" }}
-              />
-            </div>
+            <SearchField
+              value={query}
+              onChange={(nextValue) => {
+                setQuery(nextValue);
+                setPage(1);
+              }}
+              placeholder="Search LRN or name"
+              aria-label="Search students"
+              className="w-60"
+            />
           </div>
         }
         ariaLabel="Anecdotal records"

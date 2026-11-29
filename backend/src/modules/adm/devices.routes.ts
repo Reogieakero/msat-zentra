@@ -5,6 +5,7 @@ import { etag } from "../../lib/etag.js";
 import { CACHE_TAGS, CACHE_TTLS } from "../../lib/cacheTags.js";
 import { validate } from "../../middleware/validate.js";
 import { resolvePageSize } from "./adm.repository.js";
+import { scopedYearId } from "../../lib/termScope.js";
 import { admDevicesQuerySchema, deviceIssueSchema, deviceReturnSchema } from "./adm.schemas.js";
 import { issueDevice, listDevices, returnDevice } from "../../services/adm/devices.service.js";
 
@@ -80,7 +81,12 @@ router.get(
       const limit = hasPaging ? resolvePageSize(req) : 0;
       const page = Math.max(1, Number(query.page) || 1);
       const orderOldest = query.order === "oldest";
-      res.json(await listDevices({ q, statusParam, hasPaging, limit, page, orderOldest }));
+      res.json(
+        await listDevices(
+          { q, statusParam, hasPaging, limit, page, orderOldest },
+          await scopedYearId(req),
+        ),
+      );
     } catch (e) {
       next(e);
     }

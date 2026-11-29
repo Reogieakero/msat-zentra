@@ -7,9 +7,8 @@ import { FileSignature, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KanbanBoard } from "@/components/ui/kanban-board";
-import { Pill } from "@/components/ui/pill";
 import { apiClient } from "@/lib/api/client";
-import { formatSection } from "@/lib/utils";
+import { formatGrade, formatSection } from "@/lib/utils";
 import type { RegistryDesk } from "@/services/registry/overview.service";
 import assign from "@/app/principal/academics/assign/components/section-assignments.module.css";
 import styles from "./FinalGradeApprovals.module.css";
@@ -101,35 +100,44 @@ export function FinalGradeApprovals({
       </p>
     </div>
   ) : (
-    <ul className={styles.list}>
-      {viewable.map((g) => (
-        <li key={g.id} className={styles.item} onClick={goFinals}>
-          <div className={styles.itemInfo}>
-            <span className={styles.itemName}>{g.name}</span>
-            <span className={styles.itemMeta}>
-              <Pill label="Section">{formatSection(g.section)}</Pill>
-              <Pill label="Term">{g.term}</Pill>
-            </span>
-          </div>
-          <Pill tone="amber" label="Final grade" className="tabular-nums">
-            {g.overall ?? "—"}
-          </Pill>
-        </li>
-      ))}
-    </ul>
+    <div className={styles.listWrap}>
+      <div className={styles.listHead} aria-hidden>
+        <span>Student</span>
+        <span className={styles.colSection}>Section</span>
+        <span className={styles.colTerm}>Term</span>
+        <span className={styles.alignEnd}>Final grade</span>
+      </div>
+      <ul className={styles.list} aria-label="Learners with locked final grades">
+        {viewable.map((g) => (
+          <li key={g.id} className={styles.item}>
+            <button type="button" className={styles.itemBtn} onClick={goFinals}>
+              <span className={styles.itemStudent}>
+                <span className={styles.itemName}>{g.name}</span>
+                <span className={styles.itemMeta}>{formatGrade(g.gradeLevel)}</span>
+              </span>
+              <span className={styles.itemSection} title={formatSection(g.section)}>
+                {formatSection(g.section)}
+              </span>
+              <span className={styles.itemTerm}>{g.term}</span>
+              <span className={styles.itemFinal}>{g.overall ?? "—"}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 
   if (kanban) {
     return (
       <KanbanBoard
         className="flex-1"
-        title="Final Grade Approvals"
+        title="Final Locked Grades"
         icon={
           <span className="text-primary" aria-hidden>
             <FileSignature size={14} />
           </span>
         }
-        description="Students whose grades are fully locked and ready for you to view."
+        description="Learners whose term grades are fully locked — ready for you to view."
       >
         <div className={styles.kanbanBody}>{body}</div>
         {viewable.length > 0 && (
@@ -152,10 +160,10 @@ export function FinalGradeApprovals({
         <div className={`${styles.header} relative`}>
           <div className={styles.headerText}>
             <h2 id="overview-finals-ready" className="text-base font-semibold">
-              Final Grade Approvals
+              Final Locked Grades
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Students whose grades are fully locked and ready for you to view.
+              Learners whose term grades are fully locked — ready for you to view.
             </p>
           </div>
         </div>

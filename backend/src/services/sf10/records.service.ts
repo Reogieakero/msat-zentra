@@ -198,7 +198,8 @@ export interface RecordsQuery {
   page: number;
   pageSize: number;
   q: string;
-  status: "attach" | "available" | "released" | null;
+  /** `review` = every record still in the verify/validate pipeline. */
+  status: "attach" | "available" | "released" | "review" | null;
 }
 
 export async function listRecords(query: RecordsQuery) {
@@ -215,7 +216,11 @@ export async function listRecords(query: RecordsQuery) {
   const where: Prisma.Sf10RecordWhereInput = {
     ...deskWhere,
     ...archivedWhere,
-    ...(status ? { status } : {}),
+    ...(status
+      ? status === "review"
+        ? { status: { in: ["attach", "available"] as const } }
+        : { status }
+      : {}),
     ...(q
       ? {
           OR: [
@@ -881,49 +886,64 @@ async function storeSf10UploadTx(
     payload?: OcrPayload | null;
   },
 ) {
-  // One record per (LRN, desk): each desk files and keeps its own file. The
-  // LRN is the record's identity — no learner account is referenced or made.
-  const row = await tx.sf10Record.upsert({
-    where: { lrn_desk: { lrn: input.lrn, desk: input.desk } },
-    create: {
-      lrn: input.lrn,
-      learnerName: input.learnerName,
-      gradeLevel: input.gradeLevel as never,
-      desk: input.desk,
-      source: input.source,
-      // Storage model: an upload is stored as-is (attached). No approvals,
-      // no middle state — release archives it straight from attached.
-      status: "attach",
-      uploadedFileUrl: input.fileUrl,
-      uploadedAt: new Date(),
-      validatedBy: null,
-      validatedAt: null,
-      ...(input.payload ? { ocrExtractedData: input.payload as unknown as Prisma.InputJsonValue } : {}),
-    },
-    update: {
-      learnerName: input.learnerName ?? undefined,
-      gradeLevel: (input.gradeLevel ?? undefined) as never,
-      source: input.source,
-      uploadedFileUrl: input.fileUrl,
-      uploadedAt: new Date(),
-      // Re-uploads stay stored as-is too — never kicked back to approvals.
-      status: "attach",
-      verifiedBy: null,
-      verifiedAt: null,
-      validatedBy: null,
-      validatedAt: null,
-      releasedAt: null,
-      archivedAt: null,
-      ...(input.payload ? { ocrExtractedData: input.payload as unknown as Prisma.InputJsonValue } : {}),
-    },
+  // One OPEN record per (LRN, desk): each desk files and keeps its own file.
+  // The LRN is the record's identity — no learner account is referenced or
+  // made. A released record is archived, so a later school year files into a
+  // fresh open row instead of rewriting the vault copy (the partial unique
+  // index `Sf10Record_open_lrn_desk_key` enforces exactly one open row).
+  const open = await tx.sf10Record.findFirst({
+    where: { lrn: input.lrn, desk: input.desk, archivedAt: null },
+    select: { id: true },
   });
+  const row = open
+    ? await tx.sf10Record.update({
+        where: { id: open.id },
+        data: {
+          learnerName: input.learnerName ?? undefined,
+          gradeLevel: (input.gradeLevel ?? undefined) as never,
+          source: input.source,
+          uploadedFileUrl: input.fileUrl,
+          uploadedAt: new Date(),
+          // Re-uploads stay stored as-is too — never kicked back to approvals.
+          status: "attach",
+          verifiedBy: null,
+          verifiedAt: null,
+          validatedBy: null,
+          validatedAt: null,
+          releasedAt: null,
+          archivedAt: null,
+          ...(input.payload ? { ocrExtractedData: input.payload as unknown as Prisma.InputJsonValue } : {}),
+        },
+      })
+    : await tx.sf10Record.create({
+        data: {
+          lrn: input.lrn,
+          learnerName: input.learnerName,
+          gradeLevel: input.gradeLevel as never,
+          desk: input.desk,
+          source: input.source,
+          // Storage model: an upload is stored as-is (attached). No approvals,
+          // no middle state — release archives it straight from attached.
+          status: "attach",
+          uploadedFileUrl: input.fileUrl,
+          uploadedAt: new Date(),
+          validatedBy: null,
+          validatedAt: null,
+          ...(input.payload ? { ocrExtractedData: input.payload as unknown as Prisma.InputJsonValue } : {}),
+        },
+      });
   const existing = await tx.sf10RecordVersion.count({ where: { sf10RecordId: row.id } });
   const nextVersion = existing + 1;
   await tx.sf10RecordVersion.create({
     data: {
       sf10RecordId: row.id,
       versionNumber: nextVersion,
-      dataSnapshot: (row.ocrExtractedData as object) ?? {},
+      // The snapshot carries the file this version was filed from, so a later
+      // re-upload doesn't rewrite the scan an older version points at.
+      dataSnapshot: {
+        ...((row.ocrExtractedData as object) ?? {}),
+        uploadedFileUrl: input.fileUrl,
+      },
       changedBy: input.userId,
       changeReason: input.changeReason,
     },
@@ -1159,7 +1179,7 @@ export async function uploadAuto(
 }
 
 export async function listVersions(ctx: Sf10Context, recordId: string) {
-  await assertRecordAccess(recordId, ctx);
+  const record = await assertRecordAccess(recordId, ctx);
   if (ctx.role === "adviser") await assertAdviserSf10Access(ctx.userId, recordId);
   const versions = await prisma.sf10RecordVersion.findMany({
     where: { sf10RecordId: recordId },
@@ -1169,9 +1189,38 @@ export async function listVersions(ctx: Sf10Context, recordId: string) {
       changedBy: true,
       changeReason: true,
       changedAt: true,
+      dataSnapshot: true,
     },
   });
-  return { versions };
+  return {
+    versions: versions.map((v) => {
+      // The file each version holds: an auto-fill snapshot keeps its own
+      // rendered file; uploads fall back to the file stored with the record
+      // (and to the snapshot's copy of it when the record was re-uploaded
+      // since, so an older version never shows the newer scan).
+      const snapshot = (v.dataSnapshot ?? {}) as {
+        generatedFileUrl?: unknown;
+        uploadedFileUrl?: unknown;
+      };
+      const generated =
+        typeof snapshot.generatedFileUrl === "string" && snapshot.generatedFileUrl.length > 0
+          ? snapshot.generatedFileUrl
+          : null;
+      const uploaded =
+        generated ??
+        (typeof snapshot.uploadedFileUrl === "string" && snapshot.uploadedFileUrl.length > 0
+          ? snapshot.uploadedFileUrl
+          : record.uploadedFileUrl);
+      return {
+        versionNumber: v.versionNumber,
+        changedBy: v.changedBy,
+        changeReason: v.changeReason,
+        changedAt: v.changedAt,
+        fileUrl: uploaded,
+        fileKind: generated ? ("generated" as const) : ("uploaded" as const),
+      };
+    }),
+  };
 }
 
 export async function getOcrResult(ctx: Sf10Context, recordId: string) {
@@ -1275,6 +1324,116 @@ export interface AutoFillWriteResult {
   wasVerified: boolean;
   /** Grades matched the last auto-fill, so no new version was appended. */
   unchanged?: boolean;
+  /** The write went into a new open record opened from a released one. */
+  carriedForward?: boolean;
+}
+
+/**
+ * Start this school year's SF10 for a learner whose previous form is already
+ * released into the vault.
+ *
+ * A released record is the archival copy for that year and is never rewritten
+ * (its release, signature trail and audit stay intact). Instead the first
+ * auto-fill after release opens a NEW record for the same LRN and desk, seeded
+ * with the released form's identity, file and every grade block read out of it,
+ * so the adviser's fill appends the new year on top of the old grades. Version
+ * 1 of the new record is that carried copy and points back at its source.
+ *
+ * Idempotent: an already-open record for the learner is reused, so a re-run
+ * (or two advisers filling at once) never stacks open forms.
+ */
+async function carryForwardReleasedRecord(
+  ctx: Sf10Context,
+  releasedId: string,
+  gradeLevel: string | null,
+): Promise<string> {
+  const released = await prisma.sf10Record.findUnique({
+    where: { id: releasedId },
+    select: {
+      id: true,
+      lrn: true,
+      learnerName: true,
+      gradeLevel: true,
+      desk: true,
+      status: true,
+      uploadedFileUrl: true,
+      ocrExtractedData: true,
+    },
+  });
+  if (!released) throw new AppError(404, "NOT_FOUND", "SF10 record not found");
+  if (released.status !== "released") return released.id;
+  // A released form already carrying this grade is this school year's closed
+  // form — re-filling must not spawn a second copy of the same year. Only a
+  // form for an EARLIER grade is carried forward (G7 form when filling G8, the
+  // SHS form filed as G11 when writing G12).
+  if (gradeLevel && released.gradeLevel && String(released.gradeLevel) === gradeLevel) {
+    throw new AppError(
+      409,
+      "SF10_RELEASED",
+      "This SF10 record was already released and cannot be auto-filled.",
+    );
+  }
+
+  const open = await prisma.sf10Record.findFirst({
+    where: { lrn: released.lrn, desk: released.desk, archivedAt: null },
+    select: { id: true },
+  });
+  if (open) return open.id;
+
+  const payload = (released.ocrExtractedData ?? null) as OcrPayload | null;
+  const created = await prisma.$transaction(async (tx) => {
+    const row = await tx.sf10Record.create({
+      data: {
+        lrn: released.lrn,
+        learnerName: released.learnerName,
+        // The grade on the file stays the highest one it classifies; the fill
+        // below is what actually writes the new year's block.
+        gradeLevel: (gradeLevel ?? released.gradeLevel ?? null) as never,
+        desk: released.desk,
+        source: "auto_populated",
+        status: "attach",
+        uploadedFileUrl: released.uploadedFileUrl,
+        uploadedAt: new Date(),
+        currentVersion: 1,
+        ...(payload ? { ocrExtractedData: payload as unknown as Prisma.InputJsonValue } : {}),
+      },
+      select: { id: true },
+    });
+    await tx.sf10RecordVersion.create({
+      data: {
+        sf10RecordId: row.id,
+        versionNumber: 1,
+        dataSnapshot: {
+          ...((payload ?? {}) as object),
+          carriedFromRecordId: released.id,
+        },
+        changedBy: ctx.userId,
+        changeReason: "Carried forward from the released SF10",
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        userId: ctx.userId,
+        actionType: "sf10_update",
+        sourceTable: "sf10_records",
+        sourceId: row.id,
+        reason: `SF10 carried forward from released record ${released.id} (LRN ${released.lrn})`,
+      },
+    });
+    return row;
+  }, SF10_TX_OPTS);
+
+  // The banded desk owns the new open form, so tell it what just appeared
+  // rather than letting the vault copy look like it vanished.
+  await fanoutToRole(released.desk === "record_keeper" ? "record_keeper" : "registrar", {
+    sourceTable: "sf10_records",
+    action: "autofill",
+    message: `SF10 carried forward for ${released.learnerName ?? released.lrn} — a new open form was started from the released copy.`,
+    sourceId: created.id,
+    excludeUserId: ctx.userId,
+  });
+
+  return created.id;
 }
 
 /**
@@ -1391,9 +1550,17 @@ export async function applyAutoFilledSubjects(
      * the form's header too, not just the subject rows.
      */
     header?: { sectionName: string; schoolYear: string; adviserName: string | null };
+    /**
+     * The caller may append this school year's grades to a learner whose form
+     * is already released: instead of failing, a new open record is started
+     * from the released copy (`carryForwardReleasedRecord`) and written there,
+     * leaving the vault copy untouched. Passed by the adviser auto-fill/template
+     * flows only — a caller that did not prove advisory access still gets 409.
+     */
+    carryForwardReleased?: boolean;
   },
 ): Promise<AutoFillWriteResult> {
-  const record = await assertRecordAccess(recordId, ctx, {
+  let record = await assertRecordAccess(recordId, ctx, {
     skipGradeBand: options?.skipGradeBandCheck === true,
   });
   // Advisory desks (role `adviser`, or a `subject_teacher` who advises the
@@ -1404,12 +1571,28 @@ export async function applyAutoFilledSubjects(
   ) {
     await assertAdviserSf10Access(ctx.userId, recordId);
   }
+  let carriedForward = false;
   if (record.status === "released") {
-    throw new AppError(
-      409,
-      "SF10_RELEASED",
-      "This SF10 record was already released and cannot be auto-filled.",
+    if (!options?.carryForwardReleased) {
+      throw new AppError(
+        409,
+        "SF10_RELEASED",
+        "This SF10 record was already released and cannot be auto-filled.",
+      );
+    }
+    // The released row stays the vault copy for its school year; this year's
+    // grades go into a fresh open record seeded from it.
+    const carriedId = await carryForwardReleasedRecord(
+      ctx,
+      record.id,
+      gradeLevel,
     );
+    if (carriedId !== record.id) {
+      record = await assertRecordAccess(carriedId, ctx, {
+        skipGradeBand: options?.skipGradeBandCheck === true,
+      });
+      carriedForward = true;
+    }
   }
 
   const prior = record.ocrExtractedData as unknown as OcrPayload | null;
@@ -1452,13 +1635,14 @@ export async function applyAutoFilledSubjects(
     Date.now() - lastFilledAt < AUTOFILL_DUPLICATE_WINDOW_MS;
   if (unchanged) {
     return {
-      recordId,
+      recordId: record.id,
       version: record.currentVersion,
       status: record.status,
       replaced,
       added,
       wasVerified: false,
       unchanged: true,
+      ...(carriedForward ? { carriedForward: true } : {}),
     };
   }
 
@@ -1528,18 +1712,28 @@ export async function applyAutoFilledSubjects(
 
   const wasVerified = record.status === "available";
   const version = await storeOcrPayload(
-    recordId,
+    record.id,
     ctx.userId,
     payload,
-    "SF10 auto-filled from locked grades",
+    carriedForward
+      ? "SF10 auto-filled from locked grades (carried forward from the released form)"
+      : "SF10 auto-filled from locked grades",
   );
   if (wasVerified) {
     await prisma.sf10Record.update({
-      where: { id: recordId },
+      where: { id: record.id },
       data: { verifiedBy: null, verifiedAt: null },
     });
   }
-  return { recordId, version, status: record.status, replaced, added, wasVerified };
+  return {
+    recordId: record.id,
+    version,
+    status: record.status,
+    replaced,
+    added,
+    wasVerified,
+    ...(carriedForward ? { carriedForward: true } : {}),
+  };
 }
 
 export async function getSubjectMap(ctx: Sf10Context, recordId: string) {

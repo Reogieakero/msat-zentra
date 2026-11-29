@@ -29,7 +29,14 @@ function percent(value: number, of: number | undefined): number {
  * released, and the academic footprint (sections / subjects). Each cell links
  * to the desk page that owns that number.
  */
-export function RegistryRecordsLedger({ desk }: { desk: RegistryDesk }) {
+export function RegistryRecordsLedger({
+  desk,
+  columns = 2,
+}: {
+  desk: RegistryDesk;
+  /** Cells per row — 2 by default so each figure keeps a readable label + meter. */
+  columns?: 2 | 4;
+}) {
   const { data, isPending, isError } = useQuery(registryOverviewQuery(desk));
   const base = registryBase(desk);
 
@@ -68,6 +75,7 @@ export function RegistryRecordsLedger({ desk }: { desk: RegistryDesk }) {
 
   return (
     <KanbanBoard
+      className="flex-1"
       title="Records Health"
       icon={
         <span className="text-muted-foreground" aria-hidden>
@@ -77,7 +85,7 @@ export function RegistryRecordsLedger({ desk }: { desk: RegistryDesk }) {
       description="Lifecycle coverage behind the queues — approval and release progress plus the band's academic footprint."
       ariaLabel="Records health"
     >
-      <div className={styles.ledgerGrid}>
+      <div className={styles.ledgerGrid} data-columns={columns}>
         {isPending
           ? Array.from({ length: 4 }).map((_, index) => (
               <div key={index} className={styles.ledgerCell} aria-hidden>

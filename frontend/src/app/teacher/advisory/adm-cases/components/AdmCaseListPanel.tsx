@@ -60,6 +60,7 @@ export function AdmCaseListPanel({
           </span>
           <div className={styles.titleText}>
             <h2 className={styles.title}>ADM cases</h2>
+            <p className={styles.subtitle}>Enrollment monitoring stage only</p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">

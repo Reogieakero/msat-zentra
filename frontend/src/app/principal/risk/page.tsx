@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight, ListFilter } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { useTerm } from "@/lib/term/TermContext";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
 import { Button } from "@/components/ui/button";
+import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import { PrincipalPageHeader } from "../components/PrincipalPageHeader";
 import type { RiskBoardData } from "@/services/principal/risk.types";
 import { RiskFocusProvider } from "./components/risk-focus";
@@ -49,38 +50,33 @@ export default function PrincipalRiskBoardPage() {
 
   return (
     <RiskFocusProvider>
-      <section className={styles.page}>
-        <PrincipalPageHeader
-          title="Risk Monitoring"
-          description="Live risk signals across adviser-shared sections. Focus a level, factor or section and every board below follows."
-          actions={
-            <>
-              <Button size="sm" className="h-6 px-2 text-[12px]" asChild>
-                <Link href="/principal/risk/students">
-                  <ListFilter aria-hidden="true" />
-                  Learner heatmap
-                </Link>
-              </Button>
+      <ShimmerGroup>
+        <section className={styles.page}>
+          <PrincipalPageHeader
+            title="Risk Monitoring"
+            description="Live risk signals across adviser-shared sections. Focus a level, factor or section and every board below follows."
+            divider={false}
+            actions={
               <Button variant="secondary" size="sm" className="h-6 px-2 text-[12px]" asChild>
                 <Link href="/principal/risk/interventions">
                   Interventions
                   <ArrowUpRight aria-hidden="true" />
                 </Link>
               </Button>
-            </>
-          }
-        />
+            }
+          />
 
-        <RiskHero />
+          <RiskHero />
 
-        <RiskLevelDistribution />
+          <RiskLevelDistribution />
 
-        <RiskTrend />
+          <RiskTrend />
 
-        <div id="risk-learners" className={styles.learnerAnchor}>
-          <HighRiskStudentsTable />
-        </div>
-      </section>
+          <div id="risk-learners" className={styles.learnerAnchor}>
+            <HighRiskStudentsTable />
+          </div>
+        </section>
+      </ShimmerGroup>
     </RiskFocusProvider>
   );
 }

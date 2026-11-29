@@ -7,16 +7,8 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { createAuthClient } from "@/lib/supabase/client";
 import { PH_MOBILE_MESSAGE, isValidPhMobile, sanitizePhoneInput } from "@/lib/phone";
-import { NAME_SUFFIX_OPTIONS } from "@/lib/nameSuffix";
 import styles from "../../complete/complete.module.css";
 
 /**
@@ -25,7 +17,6 @@ import styles from "../../complete/complete.module.css";
  */
 export default function CompleteTeacherGoogleSignupPage() {
   const [fullName, setFullName] = React.useState("");
-  const [suffix, setSuffix] = React.useState("");
   const [contactNumber, setContactNumber] = React.useState("");
   const [employeeId, setEmployeeId] = React.useState("");
   const [department, setDepartment] = React.useState("");
@@ -74,7 +65,6 @@ export default function CompleteTeacherGoogleSignupPage() {
         body: JSON.stringify({
           supabaseAccessToken: accessToken,
           fullName,
-          suffix: suffix || undefined,
           contactNumber: contactNumber || undefined,
           employeeId: employeeId || undefined,
           department: department || undefined,
@@ -141,23 +131,6 @@ export default function CompleteTeacherGoogleSignupPage() {
             onChange={(e) => setFullName(e.target.value)}
             required
           />
-        </div>
-
-        <div className={styles.field}>
-          <Label htmlFor="suffix">Suffix (optional)</Label>
-          <Select value={suffix || "none"} onValueChange={(v) => setSuffix(v === "none" ? "" : v)}>
-            <SelectTrigger id="suffix" className="h-8 w-full text-sm">
-              <SelectValue placeholder="None" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">None</SelectItem>
-              {NAME_SUFFIX_OPTIONS.map((option) => (
-                <SelectItem key={option} value={option}>
-                  {option}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
         </div>
 
         <div className={styles.field}>

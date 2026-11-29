@@ -1,6 +1,5 @@
-/* Schedule desk shell styles. The board itself lives in
-   schedule-board.module.css; this file keeps the page wrapper and the review
-   overlay body. */
+/* Schedule desk shell styles — the page wrapper for the section workspace and
+   its weekly grid. */
 
 .page {
   display: flex;

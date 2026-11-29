@@ -14,177 +14,15 @@
   min-height: 100%;
 }
 
-/* ------------------------------------------------------- request strip -- */
-
-.requestStrip {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background-color: var(--card);
-}
-
-.stripHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.375rem 0.75rem;
-  padding: 0.5rem 0.875rem;
-  border-bottom: 1px solid var(--border);
-  background-color: color-mix(in oklch, var(--muted) 45%, transparent);
-}
-
-/* Dark mode: the request panel and workbench sit flush on the page surface
-   instead of painting their own lighter band. */
-:global(.dark) .requestStrip,
-:global(.dark) .board,
-:global(.dark) .stripHead,
-:global(.dark) .boardTitleRow {
-  background-color: transparent;
-}
-
-.stripTitle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4375rem;
-  font-size: 0.8125rem;
-  font-weight: 650;
-  color: var(--foreground);
-}
-
-.requestCards {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.625rem;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-}
-
-.requestCard {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4375rem;
-  min-width: 0;
-  padding: 0.625rem 0.75rem 0.6875rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background-color: color-mix(in oklch, var(--muted) 18%, var(--card));
-  cursor: pointer;
-  text-align: left;
-  transition:
-    border-color 150ms ease-out,
-    box-shadow 150ms ease-out,
-    transform 150ms ease-out;
-}
-
-:global(.dark) .requestCard {
-  background-color: color-mix(in oklch, var(--muted) 30%, var(--card));
-}
-
-.requestCard:hover {
-  border-color: color-mix(in oklch, #f59e0b 38%, var(--border));
-  box-shadow: 0 6px 18px -12px rgba(0, 0, 0, 0.35);
-}
-
-.requestCard:active {
-  transform: translateY(1px);
-}
-
-.requestCard:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.requestCardActive,
-.requestCardActive:hover {
-  border-color: #f59e0b;
-  box-shadow: inset 0 0 0 1px #f59e0b;
-}
-
-.requestCardHead {
-  display: flex;
-  align-items: center;
-  gap: 0.4375rem;
-  min-width: 0;
-}
-
-.requestCardWho {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-
-.requestCardName {
-  font-size: 0.75rem;
-  font-weight: 650;
-  color: var(--foreground);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.requestCardMeta {
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.requestCardReason {
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.progress {
-  display: block;
-  height: 0.3125rem;
-  border-radius: 9999px;
-  background-color: var(--muted);
-  overflow: hidden;
-}
-
-.progressFill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background-color: #f59e0b;
-  transition: width 260ms ease-out;
-}
-
-.requestCardFoot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
-}
-
-.requestCardAttached {
-  font-weight: 600;
-  color: #047857;
-}
-
-:global(.dark) .requestCardAttached {
-  color: #34d399;
-}
-
 /* ------------------------------------------------------------- workbench -- */
 
+/* Same bare board language as the finals desk: the table is the surface. */
 .board {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
-  padding: 0.625rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background-color: var(--card);
+  gap: 0.75rem;
+  min-width: 0;
+  width: 100%;
 }
 
 .boardHead {
@@ -251,25 +89,38 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+  width: 100%;
 }
 
-.toolbarRight {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-left: auto;
-  flex-wrap: wrap;
+.toolbar > * {
+  max-width: 100%;
 }
 
 /* --------------------------------------------------------------- table -- */
 
 .tableWrap {
-  /* No inner scroll: the table grows with the page and the shell handles the
-     scrollbar (the Table primitive still scrolls horizontally when 62rem
-     doesn't fit). */
   overflow: hidden;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  background-color: var(--card);
+}
+
+/* The Table primitive renders its own inner scroll container — this is the
+   element that actually scrolls. Thin amber scrollbar. */
+.tableWrap [data-slot="table-container"] {
+  border-radius: inherit;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, #f59e0b 65%, transparent) transparent;
+}
+
+.tableWrap [data-slot="table-container"]::-webkit-scrollbar {
+  width: 3px;
+  height: 3px;
+}
+
+.tableWrap [data-slot="table-container"]::-webkit-scrollbar-thumb {
+  background: color-mix(in oklch, #f59e0b 65%, transparent);
+  border-radius: 999px;
 }
 
 /* Loading board: same frame as the loaded table, no clipped viewport. */
@@ -281,48 +132,46 @@
   min-width: 62rem;
 }
 
-/* The header scrolls with its rows. It used to be `position: sticky; top: 3rem`
-   to "park under the shell topbar", but the Table primitive's horizontal
-   scroll wrapper is the sticky container, so the offset only pushed the header
-   48px down over the first row — hiding that learner and leaving a blank band
-   above the header. */
-.thead {
-  background-color: color-mix(in oklch, var(--muted) 45%, var(--card));
-  backdrop-filter: blur(6px);
+.tableWrap th,
+.tableWrap td {
+  padding: 0.875rem 1rem;
 }
 
-.thead :global(th) {
+.tableWrap thead th {
   font-size: 0.75rem;
-  font-weight: 650;
+  font-weight: 500;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--muted-foreground);
+  border-bottom: 1px solid var(--border);
+  background-color: transparent;
+  white-space: nowrap;
+}
+
+.tableWrap tbody td {
+  font-size: 0.8125rem;
+  border-bottom: 1px solid color-mix(in oklch, var(--border), transparent 35%);
+}
+
+.tableWrap tbody tr:last-child td {
+  border-bottom: none;
 }
 
 .row {
   cursor: pointer;
-  transition: background-color 120ms ease-out;
+  transition: background-color 140ms ease-out;
 }
 
 .row:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--ring);
 }
 
 .row:hover {
-  background-color: color-mix(in oklch, var(--muted) 35%, transparent);
+  background-color: color-mix(in oklch, var(--primary) 6%, transparent);
 }
 
 .rowOpen {
   background-color: color-mix(in oklch, #f59e0b 5%, transparent);
-}
-
-.learnerName {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .expandBtn {
@@ -392,11 +241,55 @@
 
 .adviserName {
   display: block;
-  max-width: 10rem;
+  max-width: 100%;
   overflow: hidden;
   font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Info cells render as plain text — no pills on the board. */
+.recordText,
+.stateText {
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.recordText[data-tone="green"],
+.stateText[data-tone="green"] {
+  color: #047857;
+}
+
+:global(.dark) .recordText[data-tone="green"],
+:global(.dark) .stateText[data-tone="green"] {
+  color: #34d399;
+}
+
+.recordText[data-tone="red"],
+.stateText[data-tone="red"] {
+  color: #b91c1c;
+}
+
+:global(.dark) .recordText[data-tone="red"],
+:global(.dark) .stateText[data-tone="red"] {
+  color: #f87171;
+}
+
+.recordText[data-tone="blue"],
+.stateText[data-tone="blue"] {
+  color: #1d4ed8;
+}
+
+:global(.dark) .recordText[data-tone="blue"],
+:global(.dark) .stateText[data-tone="blue"] {
+  color: #93c5fd;
+}
+
+.recordText[data-tone="neutral"],
+.stateText[data-tone="neutral"] {
+  color: var(--muted-foreground);
+  font-weight: 500;
 }
 
 .doneNote {
@@ -459,6 +352,19 @@
   color: var(--muted-foreground);
 }
 
+/* Plain metadata line in the expanded row (grade · section · employee id). */
+.detailFact {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.detailFact + .detailFact::before {
+  content: "·";
+  margin-right: 0.375rem;
+  color: var(--muted-foreground);
+}
+
 .boardFoot {
   display: flex;
   flex-wrap: wrap;
@@ -499,7 +405,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .detailPanel,
-  .progressFill {
+  .row {
     animation: none;
     transition: none;
   }

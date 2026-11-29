@@ -123,6 +123,11 @@ interface Sf10RecordLite {
   source: string;
   currentVersion: number;
   lrn: string;
+  /** Grade the file classifies — a released form for an earlier grade can be carried forward. */
+  gradeLevel: string | null;
+  /** Set on a released form: it is the vault copy for that school year. */
+  archivedAt: Date | null;
+  updatedAt: Date;
 }
 
 interface SectionContext {
@@ -151,6 +156,11 @@ export interface AutofillCandidate {
   ready: boolean;
   /** SF10 access granted and approved grades exist — the JHS template can render. */
   templateReady: boolean;
+  /**
+   * The learner's form is already released (vault copy); this run opens a new
+   * open record from it and fills this school year there.
+   */
+  carryForward: boolean;
   reason: string | null;
 }
 
@@ -217,13 +227,28 @@ function fillsWithoutGrant(grade: string): boolean {
  * Desk that owns the learner's SF10 record. The current grade comes from the
  * advisory section (the enrollment being filled), not the profile field — a
  * profile can lag behind the roster and would otherwise pick the wrong desk.
+ *
+ * A learner can now hold more than one record per desk: the released forms of
+ * earlier school years (archived, in the vault) plus the open form of the year
+ * being filled. Prefer the open one, then the newest archived one — the fill
+ * carries the released copy forward on its own (`carryForwardReleasedRecord`).
  */
 function recordFor(
   records: Sf10RecordLite[],
   currentGrade: string,
 ): Sf10RecordLite | null {
   const desk = (GRADE_BAND_7_10 as string[]).includes(currentGrade) ? "record_keeper" : "registrar";
-  return records.find((r) => r.desk === desk) ?? records[0] ?? null;
+  const ordered = [...records].sort((a, b) => {
+    const aArchived = a.archivedAt ? 1 : 0;
+    const bArchived = b.archivedAt ? 1 : 0;
+    if (aArchived !== bArchived) return aArchived - bArchived;
+    return b.updatedAt.getTime() - a.updatedAt.getTime();
+  });
+  return (
+    ordered.find((r) => r.desk === desk) ??
+    ordered[0] ??
+    null
+  );
 }
 
 async function loadContext(
@@ -369,6 +394,9 @@ async function loadContext(
             source: true,
             currentVersion: true,
             lrn: true,
+            gradeLevel: true,
+            archivedAt: true,
+            updatedAt: true,
           },
         })
       : Promise.resolve([] as Sf10RecordLite[]),
@@ -467,9 +495,15 @@ function buildStudent(
   // there is nothing to write.
   const isFirstSf10 = fillsWithoutGrant(grade);
   const accessOk = grant || isFirstSf10;
+  // A released form for an EARLIER grade is carried forward into a new open
+  // record for this school year; a released form that already carries this
+  // grade is this year's closed form, so the fill stays blocked.
+  const carryForward =
+    record?.status === "released" &&
+    !(record.gradeLevel && record.gradeLevel === grade);
   let reason: string | null = null;
   if (!accessOk) reason = "SF10 access not approved";
-  else if (record?.status === "released") reason = "SF10 already released";
+  else if (record?.status === "released" && !carryForward) reason = "SF10 already released";
   else if (rows.length === 0) {
     reason = "No locked grades yet";
   }
@@ -488,6 +522,7 @@ function buildStudent(
     subjectsSkipped: skipped.length,
     ready: reason === null && rows.length > 0,
     templateReady: accessOk && rows.length > 0,
+    carryForward,
     reason,
     rows,
     skipped,
@@ -703,8 +738,12 @@ export async function runAutofill(
           // The caller already proved they advise this section; the record's
           // stored grade (G11 on the SHS form) is not the grade being filled.
           skipGradeBandCheck: true,
+          // A form released into the vault last school year is carried forward
+          // into a new open record instead of failing with SF10_RELEASED.
+          carryForwardReleased: true,
         },
       );
+      recordId = write.recordId;
       if (write.wasVerified) {
         const deskRole = (GRADE_BAND_7_10 as string[]).includes(student.gradeLevel)
           ? "record_keeper"
@@ -727,7 +766,7 @@ export async function runAutofill(
         replaced: write.replaced,
         message: write.unchanged
           ? "Already up to date — grades match the last auto-fill"
-          : `${student.rows.length} subject${student.rows.length === 1 ? "" : "s"} filled${generatedFileUrl ? " · SF10 created" : ""}`,
+          : `${student.rows.length} subject${student.rows.length === 1 ? "" : "s"} filled${generatedFileUrl ? " · SF10 created" : ""}${write.carriedForward ? " · carried forward from the released form" : ""}`,
       });
     } catch (e) {
       const message = e instanceof AppError ? e.message : "Could not fill this record";
@@ -902,8 +941,11 @@ export async function generateTemplateFile(
       generatedFileUrl: fileUrl,
       skipAdviserAccessCheck: fillsWithoutGrant(grade),
       skipGradeBandCheck: true,
+      // Released last school year: open this year's form from the vault copy.
+      carryForwardReleased: true,
     },
   );
+  recordId = write.recordId;
 
   if (write.wasVerified) {
     const deskRole = (GRADE_BAND_7_10 as string[]).includes(grade)

@@ -1,22 +1,30 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { ArrowUpRight, Award, HelpCircle, Loader2 } from "lucide-react";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
 import { FilterTabs } from "@/components/ui/filter-tabs";
-import { Pill, type PillTone } from "@/components/ui/pill";
 import { KanbanOverlay } from "@/components/ui/kanban-overlay";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useDock } from "@/components/dock/dock-store";
 import { apiClient } from "@/lib/api/client";
 import { toast } from "@/components/ui/sonner";
 import { markSelfNotified } from "@/lib/realtime/coordinatorChannel";
 import { apiErrorMessage } from "@/lib/api/errors";
 import { useNowTick } from "@/lib/clock";
-import { toSlug } from "@/lib/slug";
 import { CERT_STATUS_META } from "@/services/coordinator/certifications.service";
+import { fetchCoordinatorCaseDetail } from "@/services/coordinator/cases.service";
 import type {
   CertRecord,
   CertStatus,
@@ -62,13 +70,6 @@ const STATUS_TABS: { value: CertStatusFilter; label: string }[] = [
   { value: "approved", label: "Approved" },
 ];
 
-const STATUS_TONE: Record<CertStatus, PillTone> = {
-  prepared: "amber",
-  awaiting: "blue",
-  revision: "red",
-  approved: "green",
-};
-
 /* Glass-tag dot tones — the same palette the referrals / interventions desks
    use for their status filters. */
 const STATUS_TAB_TONE: Record<
@@ -82,12 +83,13 @@ const STATUS_TAB_TONE: Record<
   approved: "green",
 };
 
-/* Row accent + status hint — the same read-only vocabulary the case file uses. */
-const ROW_ACCENT: Record<CertStatus, string> = {
-  prepared: styles.rowPrepared,
-  awaiting: styles.rowAwaiting,
-  revision: styles.rowRevision,
-  approved: styles.rowApproved,
+/* Status colours for plain (non-pill) status text — the referrals desk's
+   vocabulary, so both queues read the same. */
+const STATUS_COLOR: Record<CertStatus, string> = {
+  prepared: "oklch(0.769 0.188 70.08)",
+  awaiting: "oklch(0.6 0.16 250)",
+  revision: "oklch(0.577 0.245 27.325)",
+  approved: "oklch(0.62 0.15 150)",
 };
 
 const STATUS_HINT: Record<CertStatus, string> = {
@@ -98,7 +100,7 @@ const STATUS_HINT: Record<CertStatus, string> = {
 };
 
 /* Help legend — one entry per certification status, in the order a file moves
-   through the desk. The pill uses the same tone as the list so the legend and
+   through the desk. The label uses the same tone as the list so the legend and
    the rows read as one vocabulary. */
 const HELP_ITEMS: {
   status: CertStatus;
@@ -108,7 +110,7 @@ const HELP_ITEMS: {
   {
     status: "prepared",
     title: "Ready to endorse",
-    text: "The recommendation is recorded. Press Endorse under the folder to lock it and send it to the Principal for final signature.",
+    text: "The recommendation is recorded. Press Endorse on the row to lock it and send it to the Principal for final signature.",
   },
   {
     status: "awaiting",
@@ -133,11 +135,12 @@ const ELIGIBILITY_LABEL = {
   pending: "For review",
 } as const;
 
-const ELIGIBILITY_TONE: Record<"eligible" | "ineligible" | "pending", PillTone> = {
-  eligible: "green",
-  ineligible: "red",
-  pending: "amber",
-};
+const ELIGIBILITY_COLOR: Record<"eligible" | "ineligible" | "pending", string> =
+  {
+    eligible: "oklch(0.62 0.15 150)",
+    ineligible: "oklch(0.577 0.245 27.325)",
+    pending: "oklch(0.769 0.188 70.08)",
+  };
 
 /** Full date for a row tooltip (the cell itself shows a relative age). */
 function fullDate(iso: string | null): string {
@@ -159,6 +162,7 @@ export function CoordinatorCertificationsFolders({
   status,
   onStatusChange,
 }: CoordinatorCertificationsFoldersProps) {
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [forwardTarget, setForwardTarget] =
     React.useState<CertRecord | null>(null);
@@ -277,12 +281,18 @@ export function CoordinatorCertificationsFolders({
     [filtered, start, end, nowTick],
   );
 
+  /** The case file lives in the referrals desk's drawer, not its own page. */
+  const primeCase = (record: CertRecord) => {
+    // Warm the drawer's own query so it renders the moment the desk arrives.
+    void queryClient.prefetchQuery({
+      queryKey: ["coordinator-case", record.id],
+      queryFn: ({ signal }) => fetchCoordinatorCaseDetail(record.id, signal),
+      staleTime: 30_000,
+    });
+  };
   const openRecord = (record: CertRecord) => {
-    window.open(
-      `/coordinator/referrals/${encodeURIComponent(toSlug(record.student))}`,
-      "_blank",
-      "noopener,noreferrer",
-    );
+    primeCase(record);
+    router.push(`/coordinator/referrals?highlight=${encodeURIComponent(record.id)}`);
   };
 
   if (records.length === 0 && query.trim() === "" && status === "all") {
@@ -290,7 +300,7 @@ export function CoordinatorCertificationsFolders({
       <CoordinatorEmptyCard
         icon={Award}
         title="No certification files yet"
-        hint="Certifications you prepare will appear here as folders you can endorse."
+        hint="Certifications you prepare will appear here as files you can endorse."
         label="Files"
         centered
       />
@@ -356,172 +366,143 @@ export function CoordinatorCertificationsFolders({
               : "No certification files to show."}
           </PageEmptyCallout>
         ) : (
-          <div className={styles.listPanel}>
-            <div className={styles.listHead} aria-hidden="true">
-              <span>Learner</span>
-              <span>Grade</span>
-              <span>Eligibility</span>
-              <span>Certification</span>
-              <span className={styles.headFiles}>Files</span>
-              <span className={styles.headPrepared}>Prepared</span>
-              <span className={styles.headApproved}>Approved</span>
-              <span />
-            </div>
-            <ul className={styles.listBody} aria-label="Certification files">
-              {visible.map(({ record }, index) => {
-                const meta = CERT_STATUS_META[record.status];
-                return (
-                  <li
-                    key={record.id}
-                    className={`${styles.row} ${ROW_ACCENT[record.status]}`}
-                    style={{ animationDelay: `${Math.min(index, 14) * 35}ms` }}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Open ${record.student}'s certification file`}
-                    onClick={() => openRecord(record)}
-                    onKeyDown={(event) => {
-                      if (event.target !== event.currentTarget) return;
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        openRecord(record);
-                      }
-                    }}
-                  >
-                    <div className={`${styles.cell} ${styles.cellPerson}`}>
-                      <StudentMascot
-                        name={record.student}
-                        seed={record.lrn}
-                        size={30}
-                      />
-                      <div className={styles.personText}>
-                        <p className={styles.personName} title={record.student}>
-                          {record.student}
-                        </p>
-                        <span className={styles.personLrn}>{record.lrn || "—"}</span>
-                      </div>
-                    </div>
-
-                    <div
-                      className={`${styles.cell} ${styles.cellPill} ${styles.cellGrade}`}
+          <div className={styles.tableWrap}>
+            <Table aria-label="Certification files">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Learner</TableHead>
+                  <TableHead>Grade</TableHead>
+                  <TableHead>Eligibility</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Prepared</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visible.map(({ record }, index) => {
+                  const meta = CERT_STATUS_META[record.status];
+                  return (
+                    <TableRow
+                      key={record.id}
+                      className={styles.fileRow}
+                      style={{
+                        animationDelay: `${40 + Math.min(index, 11) * 30}ms`,
+                      }}
+                      tabIndex={0}
+                      aria-label={`Open ${record.student}'s case`}
+                      onClick={() => openRecord(record)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          openRecord(record);
+                        }
+                      }}
                     >
-                      <Pill tone="blue" label="Grade level">
-                        {record.grade}
-                      </Pill>
-                    </div>
-
-                    <div
-                      className={`${styles.cell} ${styles.cellPill} ${styles.cellEligibility}`}
-                    >
-                      <Pill
-                        tone={ELIGIBILITY_TONE[record.eligibilityStatus]}
-                        label="Eligibility"
-                      >
-                        {ELIGIBILITY_LABEL[record.eligibilityStatus]}
-                      </Pill>
-                    </div>
-
-                    <div className={`${styles.cell} ${styles.cellStatus}`}>
-                      <Pill
-                        tone={STATUS_TONE[record.status]}
-                        label="Certification status"
-                      >
-                        <Award size={12} aria-hidden />
-                        {meta.label}
-                      </Pill>
-                      <span className={styles.cellMuted}>
-                        {record.status === "approved" && record.approvedBy
-                          ? `Signed by ${record.approvedBy}`
-                          : STATUS_HINT[record.status]}
-                      </span>
-                    </div>
-
-                    <div
-                      className={`${styles.cell} ${styles.cellMetaRow} ${styles.cellFiles}`}
-                    >
-                      <span className={styles.cellLabel}>Files</span>
-                      <span className={styles.cellValue}>
-                        {record.formsCount} file{record.formsCount === 1 ? "" : "s"}
-                      </span>
-                    </div>
-
-                    <div
-                      className={`${styles.cell} ${styles.cellMetaRow} ${styles.cellPrepared}`}
-                    >
-                      <span className={styles.cellLabel}>Prepared</span>
-                      <span
-                        className={styles.cellValue}
-                        title={fullDate(record.datePrepared)}
-                      >
-                        {timeAgo(record.datePrepared)}
-                      </span>
-                    </div>
-
-                    <div
-                      className={`${styles.cell} ${styles.cellMetaRow} ${styles.cellApproved}`}
-                    >
-                      <span className={styles.cellLabel}>Approved</span>
-                      <span
-                        className={styles.cellValue}
-                        title={fullDate(record.approvalDate)}
-                      >
-                        {record.approvalDate ? timeAgo(record.approvalDate) : "—"}
-                      </span>
-                    </div>
-
-                    <div className={`${styles.cell} ${styles.cellAction}`}>
-                      {record.status === "prepared" ? (
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          className="h-6 gap-1 bg-card px-2 text-xs text-foreground"
-                          disabled={forwardingId === record.id}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setForwardTarget(record);
-                          }}
-                        >
-                          {forwardingId === record.id ? (
-                            <span
-                              style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "0.375rem",
-                              }}
-                            >
-                              <Loader2
-                                className="animate-spin"
-                                aria-hidden
-                                style={{ width: "0.875rem", height: "0.875rem" }}
-                              />
-                              Endorsing…
-                            </span>
-                          ) : (
-                            "Endorse"
-                          )}
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="outline"
-                          className="h-6 gap-1 bg-card px-2 text-[12px] text-foreground"
-                          aria-label={`View ${record.student}'s case`}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            openRecord(record);
-                          }}
-                        >
-                          <ArrowUpRight
-                            size={12}
-                            className="text-amber-500"
-                            aria-hidden
+                      <TableCell>
+                        <div className={styles.learnerCell}>
+                          <StudentMascot
+                            name={record.student}
+                            seed={record.lrn}
+                            character={record.mascot ?? undefined}
+                            size={28}
                           />
-                          View file
-                        </Button>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                          <span className={styles.learnerMeta}>
+                            <span
+                              className={styles.learnerName}
+                              title={record.student}
+                            >
+                              {record.student}
+                            </span>
+                            <span className={styles.learnerLrn}>
+                              {record.lrn || "—"}
+                            </span>
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell className={styles.cellText}>
+                        {record.grade || "—"}
+                      </TableCell>
+                      <TableCell>
+                        <span
+                          className={styles.statusText}
+                          style={{
+                            color: ELIGIBILITY_COLOR[record.eligibilityStatus],
+                          }}
+                        >
+                          {ELIGIBILITY_LABEL[record.eligibilityStatus]}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className={styles.statusCell}>
+                          <span
+                            className={styles.statusText}
+                            style={{ color: STATUS_COLOR[record.status] }}
+                          >
+                            {meta.label}
+                          </span>
+                          <span className={styles.statusHint}>
+                            {record.status === "approved" && record.approvedBy
+                              ? `Signed by ${record.approvedBy}`
+                              : STATUS_HINT[record.status]}
+                          </span>
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span
+                          className={styles.cellText}
+                          title={fullDate(record.datePrepared)}
+                        >
+                          {timeAgo(record.datePrepared)}
+                        </span>
+                      </TableCell>
+                      <TableCell className={styles.actionsCell}>
+                        <div
+                          className={styles.actions}
+                          onClick={(event) => event.stopPropagation()}
+                          onKeyDown={(event) => event.stopPropagation()}
+                        >
+                          {record.status === "prepared" ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 px-2 text-xs"
+                              disabled={forwardingId === record.id}
+                              onClick={() => setForwardTarget(record)}
+                            >
+                              {forwardingId === record.id ? (
+                                <>
+                                  <Loader2
+                                    className={styles.spin}
+                                    aria-hidden="true"
+                                  />
+                                  Endorsing…
+                                </>
+                              ) : (
+                                "Endorse"
+                              )}
+                            </Button>
+                          ) : null}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 gap-1 px-2 text-xs"
+                            aria-label={`Open case for ${record.student}`}
+                            title="Open case"
+                            onClick={() => openRecord(record)}
+                          >
+                            View file
+                            <ArrowUpRight
+                              className="size-3.5 text-amber-500"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           </div>
         )}
       </section>
@@ -552,7 +533,7 @@ export function CoordinatorCertificationsFolders({
             <HelpCircle size={14} />
           </span>
         }
-        description="Every amber folder is a certification file. Its pill shows the state it is in — open the folder to work on the case."
+        description="Every file is a certification case. Its status shows the state it is in — open the case in the drawer to work on it."
         footer={
           <div className="flex items-center justify-end gap-1.5 px-1 pb-1">
             <Button
@@ -574,11 +555,11 @@ export function CoordinatorCertificationsFolders({
               className={styles.helpItem}
               data-status={item.status}
             >
-              <span className={styles.helpPill}>
-                <Pill tone={STATUS_TONE[item.status]} label="Certification status">
-                  <Award size={12} aria-hidden />
-                  {CERT_STATUS_META[item.status].label}
-                </Pill>
+              <span
+                className={styles.helpStatus}
+                style={{ color: STATUS_COLOR[item.status] }}
+              >
+                {CERT_STATUS_META[item.status].label}
               </span>
               <span className={styles.helpItemBody}>
                 <span className={styles.helpItemTitle}>{item.title}</span>

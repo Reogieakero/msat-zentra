@@ -65,8 +65,8 @@
 }
 
 .signinLink {
-  color: var(--primary);
-  font-weight: 600;
+  color: var(--accent-deep, #b45309);
+  font-weight: 500;
   text-decoration: none;
 }
 

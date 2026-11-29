@@ -168,6 +168,9 @@ export function RiskHero() {
             </div>
           </div>
         </div>
+        <div className={styles.foot}>
+          <Skeleton className="h-3 w-64 max-w-full" />
+        </div>
       </section>
     );
   }

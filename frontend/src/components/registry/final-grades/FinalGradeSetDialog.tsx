@@ -45,6 +45,8 @@ export interface GradeSetStudent {
   gradeLevel: string;
   section: string;
   term: string;
+  termNumber?: number;
+  schoolYearName?: string;
   overall: number;
   mascot: string | null;
   subjects: GradeSetSubject[];

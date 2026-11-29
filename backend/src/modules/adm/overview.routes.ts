@@ -5,7 +5,7 @@ import { cache } from "../../lib/cache.js";
 import { etag } from "../../lib/etag.js";
 import { CACHE_TAGS, CACHE_TTLS } from "../../lib/cacheTags.js";
 import { admMyCasesQuerySchema } from "./adm.schemas.js";
-import { scopedTermRow } from "../../lib/termScope.js";
+import { scopedTermRow, scopedYearId } from "../../lib/termScope.js";
 import { getDashboard, getMyCases } from "../../services/adm/overview.service.js";
 
 const router = Router();
@@ -18,7 +18,7 @@ router.get(
   etag(),
   async (req, res, next) => {
     try {
-      res.json(await getDashboard(req.user!.role));
+      res.json(await getDashboard(req.user!.role, await scopedYearId(req)));
     } catch (e) {
       next(e);
     }

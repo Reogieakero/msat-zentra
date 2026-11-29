@@ -1,7 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  MutationCache,
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { TermProvider } from "@/lib/term/TermContext";
@@ -12,6 +17,14 @@ import { TeacherSubmitDockProvider } from "@/components/shared/referral-submit/r
 import { LockGradesDockProvider } from "@/components/shared/lock-grades/lock-grades-dock-context";
 import { DockProvider } from "@/components/dock/dock-store";
 import { SharedDock } from "@/components/dock/SharedDock";
+import { StatusOverlayProvider } from "@/components/errors/StatusOverlayProvider";
+import {
+  emitStatus,
+  mutationErrorShouldSurface,
+  queryErrorShouldSurface,
+  statusFromError,
+} from "@/lib/errors/status";
+import { getAccessToken } from "@/lib/api/client";
 
 type Theme = "light" | "dark";
 
@@ -136,6 +149,28 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = React.useState(
     () =>
       new QueryClient({
+        // Page-level failures surface through the unified status overlay, so a
+        // desk never has to render a raw "Could not load…" line. A failed
+        // background refetch keeps its last good data and stays silent; a desk
+        // can opt out per query with `meta: { silentStatus: true }` (probes
+        // that intentionally 404/403).
+        queryCache: new QueryCache({
+          onError: (error, query) => {
+            const meta = query.meta as { silentStatus?: boolean } | undefined;
+            if (meta?.silentStatus) return;
+            if (query.state.data !== undefined) return;
+            if (!getAccessToken()) return; // signed-out screens handle it in place
+            if (!queryErrorShouldSurface(error)) return;
+            emitStatus(statusFromError(error));
+          },
+        }),
+        mutationCache: new MutationCache({
+          onError: (error) => {
+            if (!getAccessToken()) return;
+            if (!mutationErrorShouldSurface(error)) return;
+            emitStatus(statusFromError(error));
+          },
+        }),
         defaultOptions: {
         queries: {
 
@@ -152,6 +187,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <ThemeProvider>
       <FontProvider>
         <QueryClientProvider client={queryClient}>
+          <StatusOverlayProvider>
           <DockProvider>
           <Sf10BulkUploadProvider>
             <AdviserAccessCheckProvider>
@@ -168,6 +204,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
             </AdviserAccessCheckProvider>
           </Sf10BulkUploadProvider>
           </DockProvider>
+          </StatusOverlayProvider>
         </QueryClientProvider>
       </FontProvider>
     </ThemeProvider>

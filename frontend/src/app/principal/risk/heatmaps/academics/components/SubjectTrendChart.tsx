@@ -124,11 +124,6 @@ function GradeTrendRow({
       ? ((hover + 0.5) / model.subjects.length) * 100
       : 50;
 
-  const weakest = model.subjects.length
-    ? model.subjects.reduce((worst, subject) =>
-        subject.avg < worst.avg ? subject : worst
-      )
-    : null;
   const alert = model.belowSubjects > 0;
 
   return (
@@ -238,28 +233,6 @@ function GradeTrendRow({
         )}
       </span>
 
-      <span className={styles.colWeak}>
-        <span className={styles.colLabel}>Weakest subject</span>
-        {weakest ? (
-          <>
-            <span className={styles.weakRow}>
-              <strong>{weakest.subject}</strong>
-              <span className={styles.weakRate}>{weakest.avg}</span>
-            </span>
-            <span className={styles.weakTrack} aria-hidden="true">
-              <span
-                className={`${styles.weakFill} ${
-                  weakest.avg < PASSING ? styles.weakFillLow : ""
-                }`}
-                style={{ width: `${Math.min(100, Math.max(0, weakest.avg))}%` }}
-              />
-            </span>
-          </>
-        ) : (
-          <span className={styles.muted}>No subject marks yet</span>
-        )}
-      </span>
-
       <span className={styles.colRate}>
         <Pill
           tone={model.overall > 0 && model.overall < PASSING ? "red" : "green"}
@@ -322,11 +295,25 @@ export function SubjectTrendChart({
       icon={<BookOpen size={14} aria-hidden="true" />}
       description={`One row per grade level — a bar per subject's average transmuted grade (axis runs 50–100, dashed line at 75). Click a subject bar to rank its sections below.`}
       ariaLabel="Subject trends by grade level"
+      bare
     >
       {isPending ? (
         <div className={styles.list} aria-hidden="true">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className={styles.skelRow} />
+            <div key={i} className={styles.row}>
+              <span className={styles.colId}>
+                <Skeleton className="h-3.5 w-20" />
+                <Skeleton className="mt-1.5 h-2.5 w-44 max-w-full" />
+              </span>
+              <span className={styles.colChart}>
+                <Skeleton className={styles.skelChart} />
+                <Skeleton className="h-2.5 w-full" />
+              </span>
+              <span className={styles.colRate}>
+                <Skeleton className="ml-auto h-5 w-12 rounded-full" />
+                <Skeleton className="ml-auto h-2.5 w-24 max-w-full" />
+              </span>
+            </div>
           ))}
         </div>
       ) : (
@@ -346,7 +333,6 @@ export function SubjectTrendChart({
                 </span>
               </span>
             </span>
-            <span>Weakest subject</span>
             <span className={styles.railRate}>Grade average</span>
           </div>
           {models.map((model) => (

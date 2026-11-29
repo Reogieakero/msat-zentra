@@ -2,6 +2,7 @@ import { Router } from "express";
 import { requireAuth, requireRole } from "../../middleware/auth.js";
 import { cache, invalidateTags } from "../../lib/cache.js";import { validate } from "../../middleware/validate.js";
 import { AppError } from "../../lib/errors.js";
+import { scopedYearId } from "../../lib/termScope.js";
 import type { AdmStage } from "../../services/adm.js";
 import {
   advanceSchema,
@@ -148,7 +149,7 @@ router.get(
   cache({ tags: ["adm", "adm-case", "adm-referrals"] }),
   async (req, res, next) => {
     try {
-      res.json(await getCaseFile(String(req.params.id)));
+      res.json(await getCaseFile(String(req.params.id), await scopedYearId(req)));
     } catch (e) {
       next(e);
     }

@@ -1,12 +1,8 @@
 "use client";
 
-import * as React from "react";
-import Link from "next/link";
 import {
   ArrowRightLeft,
-  ArrowUpRight,
   CalendarClock,
-  CircleDashed,
   CheckCircle2,
   Laptop,
   Monitor,
@@ -18,19 +14,13 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Pill, type PillTone } from "@/components/ui/pill";
+import { SidePanel } from "@/components/ui/side-panel";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { stageLabel } from "@/services/coordinator/labels";
-import { toSlug } from "@/lib/slug";
 import type { AdmDeviceRow } from "@/services/coordinator/coordinator.types";
 import styles from "./coordinator-device-detail-overlay.module.css";
 
-const STATUS_TONE: Record<AdmDeviceRow["status"], PillTone> = {
-  issued: "amber",
-  returned: "green",
-};
-
-/** Device silhouette — mirrors the ledger row glyph. */
+/** Device silhouette — mirrors the device card glyph. */
 function DeviceGlyph({ type }: { type: string }) {
   const t = type.toLowerCase();
   if (t.includes("phone") || t.includes("mobile")) return <Smartphone />;
@@ -48,40 +38,29 @@ interface CoordinatorDeviceDetailOverlayProps {
 }
 
 /**
- * Full-record overlay for one device. Opens from a ledger row and lays the
+ * Full-record drawer for one device. Opens from a device card and lays the
  * whole record out as an information card — identity, status, device facts,
- * issue/return history and the notes — with the row's own actions in the
- * footer. Esc or the backdrop dismisses it (unless a transaction is pending).
+ * issue/return history and the notes — with the card's own actions in the
+ * footer. Esc or the backdrop dismisses it.
  */
 export function CoordinatorDeviceDetailOverlay({
   row,
   onClose,
   onRecordReturn,
 }: CoordinatorDeviceDetailOverlayProps) {
-  React.useEffect(() => {
-    if (!row) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [row, onClose]);
-
   if (!row) return null;
 
   const issued = row.status === "issued";
   const overdue = issued && row.stage === "completion";
 
   return (
-    <div className={styles.overlay}>
-      <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />
-
-      <div
-        className={styles.card}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Device record for ${row.student}`}
-      >
+    <SidePanel
+      open
+      onClose={onClose}
+      label={`Device record for ${row.student}`}
+      width="md"
+    >
+      <div className={styles.card}>
         {/* Header band — status-coloured accent rail. */}
         <div
           className={styles.head}
@@ -95,16 +74,14 @@ export function CoordinatorDeviceDetailOverlay({
             <p className={styles.eyebrow}>Device record</p>
             <p className={styles.headTitle}>{row.deviceType}</p>
           </div>
-          <Button
+          <button
             type="button"
-            variant="ghost"
-            size="sm"
-            className="h-6 w-6 shrink-0 px-0"
             onClick={onClose}
-            aria-label="Close"
+            aria-label="Close device record"
+            className="-mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
           >
-            <X size={14} aria-hidden />
-          </Button>
+            <X size={15} aria-hidden />
+          </button>
         </div>
 
         <div className={styles.body}>
@@ -123,14 +100,9 @@ export function CoordinatorDeviceDetailOverlay({
               <p className={styles.identityLrn}>{row.lrn || "No LRN on file"}</p>
             </div>
             <div className={styles.statusStack}>
-              <Pill tone={STATUS_TONE[row.status]} label="Device status">
-                {issued ? (
-                  <CircleDashed size={12} aria-hidden />
-                ) : (
-                  <CheckCircle2 size={12} aria-hidden />
-                )}
+              <span className={styles.statusText} data-status={row.status}>
                 {issued ? "Issued" : "Returned"}
-              </Pill>
+              </span>
               {overdue ? (
                 <span className={styles.overdueTag}>
                   <TriangleAlert size={11} aria-hidden />
@@ -138,20 +110,6 @@ export function CoordinatorDeviceDetailOverlay({
                 </span>
               ) : null}
             </div>
-          </div>
-
-          {/* Meta chips: grade + ADM stage. */}
-          <div className={styles.chips}>
-            <Pill tone="blue" label="Grade level">
-              {row.grade || "—"}
-            </Pill>
-            <Pill
-              tone={row.stage === "completion" ? "green" : "amber"}
-              label="ADM stage"
-              title={stageLabel(row.stage)}
-            >
-              {stageLabel(row.stage)}
-            </Pill>
           </div>
 
           {/* Fact grid. */}
@@ -163,6 +121,14 @@ export function CoordinatorDeviceDetailOverlay({
             <div className={styles.fact}>
               <dt>Serial number</dt>
               <dd className="tabular-nums">{row.deviceSerial || "—"}</dd>
+            </div>
+            <div className={styles.fact}>
+              <dt>Grade level</dt>
+              <dd>{row.grade || "—"}</dd>
+            </div>
+            <div className={styles.fact}>
+              <dt>ADM stage</dt>
+              <dd title={stageLabel(row.stage)}>{stageLabel(row.stage)}</dd>
             </div>
             <div className={styles.fact}>
               <dt>
@@ -200,18 +166,8 @@ export function CoordinatorDeviceDetailOverlay({
           </div>
         </div>
 
-        {/* Footer actions — the same verbs as the ledger row. */}
+        {/* Footer actions — the same verbs as the device card. */}
         <div className={styles.actions}>
-          <Button asChild variant="outline" className="gap-1.5 bg-card text-xs">
-            <Link
-              href={`/coordinator/enrolled/${encodeURIComponent(
-                toSlug(row.student),
-              )}`}
-            >
-              <ArrowUpRight size={14} aria-hidden />
-              Open case
-            </Link>
-          </Button>
           {issued ? (
             <Button
               className="gap-1.5 text-xs"
@@ -228,6 +184,6 @@ export function CoordinatorDeviceDetailOverlay({
           )}
         </div>
       </div>
-    </div>
+    </SidePanel>
   );
 }

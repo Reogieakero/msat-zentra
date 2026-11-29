@@ -105,11 +105,15 @@ async function resolveAdvisedCaseId(
 }
 
 /** Coordinator / principal read-only resolver — any ADM case, newest wins. */
-async function resolveAnyCaseId(identifier: string): Promise<string> {
+async function resolveAnyCaseId(
+  identifier: string,
+  schoolYearId: string | null,
+): Promise<string> {
   if (UUID_RE.test(identifier)) return identifier;
   const slug = identifier.trim().toLowerCase();
   if (!slug) throw new AppError(404, "NOT_FOUND", "ADM case not found");
   const candidates = await prisma.admLearnerProfile.findMany({
+    where: schoolYearId ? { term: { schoolYearId } } : {},
     select: {
       id: true,
       student: { select: { user: { select: { fullName: true } } } },
@@ -236,9 +240,21 @@ export async function getMonitoredCase(
 }
 
 /** Read-only monitoring payload for the coordinator / principal desks. */
-export async function getCoordinatorMonitoredCase(identifier: string) {
-  const profile = await loadCaseById(await resolveAnyCaseId(identifier));
+export async function getCoordinatorMonitoredCase(
+  identifier: string,
+  schoolYearId: string | null = null,
+) {
+  const profile = await loadCaseById(await resolveAnyCaseId(identifier, schoolYearId));
   if (!profile) throw new AppError(404, "NOT_FOUND", "ADM case not found");
+  if (schoolYearId && profile.termId) {
+    const caseTerm = await prisma.term.findUnique({
+      where: { id: profile.termId },
+      select: { schoolYearId: true },
+    });
+    if (caseTerm?.schoolYearId !== schoolYearId) {
+      throw new AppError(404, "NOT_FOUND", "ADM case not found");
+    }
+  }
   return buildCasePayload(profile);
 }
 

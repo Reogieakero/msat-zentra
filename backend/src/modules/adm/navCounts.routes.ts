@@ -3,6 +3,7 @@ import { requireAuth, requireRole } from "../../middleware/auth.js";
 import { cache } from "../../lib/cache.js";
 import { etag } from "../../lib/etag.js";
 import { CACHE_TAGS, CACHE_TTLS } from "../../lib/cacheTags.js";
+import { scopedYearId } from "../../lib/termScope.js";
 import { getCoordinatorNavQueues } from "../../services/adm/navCounts.service.js";
 
 const router = Router();
@@ -29,6 +30,7 @@ router.get(
       res.json(
         await getCoordinatorNavQueues({
           userId: req.user!.id,
+          schoolYearId: await scopedYearId(req),
         }),
       );
     } catch (e) {

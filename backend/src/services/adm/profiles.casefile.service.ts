@@ -1,6 +1,7 @@
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
 import { GRADE_LABEL, formatMeetingAttachment, meetingInviteeInclude, meetingInviteeList } from "../../modules/adm/adm.repository.js";
+import { ADM_STAGES } from "../adm.js";
 import { caseSlug } from "./monitoring.service.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -10,24 +11,41 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * (`ma-juana-dela-cruz`), never the UUID, so shared links stay readable.
  * Legacy UUID / `referral:` links still resolve. The newest profile wins.
  */
-async function resolveCaseSlug(slug: string): Promise<string> {
+async function resolveCaseSlug(
+  slug: string,
+  schoolYearId: string | null,
+): Promise<string> {
   const needle = slug.trim().toLowerCase();
   if (!needle) throw new AppError(404, "NOT_FOUND", "ADM case not found");
 
   const profiles = await prisma.admLearnerProfile.findMany({
+    where: schoolYearId ? { term: { schoolYearId } } : {},
     select: {
       id: true,
+      stage: true,
+      referralId: true,
       student: { select: { user: { select: { fullName: true } } } },
     },
     orderBy: { createdAt: "desc" },
   });
-  const profile = profiles.find(
+  const matched = profiles.filter(
     (p) => caseSlug(p.student.user.fullName) === needle,
   );
-  if (profile) return profile.id;
+  if (matched.length > 0) {
+    // The slug addresses a learner, but a learner can hold more than one ADM
+    // case across terms and a referral can (historically) carry a duplicate
+    // profile row. Resolve to the newest referral's most advanced case so an
+    // empty duplicate can never shadow the file that holds the meeting and
+    // certification.
+    const newestReferral = matched[0].referralId;
+    const sameReferral = matched.filter((p) => p.referralId === newestReferral);
+    const rank = (stage: string) => ADM_STAGES.indexOf(stage as (typeof ADM_STAGES)[number]);
+    return sameReferral.reduce((best, p) => (rank(p.stage) > rank(best.stage) ? p : best)).id;
+  }
 
   // Referral-only cases (no learner profile yet) resolve too.
   const referrals = await prisma.referral.findMany({
+    where: schoolYearId ? { term: { schoolYearId } } : {},
     select: {
       id: true,
       student: { select: { user: { select: { fullName: true } } } },
@@ -44,11 +62,11 @@ async function resolveCaseSlug(slug: string): Promise<string> {
   throw new AppError(404, "NOT_FOUND", "ADM case not found");
 }
 
-export async function getCaseFile(id: string) {
+export async function getCaseFile(id: string, schoolYearId: string | null = null) {
   const referralPrefix = "referral:";
   let raw = id;
   if (!raw.startsWith(referralPrefix) && !UUID_RE.test(raw)) {
-    raw = await resolveCaseSlug(raw);
+    raw = await resolveCaseSlug(raw, schoolYearId);
   }
   const asReferralId = raw.startsWith(referralPrefix)
     ? raw.slice(referralPrefix.length)
@@ -59,6 +77,7 @@ export async function getCaseFile(id: string) {
     stage: string;
     eligibilityStatus: string;
     referralId: string;
+    termId: string;
     createdAt: Date;
     approvedAt: Date | null;
     certificationDetails: unknown;
@@ -154,6 +173,21 @@ export async function getCaseFile(id: string) {
       },
     });
     if (linked) profile = linked;
+  }
+
+  // The desk follows the school year picked in Settings — a direct link into a
+  // case filed in another year resolves as not found.
+  if (schoolYearId) {
+    const caseTermId = profile?.termId ?? referral?.termId ?? null;
+    if (caseTermId) {
+      const caseTerm = await prisma.term.findUnique({
+        where: { id: caseTermId },
+        select: { schoolYearId: true },
+      });
+      if (caseTerm?.schoolYearId !== schoolYearId) {
+        throw new AppError(404, "NOT_FOUND", "ADM case not found");
+      }
+    }
   }
 
   const meetings = profile

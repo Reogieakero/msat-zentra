@@ -2,19 +2,14 @@
 
 import * as React from "react";
 import {
-  CheckCircle2,
   ChevronDown,
-  CircleDashed,
-  Clock,
   Copy,
   FileSearch,
   Loader2,
-  Megaphone,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterTabs, type FilterTabOption } from "@/components/ui/filter-tabs";
 import { InsightCallout } from "@/components/ui/insight-callout";
-import { Pill, type PillTone } from "@/components/ui/pill";
 import { SearchField } from "@/components/ui/search-field";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import {
@@ -28,6 +23,7 @@ import {
 import { toast } from "@/components/ui/sonner";
 import { useAdviserAccessCheck } from "@/components/shared/adviser-access/adviser-access-check-context";
 import { PAGE_SIZE, Pagination } from "@/components/shared/pagination";
+import cascade from "@/components/shared/desk-cascade.module.css";
 import { AdviserAccessTableSkeleton } from "./AccessWorkbenchSkeleton";
 import {
   formatRelativeTime,
@@ -41,32 +37,16 @@ import styles from "./adviser-access.module.css";
 
 export type StatusFilter = "all" | BoardStudentState;
 
+/** Plain-text status tones — the board carries no pills. */
 const STATE: Record<
   BoardStudent["state"],
-  { label: string; tone: PillTone; icon: React.ReactNode }
+  { label: string; tone: "neutral" | "blue" | "green" | "red" }
 > = {
-  pendingChecking: {
-    label: "Unchecked",
-    tone: "neutral",
-    icon: <CircleDashed size={11} aria-hidden />,
-  },
-  awaiting: {
-    label: "Awaiting decision",
-    tone: "blue",
-    icon: <Clock size={11} aria-hidden />,
-  },
-  approved: {
-    label: "Approved",
-    tone: "green",
-    icon: <CheckCircle2 size={11} aria-hidden />,
-  },
-  reported: {
-    label: "Reported",
-    tone: "red",
-    icon: <Megaphone size={11} aria-hidden />,
-  },
+  pendingChecking: { label: "Unchecked", tone: "neutral" },
+  awaiting: { label: "Awaiting decision", tone: "blue" },
+  approved: { label: "Approved", tone: "green" },
+  reported: { label: "Reported", tone: "red" },
 };
-
 
 const BTN = "h-6 shrink-0 px-2 text-[12px] font-medium";
 const PRIMARY_BTN = `${BTN} border border-transparent bg-primary text-primary-foreground hover:bg-primary/80`;
@@ -132,8 +112,7 @@ export function AccessWorkbench({
 
   const allStudents = React.useMemo(() => toBoardStudents(requests), [requests]);
 
-  // The workbench always lists every pending request's learners — clicking a
-  // request card opens an overlay instead of scoping this table.
+  // The workbench always lists every pending request's learners.
   const scoped = allStudents;
 
   const counts = React.useMemo(() => {
@@ -293,15 +272,14 @@ export function AccessWorkbench({
             onChange={onStatusFilterChange}
           />
 
-          <div className={styles.toolbarRight}>
-            <SearchField
-              value={query}
-              onChange={setQuery}
-              placeholder="Search name, LRN, section, or adviser…"
-              aria-label="Search adviser access requests"
-              loading={isFetching}
-            />
-          </div>
+          <SearchField
+            className="ml-auto w-56 shrink-0 sm:w-64"
+            value={query}
+            onChange={setQuery}
+            placeholder="Search name, LRN, section, or adviser…"
+            aria-label="Search adviser access requests"
+            loading={isFetching}
+          />
         </div>
       </div>
 
@@ -318,22 +296,21 @@ export function AccessWorkbench({
       ) : pageSkeleton ? (
         <AdviserAccessTableSkeleton rows={PAGE_SIZE} />
       ) : (
-        <div className={styles.tableWrap}>
-          <Table aria-label="Adviser access requests" className={styles.table}>
-            <TableHeader className={styles.thead}>
-              <TableRow>
-                <TableHead>Learner</TableHead>
-                <TableHead>LRN</TableHead>
-                <TableHead>Grade</TableHead>
-                <TableHead>Section</TableHead>
-                <TableHead>Adviser</TableHead>
-                <TableHead>SF10 record</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+        <div className={`${styles.tableWrap} ${cascade.boardIn}`}>
+          <Table aria-label="Adviser access requests" className={`${cascade.table} w-full table-fixed`}>
+            <TableHeader>
+              <TableRow className="bg-muted/50 [&>th]:border-t-0">
+                <TableHead className="h-10 w-[28%]">Learner</TableHead>
+                <TableHead className="h-10 w-[8%]">Grade</TableHead>
+                <TableHead className="h-10 w-[14%]">Section</TableHead>
+                <TableHead className="h-10 w-[16%]">Adviser</TableHead>
+                <TableHead className="h-10 w-[12%]">SF10 record</TableHead>
+                <TableHead className="h-10 w-[12%]">Status</TableHead>
+                <TableHead className="h-10 w-[10%] text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {pageRows.map((s) => {
+              {pageRows.map((s, index) => {
                 const key = `${s.requestId}:${s.lrn}`;
                 const state = STATE[s.state];
                 const rowBusy = isRowBusy(s.lrn);
@@ -344,6 +321,7 @@ export function AccessWorkbench({
                 return (
                   <React.Fragment key={key}>
                     <TableRow
+                      style={{ animationDelay: `${450 + Math.min(index, 11) * 140}ms` }}
                       className={`${styles.row} ${isOpen ? styles.rowOpen : ""}`}
                       data-state={s.state}
                       tabIndex={0}
@@ -357,7 +335,7 @@ export function AccessWorkbench({
                         }
                       }}
                     >
-                      <TableCell>
+                      <TableCell className="truncate">
                         <div className="flex min-w-0 items-center gap-2.5">
                           <button
                             type="button"
@@ -379,63 +357,70 @@ export function AccessWorkbench({
                             name={s.name}
                             seed={s.lrn}
                             character={s.mascot ?? undefined}
-                            size={30}
+                            size={32}
                           />
-                          <span className={styles.learnerName} title={s.name}>
-                            {s.name}
-                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span
+                              className="block truncate text-[13px] font-semibold text-primary"
+                              title={s.name}
+                            >
+                              {s.name}
+                            </span>
+                            <span className={styles.lrnCell}>
+                              <span
+                                className="truncate font-mono text-[12px] tracking-tight text-muted-foreground tabular-nums"
+                                title={`LRN ${s.lrn}`}
+                              >
+                                {s.lrn}
+                              </span>
+                              <button
+                                type="button"
+                                className={styles.copyBtn}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  copyLrn(s.lrn);
+                                }}
+                                aria-label={`Copy LRN ${s.lrn}`}
+                                title="Copy LRN"
+                              >
+                                <Copy size={11} aria-hidden />
+                              </button>
+                            </span>
+                          </div>
                         </div>
                       </TableCell>
-                      <TableCell>
-                        <span className={styles.lrnCell}>
-                          <Pill tone="amber" label="LRN">
-                            {s.lrn}
-                          </Pill>
-                          <button
-                            type="button"
-                            className={styles.copyBtn}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              copyLrn(s.lrn);
-                            }}
-                            aria-label={`Copy LRN ${s.lrn}`}
-                            title="Copy LRN"
-                          >
-                            <Copy size={11} aria-hidden />
-                          </button>
-                        </span>
+                      <TableCell className="truncate">
+                        <span className="text-[12px] font-medium">{s.gradeLevel}</span>
                       </TableCell>
-                      <TableCell>
-                        <Pill tone="neutral" label="Grade level">
-                          {s.gradeLevel}
-                        </Pill>
+                      <TableCell className="truncate">
+                        {s.section ? (
+                          <span className="text-[12px] text-foreground" title={s.section}>
+                            {s.section}
+                          </span>
+                        ) : (
+                          <span className="text-[12px] text-muted-foreground">Not assigned</span>
+                        )}
                       </TableCell>
-                      <TableCell>
-                        <Pill tone="neutral" label="Section">
-                          {s.section || "—"}
-                        </Pill>
-                      </TableCell>
-                      <TableCell>
+                      <TableCell className="truncate">
                         <span className={styles.adviserName} title={s.adviserName}>
                           {s.adviserName}
                         </span>
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="truncate">
                         {s.checkedAt ? (
-                          <Pill tone={s.hasRecord ? "green" : "red"} label="SF10 record">
+                          <span className={styles.recordText} data-tone={s.hasRecord ? "green" : "red"}>
                             {s.hasRecord ? "Attached" : "Missing"}
-                          </Pill>
+                          </span>
                         ) : (
-                          <Pill tone="neutral" label="SF10 record">
+                          <span className={styles.recordText} data-tone="neutral">
                             Not checked
-                          </Pill>
+                          </span>
                         )}
                       </TableCell>
-                      <TableCell>
-                        <Pill tone={state.tone} label="Decision status">
-                          {state.icon}
+                      <TableCell className="truncate">
+                        <span className={styles.stateText} data-tone={state.tone}>
                           {state.label}
-                        </Pill>
+                        </span>
                       </TableCell>
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         {s.state === "pendingChecking" ? (
@@ -489,7 +474,7 @@ export function AccessWorkbench({
                     </TableRow>
                     {isOpen ? (
                       <TableRow className={styles.detailRow}>
-                        <TableCell colSpan={8}>
+                        <TableCell colSpan={7}>
                           <div className={styles.detailPanel}>
                             <div className={styles.detailGrid}>
                               <div className={styles.detailItem}>
@@ -529,16 +514,10 @@ export function AccessWorkbench({
                             </div>
                             {req ? (
                               <div className={styles.detailMeta}>
-                                <Pill tone="neutral" label="Grade level">
-                                  {req.gradeLevel}
-                                </Pill>
-                                <Pill tone="neutral" label="Section">
-                                  {req.section}
-                                </Pill>
-                                <Pill tone="amber" label="Employee ID">
-                                  {req.employeeId}
-                                </Pill>
+                                <span className={styles.detailFact}>{req.gradeLevel}</span>
+                                <span className={styles.detailFact}>{req.section}</span>
                                 <span className={styles.detailHint}>
+                                  Employee ID {req.employeeId} ·{" "}
                                   {req.summary
                                     ? `${req.summary.has} attached, ${req.summary.missing} missing of ${req.summary.total}`
                                     : "Run the check to unlock approve per student."}

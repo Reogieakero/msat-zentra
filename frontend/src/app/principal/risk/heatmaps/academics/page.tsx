@@ -1,13 +1,11 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ListFilter, ShieldAlert } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { useTerm } from "@/lib/term/TermContext";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
-import { Button } from "@/components/ui/button";
+import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import { PrincipalPageHeader } from "../../../components/PrincipalPageHeader";
 import { KpiStrip } from "./components/KpiStrip";
 import { SubjectTrendChart } from "./components/SubjectTrendChart";
@@ -242,34 +240,15 @@ export default function PrincipalAcademicHeatmapsPage() {
   }, [sections, cellByKey, selectedSubject, gradeFilter]);
 
   return (
-    <div className={shell.shell}>
-      <div className={shell.layout}>
-        <section className={shell.page} aria-busy={isPending || undefined}>
-          <PrincipalPageHeader
-            title="Academic Heatmap"
-            description="Adviser-shared sections for the active term. See who is below 75, which sections are slipping, and where grades are still missing — pick a subject in the trend chart to rank its sections, or a needs-attention row below to highlight it."
-            actions={
-              <>
-                <Button size="sm" className="h-6 px-2 text-[12px]" asChild>
-                  <Link href="/principal/risk/students">
-                    <ShieldAlert aria-hidden="true" />
-                    At-risk learners
-                  </Link>
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="h-6 px-2 text-[12px]"
-                  asChild
-                >
-                  <Link href="/principal/risk">
-                    <ListFilter aria-hidden="true" />
-                    Risk board
-                  </Link>
-                </Button>
-              </>
-            }
-          />
+    <ShimmerGroup>
+      <div className={shell.shell}>
+        <div className={shell.layout}>
+          <section className={shell.page} aria-busy={isPending || undefined}>
+            <PrincipalPageHeader
+              title="Academic Heatmap"
+              description="Adviser-shared sections for the active term. See who is below 75, which sections are slipping, and where grades are still missing — pick a subject in the trend chart to rank its sections, or a needs-attention row below to highlight it."
+              divider={false}
+            />
 
           {isEmpty ? (
             <PageEmptyCallout>
@@ -315,6 +294,7 @@ export default function PrincipalAcademicHeatmapsPage() {
           )}
         </section>
       </div>
-    </div>
+      </div>
+    </ShimmerGroup>
   );
 }

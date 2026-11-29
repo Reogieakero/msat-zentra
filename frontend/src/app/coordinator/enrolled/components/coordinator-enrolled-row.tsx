@@ -1,17 +1,32 @@
 "use client";
 
-import type { CSSProperties, KeyboardEvent } from "react";
+import type { KeyboardEvent } from "react";
 import { ChevronRight } from "lucide-react";
-import { Pill } from "@/components/ui/pill";
+import { TableCell, TableRow } from "@/components/ui/table";
+import type { PillTone } from "@/components/ui/pill";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { formatSurnameFirst } from "@/lib/names";
 import type { AdmCaseRow } from "@/services/coordinator/coordinator.types";
 import { LANES, laneFor, moduleProgress } from "./coordinator-enrolled-status";
-import styles from "@/app/teacher/advisory/adm-cases/components/adm-cases.module.css";
+import listStyles from "@/app/teacher/advisory/list/components/advisory-list.module.css";
+
+/** The monitoring status reads as plain tinted text, like the adviser ADM row. */
+const TONE_TEXT: Record<PillTone, string> = {
+  neutral: "text-foreground",
+  amber: "text-amber-700 dark:text-amber-300",
+  red: "text-red-700 dark:text-red-300",
+  green: "text-green-700 dark:text-green-300",
+  blue: "text-blue-700 dark:text-blue-300",
+  violet: "text-violet-700 dark:text-violet-300",
+  teal: "text-teal-700 dark:text-teal-300",
+  indigo: "text-indigo-700 dark:text-indigo-300",
+  rose: "text-rose-700 dark:text-rose-300",
+  sky: "text-sky-700 dark:text-sky-300",
+};
 
 /**
- * One enrolled learner in the monitoring desk's left list. Same row anatomy as
- * the adviser ADM desk — identity, status pill, module progress, chevron —
+ * One enrolled learner in the monitoring desk's left table. Same row anatomy
+ * as the adviser ADM desk — identity, status, module progress, chevron —
  * selecting it opens that learner's read-only monitoring workspace on the
  * right instead of navigating away.
  */
@@ -19,15 +34,17 @@ export function CoordinatorEnrolledRow({
   row,
   selected,
   onSelect,
+  index = 0,
 }: {
   row: AdmCaseRow;
   selected: boolean;
   onSelect: () => void;
+  index?: number;
 }) {
   const { submitted, total, percent } = moduleProgress(row);
   const lane = LANES[laneFor(row)];
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLLIElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
     if (event.target !== event.currentTarget) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -36,58 +53,73 @@ export function CoordinatorEnrolledRow({
   };
 
   return (
-    <li
-      style={{ "--stage": lane.tint } as CSSProperties}
-      className={`${styles.row} ${selected ? styles.rowSelected : ""}`}
-      role="button"
-      tabIndex={0}
-      aria-pressed={selected}
-      aria-label={`Open monitoring for ${row.student}, ${lane.title}`}
+    <TableRow
+      style={{ animationDelay: `${450 + Math.min(index, 11) * 140}ms` }}
       onClick={onSelect}
       onKeyDown={handleKeyDown}
+      tabIndex={0}
+      aria-selected={selected}
+      aria-label={`Open monitoring for ${row.student}, ${lane.title}`}
+      className={`${listStyles.row} ${selected ? listStyles.selected : ""}`}
     >
-      <div className={`${styles.cell} ${styles.cellPerson}`}>
-        <StudentMascot
-          name={row.student}
-          seed={row.lrn}
-          character={row.mascot ?? undefined}
-          size={30}
-        />
-        <div className={styles.personText}>
-          <p className={styles.personName} title={row.student}>
-            {formatSurnameFirst(row.student)}
-          </p>
-          <Pill label="LRN" className={styles.personLrn}>
-            {row.lrn}
-          </Pill>
+      <TableCell>
+        <div className="flex min-w-0 items-center gap-2">
+          <StudentMascot
+            name={row.student}
+            seed={row.lrn}
+            character={row.mascot ?? undefined}
+            size={32}
+          />
+          <div className="min-w-0 flex-1">
+            <span
+              className="block truncate text-[13px] font-semibold text-primary"
+              title={row.student}
+            >
+              {formatSurnameFirst(row.student)}
+            </span>
+            <span
+              className="mt-0.5 block max-w-full truncate font-mono text-[12px] tabular-nums text-muted-foreground"
+              title={`LRN ${row.lrn}`}
+            >
+              {row.lrn || "—"}
+            </span>
+          </div>
         </div>
-      </div>
+      </TableCell>
 
-      <div className={`${styles.cell} ${styles.cellStage}`}>
-        <Pill
-          tone={lane.tone}
-          label="Monitoring status"
-          className={styles.stagePill}
+      <TableCell>
+        <span
+          className={`block whitespace-normal text-[12px] font-semibold leading-snug ${TONE_TEXT[lane.tone]}`}
           title={lane.title}
         >
           {lane.title}
-        </Pill>
-      </div>
+        </span>
+      </TableCell>
 
-      <div className={`${styles.cell} ${styles.cellModules}`}>
-        <span className={styles.moduleValue}>
+      <TableCell>
+        <span className="block text-[12px] font-semibold text-foreground tabular-nums">
           {total > 0 ? `${submitted}/${total} modules` : "No modules"}
         </span>
-        <span className={styles.moduleTrack} aria-hidden>
-          <span className={styles.moduleFill} style={{ width: `${percent}%` }} />
+        <span
+          className="mt-1 block h-1 w-full max-w-[7rem] overflow-hidden rounded-full bg-muted"
+          aria-hidden
+        >
+          <span
+            className="block h-full rounded-full bg-emerald-500 transition-[width] duration-200"
+            style={{ width: `${percent}%` }}
+          />
         </span>
-      </div>
+      </TableCell>
 
-      <div className={`${styles.cell} ${styles.cellAction}`}>
-        <span className={styles.rowChevron} aria-hidden>
-          <ChevronRight size={15} />
-        </span>
-      </div>
-    </li>
+      <TableCell>
+        <div className="flex items-center justify-end">
+          <ChevronRight
+            size={15}
+            aria-hidden
+            className={`text-muted-foreground ${selected ? "text-amber-600 dark:text-amber-400" : ""}`}
+          />
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }

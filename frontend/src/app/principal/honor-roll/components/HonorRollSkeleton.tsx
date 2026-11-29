@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { ShimmerSkeleton } from "@/components/ui/shimmer-skeleton";
 import { Trophy } from "lucide-react";
 import styles from "./CandidateTable.module.css";
 
@@ -12,22 +12,22 @@ export function HonorRollCardSkeletons({ count = 12 }: { count?: number }) {
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className={styles.skeletonBoard}>
           <div className={styles.skeletonHead}>
-            <Skeleton className={styles.skeletonMascot} />
+            <ShimmerSkeleton className={styles.skeletonMascot} />
             <div className={styles.skeletonIdentity}>
-              <Skeleton className="h-3.5 w-3/4" />
-              <Skeleton className="h-3 w-1/2" />
+              <ShimmerSkeleton className="h-3.5 w-3/4" />
+              <ShimmerSkeleton className="h-3 w-1/2" />
             </div>
           </div>
           <div className={styles.skeletonPills}>
-            <Skeleton className="h-5 w-16" />
-            <Skeleton className="h-5 w-14" />
+            <ShimmerSkeleton className="h-5 w-16" />
+            <ShimmerSkeleton className="h-5 w-14" />
           </div>
           <div className={styles.skeletonFoot}>
             <div>
-              <Skeleton className="h-2 w-16" />
-              <Skeleton className="mt-1 h-5 w-12" />
+              <ShimmerSkeleton className="h-2 w-16" />
+              <ShimmerSkeleton className="mt-1 h-5 w-12" />
             </div>
-            <Skeleton className="h-5 w-16" />
+            <ShimmerSkeleton className="h-5 w-16" />
           </div>
         </div>
       ))}
@@ -49,14 +49,14 @@ export function HonorRollSkeleton() {
             <span className={styles.panelIcon} aria-hidden="true">
               <Trophy size={14} />
             </span>
-            <Skeleton className="h-4 w-56 max-w-full" />
+            <ShimmerSkeleton className="h-4 w-56 max-w-full" />
           </h2>
-          <Skeleton className="mt-2 h-3.5 w-80 max-w-full" />
+          <ShimmerSkeleton className="mt-2 h-3.5 w-80 max-w-full" />
         </div>
         <div className={styles.panelTools}>
-          <Skeleton className="h-6 w-64 max-w-full" />
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-8 w-20" />
+          <ShimmerSkeleton className="h-6 w-64 max-w-full" />
+          <ShimmerSkeleton className="h-8 w-40" />
+          <ShimmerSkeleton className="h-8 w-20" />
         </div>
       </header>
       <HonorRollCardSkeletons />

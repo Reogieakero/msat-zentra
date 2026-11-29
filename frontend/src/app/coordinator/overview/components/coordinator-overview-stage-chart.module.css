@@ -1,5 +1,5 @@
-/* Pipeline donut board — donut beside a stage legend, closed by the shared
-   "what it means" callout. Same anatomy as the guidance overview charts. */
+/* Pipeline area-chart board — one area across the stages that hold cases,
+   closed by the shared "what it means" callout. */
 
 .titleIcon {
   display: inline-flex;
@@ -7,9 +7,6 @@
 }
 
 .chartRow {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
   min-width: 0;
   padding: 0.25rem 0.125rem 0.375rem;
   position: relative;
@@ -18,40 +15,9 @@
   z-index: 10;
 }
 
-.chartWrap {
-  position: relative;
-  flex-shrink: 0;
-  width: 9.5rem;
-}
-
-.donut {
-  width: 9.5rem;
-  height: 9.5rem;
-  aspect-ratio: 1;
-}
-
-.center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.centerValue {
-  font-size: 1.375rem;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  color: var(--foreground);
-  font-variant-numeric: tabular-nums;
-}
-
-.centerLabel {
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
+.areaChart {
+  width: 100%;
+  min-width: 0;
 }
 
 .tooltipSolid {
@@ -60,84 +26,66 @@
   opacity: 1;
 }
 
-.legend {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.1875rem 0.75rem;
-  min-width: 0;
+/* Chart tooltip — same anatomy as the teacher/adviser and guidance overviews:
+   popover surface, muted date label, coloured dot, amber figure. */
+.chartTooltip {
+  min-width: 9.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  padding: 0.5rem 0.625rem;
+  box-shadow:
+    0 16px 40px -20px rgb(0 0 0 / 0.45),
+    0 4px 12px -6px rgb(0 0 0 / 0.3);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  position: relative;
+  z-index: 50;
+}
+
+.chartTooltipLabel {
+  margin: 0 0 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+
+.chartTooltipList {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
-@media (max-width: 640px) {
-  .chartRow {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .chartWrap {
-    align-self: center;
-  }
-
-  .legend {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.legendItem {
+.chartTooltipRow {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  min-width: 0;
-  padding: 0.1875rem 0.25rem;
-  border-radius: var(--radius-md);
+  white-space: nowrap;
 }
 
-.legendItem:hover {
-  background-color: color-mix(in oklch, var(--foreground), transparent 95%);
-}
-
-.swatch {
+.chartTooltipDot {
   width: 0.5rem;
   height: 0.5rem;
-  flex-shrink: 0;
   border-radius: 2px;
-}
-
-.legendLabel {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--foreground);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.legendValue {
   flex-shrink: 0;
-  white-space: nowrap;
 }
 
-.legendCount,
-.legendPercent {
-  font-variant-numeric: tabular-nums;
-  color: var(--foreground);
+.chartTooltipName {
+  color: var(--popover-foreground);
 }
 
-.legendCount {
+.chartTooltipValue {
+  margin-left: auto;
+  padding-left: 0.75rem;
   font-weight: 700;
-}
-
-.legendCountZero {
-  color: var(--muted-foreground);
-  font-weight: 600;
-}
-
-.legendPercent {
-  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+  color: oklch(0.769 0.188 70.08);
 }
 
 /* The callout hugs its copy; the bottom pin lives on the wrapper. */

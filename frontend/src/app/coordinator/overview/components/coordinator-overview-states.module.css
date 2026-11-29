@@ -8,58 +8,18 @@
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
-/* Skeleton mirrors the desk layout (stat strip, pipeline chart + queue,
-   watchlist) so the swap to content does not shift. */
-.deck {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  overflow: hidden;
-  border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
-  border-radius: var(--radius-xl);
-  background-color: color-mix(in oklch, var(--card) 72%, transparent);
-  backdrop-filter: blur(14px) saturate(135%);
-  -webkit-backdrop-filter: blur(14px) saturate(135%);
-}
-
-.deckTile {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.75rem 0.875rem;
-  border-right: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
-}
-
-.deckTile:last-child {
-  border-right: none;
-}
-
-.deckTileTop {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.skelMetricLabel {
-  height: 0.625rem;
-  flex: 1;
-  max-width: 7rem;
-}
-
-.skelMetricValue {
-  height: 1.125rem;
-  width: 2rem;
-}
-
-.skelMetricHint {
-  height: 0.5625rem;
-  width: 80%;
-}
-
+/* Skeleton mirrors the desk layout (stat strip, chart + queue) so the swap to
+   content does not shift. The devices rail was removed from the desk. */
 .workGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 20%);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 0.75rem;
+  min-width: 0;
+}
+
+.workGridSolo {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .mainCol {
@@ -69,28 +29,40 @@
   min-width: 0;
 }
 
-@media (max-width: 1080px) {
-  .workGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* ---- Shared shapes ------------------------------------------------------- */
+.skelIcon {
+  width: 0.9375rem;
+  height: 0.9375rem;
+  flex-shrink: 0;
+  border-radius: 0.25rem;
 }
 
-@media (max-width: 900px) {
-  .deck {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .deckTile {
-    border-bottom: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
-  }
+.skelAvatar {
+  width: 1.625rem;
+  height: 1.625rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
 }
 
-/* Pipeline chart placeholders. */
-.chartCard {
+.footerSlot {
+  display: flex;
+  margin-top: auto;
+  padding-top: 0.25rem;
+}
+
+/* The "what it means" callout under each board. */
+.skelCallout {
+  height: 2.375rem;
+  width: 100%;
+  border-radius: var(--radius-lg);
+}
+
+/* ---- Endorsement chart board -------------------------------------------- */
+.board {
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
-  padding: 0.75rem 0.875rem;
+  gap: 0.5rem;
+  padding: 0.625rem;
   border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
   border-radius: var(--radius-xl);
   background-color: color-mix(in oklch, var(--card) 72%, transparent);
@@ -98,59 +70,52 @@
   -webkit-backdrop-filter: blur(14px) saturate(135%);
 }
 
-.cardHead {
+.boardHead {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
+  align-items: center;
+  gap: 0.5rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--border);
 }
 
-.chartRow {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.skelDonut {
-  width: 9.5rem;
-  height: 9.5rem;
-  flex-shrink: 0;
-  border-radius: 9999px;
-}
-
-.skelLegend {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.3125rem 0.75rem;
+.boardTitleBlock {
+  display: inline-flex;
   flex: 1;
+  align-items: center;
+  gap: 0.375rem;
   min-width: 0;
 }
 
-.skelLegendRow {
-  height: 1rem;
-  width: 100%;
-}
-
-.skelInterpretation {
-  height: 2.375rem;
-  width: 100%;
-  border-radius: var(--radius-lg);
-}
-
-.skelFlowTitle {
+.skelBoardTitle {
   height: 0.75rem;
-  width: 7rem;
+  width: 9rem;
+  max-width: 60%;
 }
 
-.skelFlowTotal {
+.skelBoardCount {
   height: 0.625rem;
-  width: 5rem;
+  width: 4.5rem;
+  flex-shrink: 0;
 }
 
-/* Queue + watchlist. */
+.skelBoardDesc {
+  height: 0.625rem;
+  width: min(22rem, 60%);
+  margin: 0 0.25rem;
+}
+
+/* Matches the live chart container's fixed 13rem height. */
+.skelArea {
+  height: 13rem;
+  width: 100%;
+  border-radius: var(--radius-md);
+}
+
+/* ---- Priority queue ------------------------------------------------------ */
 .queue {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   overflow: hidden;
   border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
   border-radius: var(--radius-xl);
@@ -165,9 +130,58 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 0.75rem;
+  min-width: 0;
   padding: 0.8125rem 1rem;
   border-bottom: 1px solid var(--border);
   background-color: color-mix(in oklch, var(--muted) 42%, transparent);
+}
+
+.queueHeading {
+  display: flex;
+  flex: 1 1 18rem;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.skelQueueIcon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+}
+
+.queueTitleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding-top: 0.125rem;
+}
+
+.skelQueueTitle {
+  height: 0.8125rem;
+  width: 7.5rem;
+  max-width: 70%;
+}
+
+.skelQueueSub {
+  height: 0.625rem;
+  width: min(26rem, 80%);
+}
+
+.queueActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* Layout switcher + "See all". */
+.skelAction {
+  height: 1.75rem;
+  width: 4.75rem;
+  border-radius: var(--radius-md);
 }
 
 /* Table mirror — the default queue layout (one row per waiting case). */
@@ -185,21 +199,25 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0.75rem;
+  padding: 0.6875rem 0.75rem;
   border-bottom: 1px solid var(--border);
 }
 
 .queueTableHeadCell {
   height: 0.625rem;
-  width: 8%;
-  min-width: 3rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.queueTableHeadCell:first-child {
+  flex: 2;
 }
 
 .queueTableRow {
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0.75rem;
+  padding: 0.6875rem 0.75rem;
   border-bottom: 1px solid
     color-mix(in oklch, var(--border), transparent 35%);
 }
@@ -208,233 +226,187 @@
   border-bottom: none;
 }
 
+.queueTableLearner {
+  display: flex;
+  flex: 2;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.queueTableAvatar {
+  width: 2.125rem;
+  height: 2.125rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+}
+
 .queueTableCellName {
-  height: 0.875rem;
-  width: 16%;
-  min-width: 6rem;
+  height: 0.75rem;
+  width: 60%;
+  min-width: 4rem;
 }
 
 .queueTableCellMd {
   height: 0.75rem;
-  width: 12%;
-  min-width: 4rem;
+  flex: 1;
+  min-width: 3rem;
 }
 
 .queueTableCellSm {
   height: 0.75rem;
-  width: 7%;
-  min-width: 3rem;
+  flex: 0.6;
+  min-width: 2.5rem;
 }
 
-.queueGrid {
+.queueTableAction {
+  height: 1.75rem;
+  width: 3.75rem;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+}
+
+/* ---- Case-card grid mirror (grid view) ---------------------------------- */
+/* Same 3-up responsive grid and card anatomy as the loaded queue: head with
+   avatar, two-metric strip, facts row, then the LRN + action strip. */
+.queueCards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(264px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
   gap: 0.75rem;
+  min-width: 0;
   padding: 0.75rem;
 }
 
-.skelQueueCard {
+@media (max-width: 1100px) {
+  .queueCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .queueCards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.queueCard {
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  min-height: 10.5rem;
   overflow: hidden;
   border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
   border-radius: 0.75rem;
   background-color: color-mix(in oklch, var(--card) 72%, transparent);
 }
 
-.skelQueueHead {
+.queueCardHead {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
+  min-width: 0;
   padding: 0.75rem 0.875rem 0.625rem;
   border-bottom: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
 }
 
-.skelQueueHeading {
+.queueCardHeading {
   display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.375rem;
+  flex: 1 1 auto;
   min-width: 0;
+  flex-direction: column;
+  gap: 0.3125rem;
 }
 
-.skelQueueTitle {
-  height: 0.875rem;
+.queueCardName {
+  height: 0.8125rem;
   width: 62%;
+  max-width: 100%;
 }
 
-.skelQueuePill {
-  height: 1.125rem;
-  width: 5.5rem;
-  border-radius: 9999px;
+.queueCardStatus {
+  height: 0.625rem;
+  width: 34%;
 }
 
-.skelQueueAvatar {
-  width: 1.625rem;
-  height: 1.625rem;
+.queueCardAvatar {
+  width: 2.5rem;
+  height: 2.5rem;
   flex-shrink: 0;
   border-radius: 9999px;
 }
 
-.skelQueueMetrics {
+.queueCardMetrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+  min-width: 0;
+}
+
+.queueCardMetric {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.3125rem;
   padding: 0.625rem 0.875rem;
+  border-right: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
 }
 
-.skelQueueMetric {
-  height: 2.5rem;
-  border-radius: var(--radius-md);
+.queueCardMetric:last-child {
+  border-right: 0;
 }
 
-.skelQueueFacts {
+.queueCardMetricLabel {
+  height: 0.5rem;
+  width: 42%;
+}
+
+.queueCardMetricValue {
+  height: 1.25rem;
+  width: 52%;
+}
+
+.queueCardMetricHint {
+  height: 0.5rem;
+  width: 64%;
+}
+
+.queueCardFacts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem 1rem;
+  gap: 0.25rem 1rem;
+  margin-top: auto;
   padding: 0.5rem 0.875rem 0.625rem;
   border-top: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
 }
 
-.skelQueueFact {
-  height: 0.75rem;
+.queueCardFact {
+  height: 0.5rem;
   width: 38%;
+  max-width: 46%;
 }
 
-.skelQueueFactSm {
-  height: 0.75rem;
-  width: 30%;
-}
-
-.skelQueueActions {
+.queueCardActions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-top: auto;
   padding: 0.4375rem 0.875rem 0.5625rem;
   border-top: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
 }
 
-.skelQueueLrn {
+.queueCardLrn {
+  height: 0.5rem;
+  width: 40%;
+}
+
+.queueCardAction {
   height: 1.25rem;
-  width: 5.75rem;
-  border-radius: var(--radius-md);
-}
-
-.skelQueueBtn {
-  height: 1.75rem;
-  width: 4.5rem;
-  border-radius: var(--radius-md);
-}
-
-.skelLines {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.25rem;
-  min-width: 0;
-}
-
-.skelLine {
-  height: 0.75rem;
-  width: 45%;
-}
-
-.skelLineSm {
-  height: 0.625rem;
-  width: 30%;
-}
-
-.skelIcon {
-  width: 0.9375rem;
-  height: 0.9375rem;
+  width: 4rem;
   flex-shrink: 0;
-  border-radius: 0.25rem;
-}
-
-.rail {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.875rem 1rem 0.75rem;
-  border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
-  border-radius: var(--radius-xl);
-  background-color: color-mix(in oklch, var(--card) 72%, transparent);
-  backdrop-filter: blur(14px) saturate(135%);
-  -webkit-backdrop-filter: blur(14px) saturate(135%);
-}
-
-.panelHead {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-
-.skelPanelCards {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.skelPanelCard {
-  display: flex;
-  flex-direction: column;
-  min-height: 9rem;
-  overflow: hidden;
-  border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
-  border-radius: 0.75rem;
-  background-color: color-mix(in oklch, var(--card) 72%, transparent);
-}
-
-.skelPanelCardHead {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.75rem 0.875rem 0.625rem;
-  border-bottom: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
-}
-
-.skelPanelCardTitle {
-  height: 0.875rem;
-  width: 60%;
-}
-
-.skelAvatar {
-  width: 1.625rem;
-  height: 1.625rem;
-  flex-shrink: 0;
-  border-radius: 9999px;
-}
-
-.skelPanelCardMetric {
-  height: 3rem;
-  margin: 0.625rem 0.875rem;
   border-radius: var(--radius-md);
 }
 
-.skelPanelCardMeter {
-  height: 0.1875rem;
-  margin: 0 0.875rem 0.625rem;
-  border-radius: 9999px;
-}
-
-.skelPanelCardFact {
-  height: 0.75rem;
-  width: 55%;
-  margin: 0.5rem 0.875rem 0.75rem;
-}
-
+/* ---- Error state -------------------------------------------------------- */
 .errorBlock {
   display: flex;
   flex-direction: column;
@@ -476,13 +448,10 @@
   background-color: transparent;
 }
 
-:global(.dark) .deck,
-:global(.dark) .chartCard,
+:global(.dark) .board,
 :global(.dark) .queue,
 :global(.dark) .queueTable,
-:global(.dark) .panel,
-:global(.dark) .skelQueueCard,
-:global(.dark) .skelPanelCard {
+:global(.dark) .queueCard {
   background-color: transparent;
   border-color: color-mix(in oklch, var(--border) 70%, transparent);
 }

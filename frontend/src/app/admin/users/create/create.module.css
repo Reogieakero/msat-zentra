@@ -1,0 +1,198 @@
+/* Centered provisioning card — the same centered vertical form as the
+   teacher sign-up completion screen, sized for the admin workspace. */
+.page {
+  display: flex;
+  width: 100%;
+  /* Topbar (3rem) + the shell's 1rem vertical padding, so the card sits in the
+     true optical centre of the workspace — the sign-up complete screen's shape. */
+  min-height: calc(100dvh - 5rem);
+  padding: 1.5rem 1rem 2.5rem;
+}
+
+.card {
+  width: 100%;
+  max-width: 34rem;
+  margin: auto;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background-color: var(--card);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--foreground) 6%, transparent),
+    0 24px 48px -32px color-mix(in srgb, var(--foreground) 35%, transparent);
+  overflow: hidden;
+}
+
+.cardTop {
+  height: 0.25rem;
+  background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 55%, color-mix(in oklch, #f59e0b 45%, transparent) 100%);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 1.25rem 1.25rem 0.875rem;
+  border-bottom: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.eyebrowIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background-color: var(--muted);
+  color: var(--foreground);
+}
+
+.title {
+  margin: 0.125rem 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1.125rem 1.25rem 1.25rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.sectionLabel {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-foreground);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.375rem;
+}
+
+.clearBtn {
+  align-self: center;
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.clearBtn:hover {
+  color: var(--foreground);
+}
+
+.error {
+  margin: 0;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid color-mix(in oklch, var(--destructive) 35%, var(--border));
+  border-radius: 0.5rem;
+  background-color: color-mix(in oklch, var(--destructive) 8%, transparent);
+  font-size: 0.8125rem;
+  color: var(--destructive);
+}
+
+.success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.75rem 1.25rem;
+  text-align: center;
+}
+
+.successIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  background-color: color-mix(in oklch, #10b981 18%, transparent);
+  color: #047857;
+}
+
+.successTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.successBody {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.successRole {
+  text-transform: capitalize;
+}
+
+.successActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  padding-top: 0.375rem;
+}
+
+.footerNote {
+  padding: 0.75rem 1.25rem 1rem;
+  border-top: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}

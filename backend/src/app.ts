@@ -10,6 +10,7 @@ import { authLimiter } from "./middleware/rateLimit.js";
 import { perfLog } from "./lib/perf.js";
 
 import authRoutes from "./modules/auth/auth.routes.js";
+import mobileAuthRoutes from "./modules/auth/mobile.routes.js";
 import { attachTermScope } from "./middleware/termScope.js";
 import gradesRoutes from "./modules/grades/grades.routes.js";
 import attendanceRoutes from "./modules/attendance/attendance.routes.js";
@@ -36,10 +37,13 @@ import termContextRoutes from "./modules/teacher/term-context.routes.js";
 import guidanceRoutes from "./modules/guidance/guidance.routes.js";
 import nurseRoutes from "./modules/nurse/nurse.routes.js";
 import principalRoutes from "./modules/principal/principal.routes.js";
+import principalNavCountsRoutes from "./modules/principal/navCounts.routes.js";
 import adminRoutes from "./modules/admin/admin.routes.js";
+import adminAccountsRoutes from "./modules/admin/accounts.routes.js";
 import adminScheduleRoutes from "./modules/admin/schedule.routes.js";
 import sessionsRoutes from "./modules/sessions/sessions.routes.js";
 import studentRoutes from "./modules/student/modules.routes.js";
+import parentLinkRoutes from "./modules/parent/link.routes.js";
 
 export function createApp() {
   const env = getEnv();
@@ -85,6 +89,8 @@ export function createApp() {
   });
 
   app.use("/api/auth", authLimiter, authRoutes);
+  // Native app auth: same services, tokens in the body instead of cookies.
+  app.use("/api/mobile/auth", authLimiter, mobileAuthRoutes);
 
   app.use("/api", attachTermScope);
   app.use("/api/grades", gradesRoutes);
@@ -111,11 +117,14 @@ app.use("/api/teacher/grading", gradingRoutes);
 app.use("/api/teacher", termContextRoutes);
   app.use("/api/guidance", guidanceRoutes);
   app.use("/api/nurse", nurseRoutes);
+  app.use("/api/principal", principalNavCountsRoutes);
   app.use("/api/principal", principalRoutes);
   app.use("/api/admin", adminRoutes);
+  app.use("/api/admin/accounts", adminAccountsRoutes);
   app.use("/api/admin/schedule", adminScheduleRoutes);
   app.use("/api/my-sessions", sessionsRoutes);
   app.use("/api/student", studentRoutes);
+  app.use("/api/parent", parentLinkRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

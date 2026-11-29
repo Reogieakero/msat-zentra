@@ -71,6 +71,12 @@
   color: var(--muted-foreground);
 }
 
+.skeletonBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
 /* ---- Risk mix ---- */
 .mixBar {
   display: flex;
