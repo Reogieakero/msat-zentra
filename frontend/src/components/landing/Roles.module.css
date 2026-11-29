@@ -1,6 +1,6 @@
 .head {
   max-width: 46rem;
-  margin-bottom: 3rem;
+  margin-bottom: 2.75rem;
 }
 
 .list {
@@ -10,7 +10,10 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid rgba(228, 241, 236, 0.12);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.72);
 }
 
 @media (min-width: 720px) {
@@ -21,42 +24,61 @@
 
 .item {
   position: relative;
-  padding: 1.35rem 1rem 1.45rem;
-  border-bottom: 1px solid rgba(228, 241, 236, 0.1);
+  padding: 1.2rem 1rem 1.3rem;
+  border-bottom: 1px solid var(--line);
   transition: background-color 160ms ease-out;
 }
 
 @media (min-width: 720px) {
   .item {
-    padding-inline: 1.25rem;
+    padding-inline: 1.2rem;
   }
 
   .item:nth-child(odd) {
-    border-right: 1px solid rgba(228, 241, 236, 0.1);
+    border-right: 1px solid var(--line);
   }
 }
 
 .item:hover {
-  background: rgba(var(--accent-a-rgb), 0.04);
+  background: var(--accent-soft);
+}
+
+/* Amber edge that grows in on hover — one accent, kept quiet. */
+.item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  transition: transform 180ms ease-out;
+}
+
+.item:hover::before {
+  transform: scaleY(1);
 }
 
 .rowTop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.85rem;
+  margin-bottom: 0.7rem;
 }
 
 .index {
-  font-family: var(--font-mono);
   font-size: 0.75rem;
-  letter-spacing: 0.14em;
-  color: rgba(228, 241, 236, 0.34);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: #a8a29e;
 }
 
 .arrow {
-  color: rgba(var(--accent-a-rgb), 0.5);
-  font-size: 0.78rem;
+  color: var(--accent-deep);
+  font-size: 0.8125rem;
   opacity: 0;
   transform: translate(-4px, 4px);
   transition: opacity 160ms ease-out, transform 160ms ease-out;
@@ -68,24 +90,33 @@
 }
 
 .name {
-  margin: 0 0 0.3rem;
-  font-family: var(--font-inter), var(--font-inter), sans-serif;
-  font-size: 1rem;
-  font-weight: 500;
-  letter-spacing: -0.02em;
+  margin: 0 0 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--ink);
 }
 
 .line {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.8125rem;
   line-height: 1.55;
   color: var(--muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .item,
+  .item::before,
   .arrow {
     transition: none;
+  }
+
+  .item::before {
+    transform: none;
+  }
+
+  .arrow {
+    opacity: 1;
+    transform: none;
   }
 }

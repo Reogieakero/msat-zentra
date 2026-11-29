@@ -1,7 +1,7 @@
 .footer {
   position: relative;
   z-index: 1;
-  border-top: 1px solid rgba(228, 241, 236, 0.1);
+  border-top: 1px solid var(--line);
 }
 
 .inner {
@@ -18,18 +18,22 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  color: rgba(228, 241, 236, 0.75);
+  color: var(--ink);
   text-decoration: none;
-  font-family: var(--font-inter), var(--font-inter), sans-serif;
-  font-size: 0.9rem;
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.brand svg {
+  color: var(--accent-deep);
 }
 
 .copy {
   margin: 0;
   font-size: 0.75rem;
-  letter-spacing: 0.02em;
-  color: rgba(228, 241, 236, 0.36);
+  letter-spacing: 0.01em;
+  color: var(--faint);
 }
 
 .links {
@@ -38,14 +42,20 @@
 }
 
 .link {
-  font-size: 0.76rem;
-  color: rgba(228, 241, 236, 0.5);
+  font-size: 0.75rem;
+  color: var(--muted);
   text-decoration: none;
   transition: color 150ms ease-out;
 }
 
 .link:hover {
-  color: var(--mint);
+  color: var(--accent-deep);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
 }
 
 @media (min-width: 760px) {
@@ -54,5 +64,11 @@
     align-items: center;
     justify-content: space-between;
     padding-block: 1.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link {
+    transition: none;
   }
 }

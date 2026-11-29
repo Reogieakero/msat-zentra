@@ -73,7 +73,10 @@ export interface TokenIdentity {
 export function decodeTokenIdentity(token: string | null): TokenIdentity | null {
   if (!token) return null;
   try {
-    const payload = JSON.parse(atob(token.split(".")[1])) as {
+    // JWT payloads are base64url; atob only understands standard base64.
+    const payload = JSON.parse(
+      atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")),
+    ) as {
       sub?: unknown;
       role?: unknown;
       gradeBand?: unknown;

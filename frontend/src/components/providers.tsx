@@ -17,6 +17,7 @@ import { TeacherSubmitDockProvider } from "@/components/shared/referral-submit/r
 import { LockGradesDockProvider } from "@/components/shared/lock-grades/lock-grades-dock-context";
 import { DockProvider } from "@/components/dock/dock-store";
 import { SharedDock } from "@/components/dock/SharedDock";
+import { AuthSync } from "@/components/auth/AuthSync";
 import { StatusOverlayProvider } from "@/components/errors/StatusOverlayProvider";
 import {
   emitStatus,
@@ -195,6 +196,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
               <LockGradesDockProvider>
               <TermProvider>
                 <TooltipProvider delayDuration={200}>{children}</TooltipProvider>
+                <AuthSync />
                 <Toaster position="top-right" />
                 <TermSelectOverlay />
                 <SharedDock />

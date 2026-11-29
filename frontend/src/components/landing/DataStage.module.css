@@ -1,0 +1,404 @@
+/* The hero's live record card: a real data display, not decoration.
+   Numbers count up, the trend line draws itself, meters fill on entry. */
+
+.stage {
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  justify-self: center;
+}
+
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 12% -8% -14% -8%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(245, 158, 11, 0.18), transparent 72%);
+  filter: blur(18px);
+  pointer-events: none;
+}
+
+.card {
+  position: relative;
+  overflow: hidden;
+  padding: 1.1rem 1.1rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+  animation: stageIn 720ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+}
+
+/* Thin amber rail on the top edge — same rail as the login card. */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent-line), var(--accent) 45%, var(--accent-line));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--accent-deep);
+}
+
+.liveDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: livePulse 2.2s ease-in-out infinite;
+}
+
+.headTitle {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip {
+  margin-left: auto;
+  flex: none;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  color: var(--faint);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.9rem 0 0.95rem;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding-right: 0.6rem;
+  border-right: 1px solid var(--line);
+}
+
+.metric:last-child {
+  padding-right: 0;
+  border-right: 0;
+}
+
+.metricLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+.metricLabel svg {
+  color: var(--accent-deep);
+}
+
+.metricValue {
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.metricDelta {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--accent-deep);
+}
+
+.chart {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  padding: 0.7rem 0.7rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fffdf8, var(--surface));
+}
+
+/* A slow scan highlighting the trend — motion without noise. */
+.chart::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 26%;
+  background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.11), transparent);
+  animation: scan 6.5s ease-in-out infinite 1.6s;
+  pointer-events: none;
+}
+
+.chartHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.chartTitle {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.chartLegend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--faint);
+}
+
+.legendLine {
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.chartSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chartGrid line {
+  stroke: rgba(28, 25, 23, 0.06);
+  stroke-width: 1;
+}
+
+.chartArea {
+  fill: url(#zentra-trend);
+  opacity: 0;
+  animation: areaIn 900ms ease-out 0.85s forwards;
+}
+
+.chartLine {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: drawLine 1.5s cubic-bezier(0.16, 1, 0.3, 1) 0.35s forwards;
+}
+
+.chartDot {
+  fill: #fff;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  opacity: 0;
+  animation: dotIn 420ms ease-out var(--dot-delay, 0.5s) forwards;
+}
+
+.flags {
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.flagsTitle {
+  margin: 0 0 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--faint);
+}
+
+.flagRow {
+  display: grid;
+  grid-template-columns: 6.4rem minmax(0, 1fr) 4.4rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.28rem 0;
+}
+
+.flagName {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.toneDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.meter {
+  position: relative;
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(28, 25, 23, 0.07);
+}
+
+.meterFill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  border-radius: inherit;
+  animation: fillMeter 1s cubic-bezier(0.16, 1, 0.3, 1) var(--meter-delay, 0.3s) forwards;
+}
+
+.flagValue {
+  justify-self: end;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.toneDot.high,
+.meterFill.high {
+  background: #dc2626;
+}
+
+.toneDot.moderate,
+.meterFill.moderate {
+  background: #d97706;
+}
+
+.toneDot.low,
+.meterFill.low {
+  background: #16a34a;
+}
+
+.flagValue.high {
+  color: #b91c1c;
+}
+
+.flagValue.moderate {
+  color: #b45309;
+}
+
+.flagValue.low {
+  color: #15803d;
+}
+
+@keyframes stageIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes livePulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0);
+  }
+}
+
+@keyframes drawLine {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes areaIn {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dotIn {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fillMeter {
+  to {
+    transform: scaleX(var(--pct, 0.6));
+  }
+}
+
+@keyframes scan {
+  0% {
+    transform: translateX(-120%);
+  }
+  55%,
+  100% {
+    transform: translateX(420%);
+  }
+}
+
+@media (max-width: 420px) {
+  .card {
+    padding: 0.9rem 0.85rem 0.85rem;
+  }
+
+  .flagRow {
+    grid-template-columns: 5.6rem minmax(0, 1fr) 3.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .liveDot,
+  .chart::after {
+    animation: none;
+  }
+
+  .chartLine {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .chartArea,
+  .chartDot {
+    animation: none;
+    opacity: 1;
+  }
+
+  .meterFill {
+    animation: none;
+    transform: scaleX(var(--pct, 0.6));
+  }
+}

@@ -1,171 +1,254 @@
 .nav {
   position: fixed;
-  top: 1.15rem;
+  top: 1.1rem;
   left: 50%;
   z-index: 60;
-  width: min(100% - 32px, 1040px);
+  width: min(100% - 40px, 1120px);
   transform: translateX(-50%);
 }
 
 .inner {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  justify-content: space-between;
   gap: 1rem;
-  padding: 0.5rem 0.5rem 0.5rem 0.85rem;
-  border: 1px solid rgba(243, 247, 245, 0.14);
-  border-radius: 10px;
-  background: rgba(6, 9, 8, 0.72);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  box-shadow: 0 18px 50px -28px rgba(0, 0, 0, 0.9);
+  height: 54px;
+  padding: 0 0.45rem 0 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  transition: background-color 200ms ease-out, border-color 200ms ease-out,
+    box-shadow 200ms ease-out, backdrop-filter 200ms ease-out;
+}
+
+/* At the top the bar sits on the page; once scrolled it lifts into glass. */
+.nav[data-scrolled="true"] .inner {
+  border-color: rgba(28, 25, 23, 0.08);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  box-shadow:
+    0 1px 1px rgba(28, 25, 23, 0.03),
+    0 20px 44px -36px rgba(28, 25, 23, 0.5);
+}
+
+/* Hairline seam under the bar instead of a floating pill. */
+.nav[data-scrolled="true"] .inner::after {
+  content: "";
+  position: absolute;
+  left: 1.1rem;
+  right: 1.1rem;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(245, 158, 11, 0.28),
+    transparent
+  );
+  pointer-events: none;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  flex: none;
-  color: #f3f7f5;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--ink, #1c1917);
   text-decoration: none;
 }
 
 .mark {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  color: var(--accent-icon);
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border: 1px solid var(--accent-line, #fde68a);
+  border-radius: 7px;
+  background: var(--accent-soft, #fffbeb);
+  color: var(--accent-deep, #b45309);
+  transition: background-color 150ms ease-out, color 150ms ease-out,
+    border-color 150ms ease-out;
+}
+
+.brand:hover .mark {
+  border-color: var(--accent, #f59e0b);
+  background: var(--accent, #f59e0b);
+  color: var(--accent-ink, #422006);
 }
 
 .wordmark {
-  font-family: var(--font-inter), var(--font-inter), sans-serif;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1;
+}
+
+.brandMeta {
+  margin-left: 0.05rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid rgba(28, 25, 23, 0.12);
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.1em;
+  color: #a8a29e;
 }
 
 .links {
   display: flex;
   align-items: center;
-  gap: 0.1rem;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 0;
 }
 
 .link {
-  padding: 0.5rem 0.75rem;
-  border-radius: 5px;
-  font-size: 0.8rem;
-  color: rgba(228, 241, 236, 0.62);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 0.7rem;
+  border-radius: 7px;
+  font-size: 0.8125rem;
+  font-weight: 450;
+  color: #57534e;
   text-decoration: none;
   transition: color 150ms ease-out, background-color 150ms ease-out;
 }
 
+.linkLabel {
+  position: relative;
+  padding-bottom: 1px;
+}
+
+/* Hairline underline that draws in from the centre on hover. */
+.linkLabel::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--accent-deep, #b45309);
+  transform: scaleX(0);
+  transform-origin: 50% 50%;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 .link:hover {
-  color: #f3f7f5;
-  background: rgba(243, 247, 245, 0.06);
+  color: #1c1917;
+  background: rgba(28, 25, 23, 0.035);
+}
+
+.link:hover .linkLabel::after {
+  transform: scaleX(1);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--accent, #f59e0b);
+  outline-offset: 1px;
 }
 
 .actions {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
   flex: none;
 }
 
-.palette {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.2rem;
-  border: 1px solid rgba(243, 247, 245, 0.12);
-  border-radius: 6px;
+.divider {
+  width: 1px;
+  height: 16px;
+  background: rgba(28, 25, 23, 0.12);
 }
 
-.swatch {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  cursor: pointer;
-  transition: border-color 160ms ease-out, background-color 160ms ease-out,
-    transform 160ms ease-out;
-}
-
-.swatch:hover {
-  background: rgba(243, 247, 245, 0.08);
-}
-
-.swatch[data-active="true"] {
-  border-color: rgba(243, 247, 245, 0.5);
-  background: rgba(243, 247, 245, 0.1);
-}
-
-.swatch:active {
-  transform: scale(0.94);
-}
-
-.swatchMint,
-.swatchAmber {
-  display: block;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-}
-
-.swatchMint {
-  background: linear-gradient(135deg, #7ef5d0, #a99cff);
-  box-shadow: 0 0 10px rgba(126, 245, 208, 0.55);
-}
-
-.swatchAmber {
-  background: linear-gradient(135deg, #ffd88a, #ff9f5c);
-  box-shadow: 0 0 10px rgba(255, 216, 138, 0.55);
-}
-
+/* Quiet amber action: soft at rest, solid on hover — the hero owns the loud
+   primary button. */
 .signIn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  flex: none;
-  padding: 0.5rem 0.85rem;
-  border: 1px solid rgba(243, 247, 245, 0.3);
-  border-radius: 4px;
-  font-size: 0.8rem;
-  color: #f3f7f5;
+  gap: 0.3rem;
+  height: 32px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--accent-line, #fde68a);
+  border-radius: 7px;
+  background: var(--accent-soft, #fffbeb);
+  color: var(--accent-ink, #422006);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   text-decoration: none;
-  transition: background-color 150ms ease-out, color 150ms ease-out,
-    border-color 150ms ease-out;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out,
+    color 150ms ease-out, transform 150ms ease-out;
+}
+
+.signIn svg {
+  color: var(--accent-deep, #b45309);
+  transition: transform 150ms ease-out, color 150ms ease-out;
 }
 
 .signIn:hover {
-  background: #f3f7f5;
-  border-color: #f3f7f5;
-  color: #08110e;
+  border-color: var(--accent, #f59e0b);
+  background: var(--accent, #f59e0b);
+  color: var(--accent-ink, #422006);
 }
 
-@media (max-width: 760px) {
+.signIn:hover svg {
+  color: var(--accent-ink, #422006);
+  transform: translate(1px, -1px);
+}
+
+.signIn:focus-visible {
+  outline: 2px solid var(--accent-deep, #b45309);
+  outline-offset: 2px;
+}
+
+.signIn:active {
+  transform: translateY(1px);
+}
+
+@media (max-width: 900px) {
   .nav {
     top: 0.75rem;
-    width: min(100% - 20px, 1040px);
+    width: min(100% - 20px, 1120px);
+  }
+
+  .inner {
+    grid-template-columns: auto 1fr;
+    height: 50px;
+    padding-left: 0.55rem;
   }
 
   .links {
     display: none;
   }
 
-  .inner {
-    padding-left: 0.7rem;
+  .actions {
+    justify-self: end;
   }
 }
 
-@media (max-width: 360px) {
-  .palette {
+@media (max-width: 420px) {
+  .brandMeta,
+  .divider {
     display: none;
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .inner,
+  .mark,
+  .link,
+  .linkLabel::after,
+  .signIn,
+  .signIn svg {
+    transition: none;
+  }
+
+  .signIn:hover svg {
+    transform: none;
+  }
+}

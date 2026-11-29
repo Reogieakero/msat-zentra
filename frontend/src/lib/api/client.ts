@@ -82,7 +82,7 @@ export function getActiveTermScope(): ActiveTermScope | null {
   return readStoredTerm(identity.sub);
 }
 
-const ACCESS_KEY = "zentra.access";
+export const ACCESS_KEY = "zentra.access";
 
 /**
  * Fired after the access token changes. Root providers that read the token from
@@ -102,6 +102,25 @@ export function setAccessToken(token: string | null) {
   if (token) window.localStorage.setItem(ACCESS_KEY, token);
   else window.localStorage.removeItem(ACCESS_KEY);
   window.dispatchEvent(new CustomEvent(AUTH_CHANGED_EVENT));
+}
+
+/**
+ * Notifies on every auth change: the custom event for this tab (sign-in,
+ * sign-out, token refresh) and the native `storage` event for the other tabs,
+ * which is how a sign-out in one tab reaches the rest of them.
+ */
+export function subscribeAuthChange(listener: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (event: StorageEvent) => {
+    // `key === null` means `localStorage.clear()`.
+    if (event.key === null || event.key === ACCESS_KEY) listener();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(AUTH_CHANGED_EVENT, listener);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(AUTH_CHANGED_EVENT, listener);
+  };
 }
 
 async function refreshAccessToken(): Promise<string | null> {

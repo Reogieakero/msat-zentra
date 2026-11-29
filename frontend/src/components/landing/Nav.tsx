@@ -1,6 +1,8 @@
+"use client";
+
+import * as React from "react";
 import Link from "next/link";
-import { Asterisk } from "lucide-react";
-import type { Palette } from "./palette";
+import { Asterisk, ArrowUpRight } from "lucide-react";
 import styles from "./Nav.module.css";
 
 const links = [
@@ -10,59 +12,51 @@ const links = [
   { href: "#access", label: "Access" },
 ];
 
-type NavProps = {
-  palette: Palette;
-  onPaletteChange: (palette: Palette) => void;
-};
+export function Nav() {
+  const [scrolled, setScrolled] = React.useState(false);
 
-export function Nav({ palette, onPaletteChange }: NavProps) {
+  React.useEffect(() => {
+    let raf = 0;
+    // Deferred through a frame so the listener never writes state synchronously.
+    const onScroll = () => {
+      window.cancelAnimationFrame(raf);
+      raf = window.requestAnimationFrame(() => setScrolled(window.scrollY > 12));
+    };
+
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
   return (
-    <header className={styles.nav}>
+    <header className={styles.nav} data-scrolled={scrolled ? "true" : "false"}>
       <div className={styles.inner}>
         <Link href="#overview" className={styles.brand} aria-label="Zentra home">
           <span className={styles.mark} aria-hidden="true">
-            <Asterisk size={18} />
+            <Asterisk size={15} strokeWidth={2.4} />
           </span>
           <span className={styles.wordmark}>Zentra</span>
+          <span className={styles.brandMeta} aria-hidden="true">
+            SIS
+          </span>
         </Link>
 
         <nav className={styles.links} aria-label="Landing sections">
           {links.map((link) => (
             <Link key={link.href} href={link.href} className={styles.link}>
-              {link.label}
+              <span className={styles.linkLabel}>{link.label}</span>
             </Link>
           ))}
         </nav>
 
         <div className={styles.actions}>
-          <div className={styles.palette} role="group" aria-label="Color palette">
-            <button
-              type="button"
-              className={styles.swatch}
-              data-palette="mint"
-              data-active={palette === "mint"}
-              aria-pressed={palette === "mint"}
-              aria-label="Mint and violet palette"
-              onClick={() => onPaletteChange("mint")}
-            >
-              <span className={styles.swatchMint} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={styles.swatch}
-              data-palette="amber"
-              data-active={palette === "amber"}
-              aria-pressed={palette === "amber"}
-              aria-label="Amber palette"
-              onClick={() => onPaletteChange("amber")}
-            >
-              <span className={styles.swatchAmber} aria-hidden="true" />
-            </button>
-          </div>
-
+          <span className={styles.divider} aria-hidden="true" />
           <Link href="/login" className={styles.signIn}>
             Sign in
-            <span aria-hidden="true">↗</span>
+            <ArrowUpRight size={13} aria-hidden="true" />
           </Link>
         </div>
       </div>

@@ -5,6 +5,10 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.72);
 }
 
 @media (min-width: 860px) {
@@ -16,44 +20,86 @@
 .item {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  padding: 1.25rem 1.25rem 1.35rem;
-  border-left: 1px solid rgba(228, 241, 236, 0.1);
-  text-align: left;
+  gap: 0.15rem;
+  padding: 1.2rem 1.2rem 1.1rem;
+  border-left: 1px solid var(--line);
+  transition: background-color 160ms ease-out;
+}
+
+.item:hover {
+  background: var(--accent-soft);
 }
 
 .item:first-child {
   border-left: none;
-  padding-left: 0;
 }
 
 @media (max-width: 859px) {
   .item:nth-child(odd) {
     border-left: none;
-    padding-left: 0;
   }
 
   .item:nth-child(n + 3) {
-    border-top: 1px solid rgba(228, 241, 236, 0.1);
+    border-top: 1px solid var(--line);
   }
 }
 
 .value {
-  font-family: var(--font-inter), var(--font-inter), sans-serif;
-  font-size: clamp(2rem, 4.5vw, 3rem);
-  font-weight: 200;
-  line-height: 1;
+  font-size: clamp(1.9rem, 3.6vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.05;
   letter-spacing: -0.045em;
-  background: linear-gradient(104deg, var(--accent-ink), var(--mint) 48%, var(--violet));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
 }
 
 .label {
-  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.hint {
   font-size: 0.75rem;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: rgba(228, 241, 236, 0.42);
+  line-height: 1.4;
+  color: var(--faint);
+}
+
+.spark {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 26px;
+  margin-top: 0.7rem;
+}
+
+.sparkBar {
+  flex: 1;
+  height: calc(var(--h, 0.5) * 100%);
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(180deg, var(--accent), var(--accent-line));
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  animation: barGrow 700ms cubic-bezier(0.16, 1, 0.3, 1) var(--bar-delay, 0ms) forwards;
+}
+
+.item:hover .sparkBar {
+  background: linear-gradient(180deg, var(--accent-deep), var(--accent));
+}
+
+@keyframes barGrow {
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sparkBar {
+    animation: none;
+    transform: scaleY(1);
+  }
+
+  .item {
+    transition: none;
+  }
 }
