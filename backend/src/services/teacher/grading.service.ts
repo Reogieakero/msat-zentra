@@ -365,6 +365,8 @@ export async function applyPreset(
 }
 
 export interface CreateAssessmentInput {
+  /** Client-minted id so an offline create can be retried idempotently. */
+  id?: string;
   componentType: "WRITTEN_WORK" | "PERFORMANCE_TASK" | "EXAM";
   title: string;
   maxScore: number;
@@ -383,6 +385,39 @@ export async function createAssessment(
     throw new AppError(400, "NO_ACTIVE_TERM", "No active term selected");
   }
   const a = await assertAssignment(teacherId, assignmentId, termId);
+
+  // Offline-first idempotency: the mobile client mints the assessment id so a
+  // queued create can be replayed after a lost response. Return the existing
+  // row when it already belongs to this exact class, and refuse an id that
+  // belongs to another class rather than silently reusing it.
+  if (input.id) {
+    const existing = await prisma.assessment.findUnique({
+      where: { id: input.id },
+      include: { gradeComponent: true },
+    });
+    if (existing) {
+      const sameClass =
+        existing.sectionId === a.sectionId &&
+        existing.gradeComponent.subjectId === a.subjectId &&
+        existing.gradeComponent.termId === a.termId;
+      if (!sameClass) {
+        throw new AppError(
+          409,
+          "ASSESSMENT_ID_CONFLICT",
+          "This assessment id already belongs to another class"
+        );
+      }
+      return {
+        id: existing.id,
+        title: existing.title,
+        maxScore: existing.maxScore,
+        dateGiven: existing.dateGiven.toISOString().slice(0, 10),
+        createdAt: existing.createdAt.toISOString().slice(0, 10),
+        audience: existing.audience,
+        scores: {},
+      };
+    }
+  }
 
   let component = await prisma.gradeComponent.findUnique({
     where: {
@@ -408,6 +443,7 @@ export async function createAssessment(
 
   const assessment = await prisma.assessment.create({
     data: {
+      ...(input.id ? { id: input.id } : {}),
       gradeComponentId: component.id,
       // Section-subject scope: this quiz/activity/exam lives only in the
       // section-subject class it was added from, never across sections.

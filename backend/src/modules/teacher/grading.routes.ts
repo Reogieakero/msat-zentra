@@ -133,6 +133,7 @@ router.post(
   async (req, res, next) => {
     try {
       const body = req.body as {
+        id?: string;
         componentType: "WRITTEN_WORK" | "PERFORMANCE_TASK" | "EXAM";
         title: string;
         maxScore: number;
@@ -140,6 +141,7 @@ router.post(
         audience?: "regular" | "adm";
       };
       const assessment = await createAssessment(await gradingCtxOf(req), String(req.params.assignmentId), {
+        id: body.id,
         componentType: body.componentType,
         title: body.title,
         maxScore: body.maxScore,

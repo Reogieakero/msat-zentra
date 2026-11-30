@@ -75,6 +75,9 @@ export async function register(input: RegisterInput) {
             },
           }
         : {}),
+      // Guardians need their profile row: the parent ↔ learner link table's FK
+      // points at it, so a link request would fail without it.
+      ...(role === "parent" ? { parentProfile: { create: {} } } : {}),
     },
   });
 
@@ -170,7 +173,7 @@ export interface LoginInput {
   /**
    * Portal the form belongs to. The unified /login form omits it, so the
    * account's own role decides which desk it enters (credentials are still
-   * verified against that account).
+   * verified against that account). Administrators must use their own portal.
    */
   role?: "student" | "staff" | "parent" | "admin";
   /** Public caller IP, when known — feeds the administrator presence globe. */
@@ -180,15 +183,38 @@ export interface LoginInput {
 export async function login(input: LoginInput) {
   const { email, password, role, ip } = input;
   const user = await prisma.user.findUnique({ where: { email } });
-  if (!user || user.status !== "active") throw new AppError(401, "INVALID_CREDENTIALS", "Invalid credentials");
+  if (!user) throw new AppError(401, "INVALID_CREDENTIALS", "Invalid credentials");
 
-  const allowedRoles = role ? roleKindToRoles[role] ?? [] : KNOWN_ROLES;
+  // Web portals still enforce their requested role. Unified sign-in accepts
+  // any known non-admin account; the administrator only enters through
+  // `/login/admin`, which sends `role: "admin"`.
+  const allowedRoles = role === undefined
+    ? KNOWN_ROLES.filter((known) => known !== "admin")
+    : roleKindToRoles[role] ?? [];
   if (!KNOWN_ROLES.includes(user.role) || !allowedRoles.includes(user.role)) {
     throw new AppError(403, "ROLE_MISMATCH", "This account cannot sign in through this portal.");
   }
 
   const ok = await argon2.verify(user.passwordHash, password);
   if (!ok) throw new AppError(401, "INVALID_CREDENTIALS", "Invalid credentials");
+
+  // Only reveal the account state once the password is proven, so the message
+  // can't be used to probe addresses. The mobile client has dedicated copy for
+  // both codes; pending learners/parents otherwise saw "wrong password".
+  if (user.status !== "active") {
+    if (user.status === "suspended") {
+      throw new AppError(
+        403,
+        "ACCOUNT_SUSPENDED",
+        "This account is suspended. Contact the school office for help.",
+      );
+    }
+    throw new AppError(
+      403,
+      "ACCOUNT_PENDING",
+      "This account is waiting for school approval.",
+    );
+  }
 
   await recordLogin(user.id, ip ?? null);
   return issueSession(user);

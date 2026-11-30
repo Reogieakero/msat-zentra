@@ -51,6 +51,7 @@
     "prisma:seed:teacher-grade11": "tsx prisma/seed-teacher-grade11.ts",
     "prisma:seed:teacher-grade12": "tsx prisma/seed-teacher-grade12.ts",
     "cleanup:sf10-provisioned": "tsx scripts/cleanup-sf10-provisioned-students.ts",
+    "backfill:parent-profiles": "tsx scripts/backfill-parent-profiles.ts",
     "test": "vitest run --testTimeout=15000",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit"

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
   studentFindUnique: vi.fn(),
+  parentProfileCreateMany: vi.fn(),
   linkFindUnique: vi.fn(),
   linkFindMany: vi.fn(),
   linkCreate: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock("../src/lib/prisma.js", () => ({
   prisma: {
     user: { findUnique: mocks.userFindUnique },
     studentProfile: { findUnique: mocks.studentFindUnique },
+    parentProfile: { createMany: mocks.parentProfileCreateMany },
     parentStudentLink: {
       findUnique: mocks.linkFindUnique,
       findMany: mocks.linkFindMany,
@@ -98,6 +100,23 @@ describe("guardian learner link requests", () => {
       approved: false,
       student: { studentId: "child", lrn: "123456789012", sectionName: "Rizal" },
     });
+  });
+
+  it("creates the guardian's ParentProfile before filing (self-registered parents)", async () => {
+    // Self-registered guardians used to have no ParentProfile, so the link
+    // insert failed with a raw FK error ("Referenced record does not exist.").
+    mocks.linkFindUnique.mockResolvedValue(null);
+    mocks.linkCreate.mockResolvedValue(createdLink);
+
+    await requestLearnerLink("parent", { lrn: "123456789012", relationship: "Guardian" });
+
+    expect(mocks.parentProfileCreateMany).toHaveBeenCalledWith({
+      data: [{ userId: "parent" }],
+      skipDuplicates: true,
+    });
+    expect(mocks.parentProfileCreateMany.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.linkCreate.mock.invocationCallOrder[0],
+    );
   });
 
   it("rejects an unknown LRN and an inactive learner", async () => {

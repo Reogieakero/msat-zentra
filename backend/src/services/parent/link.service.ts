@@ -170,6 +170,16 @@ export async function requestLearnerLink(
     );
   }
 
+  // `ParentStudentLink.parentId` points at `ParentProfile`, but a guardian who
+  // self-registered (password or Google) used to be created without one, so
+  // the insert failed with a raw FK violation (P2003 → "Referenced record does
+  // not exist"). Ensure the row exists; `skipDuplicates` keeps admin-created
+  // and seeded guardians untouched.
+  await prisma.parentProfile.createMany({
+    data: [{ userId: parentId }],
+    skipDuplicates: true,
+  });
+
   const created = await prisma.parentStudentLink.create({
     data: {
       parentId,

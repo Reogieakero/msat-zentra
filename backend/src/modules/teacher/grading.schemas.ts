@@ -26,6 +26,10 @@ export const presetSchema = z.object({
 });
 
 export const assessmentSchema = z.object({
+  // A mobile client may create an assessment offline. It mints the id up front
+  // so a queued create and the scores entered against it share one id, and a
+  // retry after a lost response is idempotent.
+  id: z.string().uuid().optional(),
   componentType: z.enum(COMPONENT_TYPES),
   title: z.string().trim().min(1).max(120),
   maxScore: z.number().positive().max(100000),

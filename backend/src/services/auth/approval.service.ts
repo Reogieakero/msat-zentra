@@ -76,6 +76,14 @@ export async function approveAccount(ctx: AuthContext, targetUserId: string) {
       // Same five-table carryover used by roster linking (one implementation).
       await linkProfileToRoster(tx, target.id, target.lrn, provisionRoster);
     }
+    if (target.role === "parent") {
+      // Guardians approved from the pending queue may predate the profile row
+      // created at sign-up; the parent ↔ learner link table's FK needs it.
+      await tx.parentProfile.createMany({
+        data: [{ userId: target.id }],
+        skipDuplicates: true,
+      });
+    }
     return u;
   });
 

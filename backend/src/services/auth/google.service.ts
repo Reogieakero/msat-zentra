@@ -171,6 +171,9 @@ async function createPendingGoogleUser(
       fullName: identity.fullName,
       role,
       status: "pending",
+      // Guardians need their profile row: the parent ↔ learner link table's FK
+      // points at it, so a link request would fail without it.
+      ...(role === "parent" ? { parentProfile: { create: {} } } : {}),
     },
   });
 
