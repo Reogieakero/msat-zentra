@@ -6,6 +6,7 @@ import { getEnv } from "./config/env.js";
 import { errorHandler, notFound } from "./lib/errors.js";
 import { logger } from "./lib/pino.js";
 import { prisma } from "./lib/prisma.js";
+import { pushConfigured } from "./lib/push.js";
 import { authLimiter } from "./middleware/rateLimit.js";
 import { perfLog } from "./lib/perf.js";
 
@@ -43,6 +44,8 @@ import adminAccountsRoutes from "./modules/admin/accounts.routes.js";
 import adminScheduleRoutes from "./modules/admin/schedule.routes.js";
 import sessionsRoutes from "./modules/sessions/sessions.routes.js";
 import studentRoutes from "./modules/student/modules.routes.js";
+import studentPortalRoutes from "./modules/student/portal.routes.js";
+import parentPortalRoutes from "./modules/parent/portal.routes.js";
 import parentLinkRoutes from "./modules/parent/link.routes.js";
 
 export function createApp() {
@@ -92,7 +95,7 @@ export function createApp() {
   app.get("/health", async (_req, res) => {
     try {
       await prisma.$queryRaw`SELECT 1`;
-      res.json({ status: "ok" });
+      res.json({ status: "ok", push: pushConfigured() });
     } catch {
       res.status(503).json({ status: "degraded" });
     }
@@ -134,7 +137,9 @@ app.use("/api/teacher", termContextRoutes);
   app.use("/api/admin/schedule", adminScheduleRoutes);
   app.use("/api/my-sessions", sessionsRoutes);
   app.use("/api/student", studentRoutes);
+  app.use("/api/student", studentPortalRoutes);
   app.use("/api/parent", parentLinkRoutes);
+  app.use("/api/parent", parentPortalRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

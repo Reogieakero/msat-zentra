@@ -300,6 +300,7 @@ model User {
   sf10SubmissionsReviewed Sf10Submission[]   @relation("Sf10SubmissionReviewer")
   auditLogs           AuditLog[]
   notifications       Notification[]
+  deviceTokens        DeviceToken[]
   refreshTokens       RefreshToken[]
   loginEvents         LoginEvent[]
   sectionsAdvised     Section[]              @relation("AdviserSection")
@@ -533,6 +534,13 @@ model StudentRoster {
   // Term the learner was enlisted in. Null = legacy row created before this
   // column existed; treated as "not newly enlisted", never as "new this term".
   enlistedTermId String?
+  // School-issued link code (e.g. LNK-7K2Q9), shown to the adviser/registry
+  // desk and handed to the learner's family. Not consumed on first use: the
+  // learner redeems it for placement and each guardian redeems it for a link
+  // request. Revoking sets `linkCodeRevokedAt`; minting again clears it.
+  linkCode          String?   @unique
+  linkCodeIssuedAt  DateTime?
+  linkCodeRevokedAt DateTime?
   section      Section    @relation(fields: [sectionId], references: [id], onDelete: Cascade)
   enlistedTerm Term?      @relation("RosterEnlistTerm", fields: [enlistedTermId], references: [id])
   schoolYear   SchoolYear @relation(fields: [schoolYearId], references: [id], onDelete: Cascade)
@@ -1654,6 +1662,21 @@ model Notification {
   user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   // Notification badge + paged list reads per user.
   @@index([userId, isRead, createdAt])
+}
+
+/// FCM registration token for one signed-in device. A user may have several
+/// (phone + tablet); `token` is unique so a device that transfers accounts is
+/// re-pointed instead of duplicated. Push fanout prunes tokens FCM rejects.
+model DeviceToken {
+  id         String   @id @default(uuid())
+  userId     String
+  token      String   @unique
+  platform   String // android | ios | web
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 // Operational (not part of the 30 domain tables): refresh token store

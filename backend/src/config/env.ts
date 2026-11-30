@@ -36,6 +36,9 @@ const envSchema = z.object({
   TRUST_PROXY: z.string().min(1).optional(),
   // Base64 32-byte key for AES-256-GCM contact-number encryption.
   CONTACT_ENCRYPTION_KEY: z.string().min(1).optional(),
+  // Firebase service-account JSON (raw or base64). Absent => push is a no-op,
+  // so local development and CI need no Firebase project.
+  FIREBASE_SERVICE_ACCOUNT_JSON: z.string().min(1).optional(),
   // Refresh-cookie SameSite policy. Leave unset (Lax) when the web app and this
   // API share a registrable domain; set "none" when they are on unrelated hosts
   // (e.g. *.vercel.app + *.onrender.com), which forces the cookie Secure.
