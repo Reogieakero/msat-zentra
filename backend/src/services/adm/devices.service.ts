@@ -5,7 +5,6 @@ import { writeAudit } from "../../lib/audit.js";
 import { fanoutNotification, fanoutToRole } from "../../lib/notify.js";
 import { actorName, GRADE_LABEL } from "../../modules/adm/adm.repository.js";
 import { manilaKey } from "../attendance.date.utils.js";
-import { archivedAdvisoryLearnerIds } from "../../lib/learnerVisibility.js";
 import type { AdmContext } from "./adm.types.js";
 
 export interface IssueDeviceInput {
@@ -150,21 +149,19 @@ export async function listDevices(
   const { q, statusParam, limit, page, orderOldest } = query;
   const skip = limit > 0 ? (page - 1) * limit : 0;
 
-  // Devices of adviser-archived learners stay off the ledger until restored.
-  const archivedLearners = await archivedAdvisoryLearnerIds();
+  /* School property stays on the ledger: an adviser archiving a learner only
+     hides that learner from the advisory desks, never the device the school
+     issued to them. */
   const profileFilter: Prisma.AdmLearnerProfileWhereInput = {
-    ...(archivedLearners.studentIds.length > 0
-      ? { studentId: { notIn: archivedLearners.studentIds } }
-      : {}),
     // The ledger follows the school year picked in Settings; the device's case
     // carries the filing term.
     ...(schoolYearId ? { term: { schoolYearId } } : {}),
   };
-  const notArchivedDevice: Prisma.AdmDeviceWhereInput =
+  const yearDeviceFilter: Prisma.AdmDeviceWhereInput =
     Object.keys(profileFilter).length > 0 ? { admLearnerProfile: profileFilter } : {};
 
   const where: Prisma.AdmDeviceWhereInput = {
-    ...notArchivedDevice,
+    ...yearDeviceFilter,
     ...(statusParam === "issued"
       ? { returnedDate: null }
       : statusParam === "returned"
@@ -209,12 +206,8 @@ export async function listDevices(
       ...(limit > 0 ? { skip, take: limit } : {}),
     }),
     prisma.admDevice.count({ where }),
-    prisma.admDevice.count({
-      where: { ...notArchivedDevice, returnedDate: null },
-    }),
-    prisma.admDevice.count({
-      where: { ...notArchivedDevice, returnedDate: { not: null } },
-    }),
+    prisma.admDevice.count({ where: { ...yearDeviceFilter, returnedDate: null } }),
+    prisma.admDevice.count({ where: { ...yearDeviceFilter, returnedDate: { not: null } } }),
   ]);
 
   // The roster keeps the learner's original mascot pick; the account profile
@@ -257,7 +250,7 @@ export async function listDevices(
     status: d.returnedDate ? ("returned" as const) : ("issued" as const),
   }));
 
-  const unfiltered = await prisma.admDevice.count({ where: notArchivedDevice });
+  const unfiltered = await prisma.admDevice.count({ where: yearDeviceFilter });
   return {
     rows,
     total,

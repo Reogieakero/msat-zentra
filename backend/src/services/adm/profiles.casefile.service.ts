@@ -85,6 +85,7 @@ export async function getCaseFile(id: string, schoolYearId: string | null = null
       lrn: string;
       gradeLevel: string;
       user: { fullName: string };
+      section: { name: string } | null;
     };
     preparedByUser: { fullName: string };
     approvedByUser: { fullName: string } | null;
@@ -103,7 +104,12 @@ export async function getCaseFile(id: string, schoolYearId: string | null = null
     profile = await prisma.admLearnerProfile.findUnique({
       where: { id: raw },
       include: {
-        student: { include: { user: { select: { fullName: true } } } },
+        student: {
+          include: {
+            user: { select: { fullName: true } },
+            section: { select: { name: true } },
+          },
+        },
         preparedByUser: { select: { fullName: true } },
         approvedByUser: { select: { fullName: true } },
         forms: { orderBy: { uploadedAt: "desc" } },
@@ -138,6 +144,7 @@ export async function getCaseFile(id: string, schoolYearId: string | null = null
               lrn: true,
               gradeLevel: true,
               user: { select: { fullName: true } },
+              section: { select: { name: true } },
             },
           },
           roster: {
@@ -166,7 +173,12 @@ export async function getCaseFile(id: string, schoolYearId: string | null = null
     const linked = await prisma.admLearnerProfile.findFirst({
       where: { referralId },
       include: {
-        student: { include: { user: { select: { fullName: true } } } },
+        student: {
+          include: {
+            user: { select: { fullName: true } },
+            section: { select: { name: true } },
+          },
+        },
         preparedByUser: { select: { fullName: true } },
         approvedByUser: { select: { fullName: true } },
         forms: { orderBy: { uploadedAt: "desc" } },
@@ -245,6 +257,11 @@ export async function getCaseFile(id: string, schoolYearId: string | null = null
     referral?.student?.gradeLevel ??
     referral?.roster?.gradeLevel ??
     "";
+  const sectionName =
+    profile?.student.section?.name ??
+    referral?.student?.section?.name ??
+    anecdotal?.section?.name ??
+    "";
   const rowId = profile ? profile.id : `referral:${referralId}`;
 
   return {
@@ -255,6 +272,7 @@ export async function getCaseFile(id: string, schoolYearId: string | null = null
     student: studentName,
     lrn,
     grade: GRADE_LABEL[gradeRaw] ?? gradeRaw,
+    section: sectionName,
     stage: profile?.stage ?? "consultation",
     eligibilityStatus: profile?.eligibilityStatus ?? "pending",
     preparedBy:
