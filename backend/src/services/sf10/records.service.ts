@@ -377,6 +377,8 @@ export interface OcrPayload {
   ocrStatus?: "ready" | "processing";
   /** File rendered from this payload (auto-fill), kept with the version. */
   generatedFileUrl?: string;
+  /** Spreadsheet render of the same auto-fill, kept beside the PDF. */
+  generatedXlsxUrl?: string;
 }
 
 /**
@@ -1518,9 +1520,14 @@ export async function applyAutoFilledSubjects(
   options?: {
     /**
      * Already-uploaded render (the JHS template flow builds its file before the
-     * record exists). When set the original-file patching below is skipped.
+     * record exists). When set the patching/render below is skipped.
      */
     generatedFileUrl?: string;
+    /**
+     * Already-uploaded spreadsheet render of the same form, filed beside the
+     * PDF so a version can be previewed as either format.
+     */
+    generatedXlsxUrl?: string;
     /**
      * Adviser auto-fill for a Grade 7 or Grade 11 section: G7 enrolment is the
      * learner's first SF10 and G11 anchors the SHS form, so the advisory desk
@@ -1536,14 +1543,13 @@ export async function applyAutoFilledSubjects(
      */
     skipGradeBandCheck?: boolean;
     /**
-     * Build the printed form from the current template instead of patching the
-     * record's stored upload. Passed for records this flow created itself
-     * (`source: auto_populated`): their upload is an older render of our own
-     * template, so patching it would keep that stale layout (grey bands, no
-     * logos, header values as of the first fill). Only called when a version
-     * is actually going to be written.
+     * Build the printed form (PDF + spreadsheet) from the school's current
+     * template when a version is actually going to be written. The advisory
+     * auto-fill flows always pass this, so every filed version can be previewed
+     * as the real DepEd form instead of a patched upload or the built-in
+     * approximation — even when the adviser never pressed Build.
      */
-    renderFresh?: () => Promise<{ buffer: Buffer; mimeType: string }>;
+    renderFiles?: () => Promise<{ pdf: Buffer; xlsx: Buffer }>;
     /**
      * Current enrollment, written into the patched registry upload's scholastic
      * header (school, grade, section, school year, adviser) so auto-fill fills
@@ -1647,19 +1653,30 @@ export async function applyAutoFilledSubjects(
   }
 
   let generatedFileUrl: string | undefined = options?.generatedFileUrl;
-  if (!generatedFileUrl && options?.renderFresh) {
+  let generatedXlsxUrl: string | undefined = options?.generatedXlsxUrl;
+  if ((!generatedFileUrl || !generatedXlsxUrl) && options?.renderFiles) {
     try {
-      const fresh = await options.renderFresh();
-      generatedFileUrl = await uploadFile(
-        fresh.buffer,
-        sf10ObjectPath(record.lrn, "pdf"),
-        fresh.mimeType,
-        getSf10Bucket(),
-      );
+      const files = await options.renderFiles();
+      const [pdfUrl, xlsxUrl] = await Promise.all([
+        uploadFile(
+          files.pdf,
+          sf10ObjectPath(record.lrn, "pdf"),
+          SF10_PDF_MIME,
+          getSf10Bucket(),
+        ),
+        uploadFile(
+          files.xlsx,
+          sf10ObjectPath(record.lrn, "xlsx"),
+          SF10_XLSX_MIME,
+          getSf10Bucket(),
+        ),
+      ]);
+      generatedFileUrl = generatedFileUrl ?? pdfUrl;
+      generatedXlsxUrl = generatedXlsxUrl ?? xlsxUrl;
     } catch (e) {
       logger.warn(
         { err: e, recordId },
-        "[sf10-autofill] could not rebuild the current template — patching the stored file",
+        "[sf10-autofill] could not build the template render — patching the stored file",
       );
     }
   }
@@ -1685,12 +1702,14 @@ export async function applyAutoFilledSubjects(
           remarks: r.remarks ?? null,
         })),
       });
-      generatedFileUrl = await uploadFile(
+      const url = await uploadFile(
         rendered.buffer,
         sf10ObjectPath(record.lrn, rendered.ext),
         rendered.mimeType,
         getSf10Bucket(),
       );
+      if (rendered.ext === "xlsx" && !generatedXlsxUrl) generatedXlsxUrl = url;
+      else generatedFileUrl = url;
     } catch (e) {
       logger.warn(
         { err: e, recordId },
@@ -1708,6 +1727,7 @@ export async function applyAutoFilledSubjects(
     ocrAt: generatedAt.toISOString(),
     needsReview: false,
     ...(generatedFileUrl ? { generatedFileUrl } : {}),
+    ...(generatedXlsxUrl ? { generatedXlsxUrl } : {}),
   };
 
   const wasVerified = record.status === "available";

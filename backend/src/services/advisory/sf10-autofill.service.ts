@@ -603,6 +603,25 @@ async function renderTemplateWorkbook(
   });
 }
 
+const SF10_XLSX_MIME =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/**
+ * Build the DepEd form itself — the spreadsheet plus its printed PDF — for one
+ * learner. Every auto-fill version files both, so the drawer's Preview shows
+ * the real form even when the adviser never pressed Build.
+ */
+async function renderTemplateFiles(
+  learner: SectionLearner,
+  ctx: SectionContext,
+  grade: string,
+  rows: AutofillRow[],
+  adviserName: string | null,
+): Promise<{ pdf: Buffer; xlsx: Buffer }> {
+  const workbook = await renderTemplateWorkbook(learner, ctx, grade, rows, adviserName);
+  return { pdf: await renderSf10Pdf(workbook), xlsx: workbook };
+}
+
 /**
  * Create the SF10 record a learner does not have yet (Grades 7–10: no prior
  * form has ever been filed) so auto-fill can fill it in the same run.
@@ -615,18 +634,22 @@ async function createRecordForLearner(
   ctx: SectionContext,
   student: AutofillPreviewStudent,
   adviserName: string | null,
-): Promise<{ recordId: string; fileUrl: string }> {
+): Promise<{ recordId: string; fileUrl: string; xlsxUrl: string }> {
   const grade = String(student.gradeLevel);
-  const workbook = await renderTemplateWorkbook(learner, ctx, grade, student.rows, adviserName);
-  // Auto-fill files PDFs only, so the record's opening upload is the printed
-  // form too (LibreOffice print, hand-drawn SF10 layout as the fallback).
-  const file = await renderSf10Pdf(workbook);
-  const fileUrl = await uploadFile(
-    file,
-    sf10ObjectPath(learner.lrn, "pdf"),
-    "application/pdf",
-    getSf10Bucket(),
+  // Auto-fill files the printed form, so the record's opening upload is the
+  // real template render (LibreOffice print, hand-drawn SF10 layout as the
+  // fallback), with the spreadsheet kept beside it for the same version.
+  const files = await renderTemplateFiles(
+    learner,
+    ctx,
+    grade,
+    student.rows,
+    adviserName,
   );
+  const [fileUrl, xlsxUrl] = await Promise.all([
+    uploadFile(files.pdf, sf10ObjectPath(learner.lrn, "pdf"), "application/pdf", getSf10Bucket()),
+    uploadFile(files.xlsx, sf10ObjectPath(learner.lrn, "xlsx"), SF10_XLSX_MIME, getSf10Bucket()),
+  ]);
   const created = await createAutoPopulatedRecord(writeCtx, {
     lrn: learner.lrn,
     learnerName: learner.name,
@@ -634,7 +657,7 @@ async function createRecordForLearner(
     desk: (GRADE_BAND_7_10 as string[]).includes(grade) ? "record_keeper" : "registrar",
     fileUrl,
   });
-  return { recordId: created.id, fileUrl };
+  return { recordId: created.id, fileUrl, xlsxUrl };
 }
 
 export async function runAutofill(
@@ -687,7 +710,8 @@ export async function runAutofill(
       }));
       let recordId = student.recordId;
       let generatedFileUrl: string | undefined;
-      let renderFresh: (() => Promise<{ buffer: Buffer; mimeType: string }>) | undefined;
+      let generatedXlsxUrl: string | undefined;
+      let renderFiles: (() => Promise<{ pdf: Buffer; xlsx: Buffer }>) | undefined;
       const learner = section.learners.find((l) => l.lrn === student.lrn);
       if (!learner) {
         throw new AppError(404, "NOT_FOUND", "Learner is not on this advisory section");
@@ -702,23 +726,21 @@ export async function runAutofill(
         );
         recordId = created.recordId;
         generatedFileUrl = created.fileUrl;
-      } else if (student.recordSource === "auto_populated") {
-        // This flow created the record, so its stored upload is an older render
-        // of our own template. Ask applyAutoFilledSubjects to rebuild from the
-        // current template (grey bands/logos/header fixed) when it writes.
-        const adviserName = await resolveAdviserName();
-        renderFresh = async () => ({
-          buffer: await renderSf10Pdf(
-            await renderTemplateWorkbook(
-              learner,
-              section,
-              student.gradeLevel,
-              student.rows,
-              adviserName,
-            ),
-          ),
-          mimeType: "application/pdf",
-        });
+        generatedXlsxUrl = created.xlsxUrl;
+      } else {
+        // Every auto-fill version files the real DepEd form — PDF and
+        // spreadsheet, built from the current template — so the drawer's
+        // Preview shows the school's form even when the stored upload is a
+        // scan or an old render and the adviser never pressed Build. Built
+        // lazily: only when a new version is actually going to be written.
+        renderFiles = async () =>
+          renderTemplateFiles(
+            learner,
+            section,
+            student.gradeLevel,
+            student.rows,
+            await resolveAdviserName(),
+          );
       }
       const write = await applyAutoFilledSubjects(
         ctx,
@@ -727,7 +749,8 @@ export async function runAutofill(
         payload,
         {
           ...(generatedFileUrl ? { generatedFileUrl } : {}),
-          ...(renderFresh ? { renderFresh } : {}),
+          ...(generatedXlsxUrl ? { generatedXlsxUrl } : {}),
+          ...(renderFiles ? { renderFiles } : {}),
           header: {
             sectionName: section.section.name,
             schoolYear: section.schoolYear.name,
@@ -880,12 +903,12 @@ export async function generateTemplateFile(
     adviser?.fullName ?? null,
   );
 
-  const buffer =
-    format === "pdf" ? await renderSf10Pdf(filledWorkbook) : filledWorkbook;
-  const mimeType =
-    format === "pdf"
-      ? "application/pdf"
-      : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  // Build both formats once: the requested one is what the adviser downloads,
+  // and the version filed on the record carries both so it can be previewed as
+  // the real PDF or the Excel form from the drawer.
+  const pdf = await renderSf10Pdf(filledWorkbook);
+  const buffer = format === "pdf" ? pdf : filledWorkbook;
+  const mimeType = format === "pdf" ? "application/pdf" : SF10_XLSX_MIME;
   const safeName = learner.name.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   const filename = `SF10-${safeName || learner.lrn}.${format}`;
 
@@ -902,12 +925,10 @@ export async function generateTemplateFile(
     };
   }
 
-  const fileUrl = await uploadFile(
-    buffer,
-    sf10ObjectPath(learner.lrn, format),
-    mimeType,
-    getSf10Bucket(),
-  );
+  const [fileUrl, xlsxUrl] = await Promise.all([
+    uploadFile(pdf, sf10ObjectPath(learner.lrn, "pdf"), "application/pdf", getSf10Bucket()),
+    uploadFile(filledWorkbook, sf10ObjectPath(learner.lrn, "xlsx"), SF10_XLSX_MIME, getSf10Bucket()),
+  ]);
 
   const writeCtx: Sf10Context = { userId: ctx.userId, role: ctx.role };
   let recordId = student.recordId;
@@ -939,6 +960,7 @@ export async function generateTemplateFile(
     })),
     {
       generatedFileUrl: fileUrl,
+      generatedXlsxUrl: xlsxUrl,
       skipAdviserAccessCheck: fillsWithoutGrant(grade),
       skipGradeBandCheck: true,
       // Released last school year: open this year's form from the vault copy.

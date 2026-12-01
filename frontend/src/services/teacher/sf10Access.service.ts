@@ -86,8 +86,10 @@ export interface Sf10HistoryVersion {
   versionNumber: number;
   at: string;
   reason: string;
-  /** Public render of this version (kept separate from the uploaded original). */
+  /** Public PDF render of this version (kept separate from the uploaded original). */
   fileUrl: string | null;
+  /** Excel render of the same version, when one was filed. */
+  xlsxUrl: string | null;
   subjectCount: number;
   subjects: Sf10HistorySubject[];
   /** Registry review of this render, once the adviser sent it. */

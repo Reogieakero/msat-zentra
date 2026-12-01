@@ -562,8 +562,10 @@ export interface Sf10HistoryVersion {
   versionNumber: number;
   at: string;
   reason: string;
-  /** Public render of this version, when the run could produce one. */
+  /** Public PDF render of this version, when the run could produce one. */
   fileUrl: string | null;
+  /** Spreadsheet render of the same version, when one was filed. */
+  xlsxUrl: string | null;
   subjectCount: number;
   subjects: Sf10HistorySubject[];
   /** Registry review of this render, once the adviser sent it. */
@@ -685,7 +687,12 @@ export async function getMySf10History(
   if (row.rec) {
     for (const v of row.rec.versions) {
       const snap = v.dataSnapshot as
-        | { engine?: string; generatedFileUrl?: string; subjects?: unknown }
+        | {
+            engine?: string;
+            generatedFileUrl?: string;
+            generatedXlsxUrl?: string;
+            subjects?: unknown;
+          }
         | null;
       if (snap?.engine !== "grading-auto-fill-v1") continue;
       const subjects = Array.isArray(snap.subjects)
@@ -698,6 +705,10 @@ export async function getMySf10History(
         fileUrl:
           typeof snap.generatedFileUrl === "string" && snap.generatedFileUrl
             ? snap.generatedFileUrl
+            : null,
+        xlsxUrl:
+          typeof snap.generatedXlsxUrl === "string" && snap.generatedXlsxUrl
+            ? snap.generatedXlsxUrl
             : null,
         subjectCount: subjects.length,
         subjects,

@@ -62,6 +62,7 @@ function VersionCard({
   const [sending, setSending] = React.useState(false);
   const dock = useDock();
   const fileUrl = version.fileUrl;
+  const xlsxUrl = version.xlsxUrl;
   const ext = fileUrl ? fileExtOf(fileUrl) || "file" : "file";
   const submission = version.submission;
 
@@ -168,6 +169,19 @@ function VersionCard({
           <Eye size={12} aria-hidden />
           {ext === "pdf" ? "Preview PDF" : ext === "file" ? "Preview" : "Preview Excel"}
         </Button>
+        {xlsxUrl ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-6 gap-1 px-2 text-[12px]"
+            onClick={() => onView(xlsxUrl)}
+            aria-label={`Preview ${name}'s SF10 v${version.versionNumber} as Excel`}
+          >
+            <FileSpreadsheet size={12} aria-hidden />
+            Preview Excel
+          </Button>
+        ) : null}
         <Button
           type="button"
           size="sm"

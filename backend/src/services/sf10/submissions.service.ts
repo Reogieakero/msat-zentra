@@ -141,6 +141,7 @@ export async function submitSf10Version(ctx: SubmissionContext, input: SubmitInp
   const snapshot = (version.dataSnapshot ?? {}) as {
     engine?: string;
     generatedFileUrl?: unknown;
+    generatedXlsxUrl?: unknown;
     subjects?: unknown;
   };
   if (snapshot.engine !== "grading-auto-fill-v1") {
@@ -153,7 +154,9 @@ export async function submitSf10Version(ctx: SubmissionContext, input: SubmitInp
   const fileUrl =
     typeof snapshot.generatedFileUrl === "string" && snapshot.generatedFileUrl
       ? snapshot.generatedFileUrl
-      : null;
+      : typeof snapshot.generatedXlsxUrl === "string" && snapshot.generatedXlsxUrl
+        ? snapshot.generatedXlsxUrl
+        : null;
   if (!fileUrl) {
     throw new AppError(
       409,
