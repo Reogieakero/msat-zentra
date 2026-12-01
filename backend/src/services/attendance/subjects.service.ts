@@ -40,23 +40,23 @@ export async function getOfferedSubjects(query: OfferedSubjectsQuery) {
     }
   }
 
-  const linkedSubjectIds =
-    callerRole !== "adviser" && callerRole !== "principal"
-      ? new Set(
-          (
-            await prisma.sectionTimetableEntry.findMany({
-              where: {
-                sectionId,
-                termId,
-                status: { in: ["APPROVED", "SUBMITTED"] },
-                teacherName: { userId: teacherId },
-              },
-              select: { subjectId: true },
-              distinct: ["subjectId"],
-            })
-          ).map((e) => e.subjectId)
-        )
-      : new Set<string>();
+  // Ownership by timetable link counts for every teacher role, advisers
+  // included: advisership lets you mark a whole section, but a subject you
+  // actually teach in another section is still yours to mark.
+  const linkedSubjectIds = new Set(
+    (
+      await prisma.sectionTimetableEntry.findMany({
+        where: {
+          sectionId,
+          termId,
+          status: { in: ["APPROVED", "SUBMITTED"] },
+          teacherName: { userId: teacherId },
+        },
+        select: { subjectId: true },
+        distinct: ["subjectId"],
+      })
+    ).map((e) => e.subjectId),
+  );
   // Live timetable placements also count as offered (link-code teachers often
   // have no assignment row). Union them so the sheet never looks empty.
   const scheduledSubjects =
@@ -94,12 +94,9 @@ export async function getOfferedSubjects(query: OfferedSubjectsQuery) {
   };
   const rows: Row[] = [...seen.values()].map((o) => {
     const mine = ownBySubject.get(o.subjectId) ?? null;
+    const teachesIt = mine !== null || linkedSubjectIds.has(o.subjectId);
     const canMark =
-      callerRole === "principal"
-        ? false
-        : callerRole === "adviser"
-          ? advisoryOk
-          : mine !== null || linkedSubjectIds.has(o.subjectId);
+      callerRole === "principal" ? false : advisoryOk || teachesIt;
     return {
       // Prefer the caller's own assignment so the frontend never submits another teacher's id.
       assignmentId: mine?.id ?? o.id,
@@ -111,18 +108,16 @@ export async function getOfferedSubjects(query: OfferedSubjectsQuery) {
       teacherName: mine?.teacher.fullName ?? o.teacher.fullName,
       ownerTeacherId: o.teacherId,
       ownerTeacherName: o.teacher.fullName,
-      isMine: mine !== null || linkedSubjectIds.has(o.subjectId),
+      isMine: teachesIt,
       myAssignmentId: mine?.id ?? null,
       canMark,
-      takenByOther: mine === null && !linkedSubjectIds.has(o.subjectId) && callerRole !== "adviser" && callerRole !== "principal",
+      takenByOther: callerRole !== "principal" && !canMark,
     };
   });
   for (const s of scheduledSubjects) {
     if (rows.some((r) => r.subjectId === s.subjectId)) continue;
-    const isMine =
-      callerRole === "adviser" || callerRole === "principal" || linkedSubjectIds.has(s.subjectId);
-    const canMark =
-      callerRole === "principal" ? false : callerRole === "adviser" ? advisoryOk : isMine;
+    const isMine = linkedSubjectIds.has(s.subjectId);
+    const canMark = callerRole === "principal" ? false : advisoryOk || isMine;
     rows.push({
       assignmentId: "",
       subjectId: s.subject.id,
@@ -136,7 +131,7 @@ export async function getOfferedSubjects(query: OfferedSubjectsQuery) {
       isMine,
       myAssignmentId: null,
       canMark,
-      takenByOther: !isMine && callerRole !== "adviser" && callerRole !== "principal",
+      takenByOther: callerRole !== "principal" && !canMark,
     });
   }
   return {

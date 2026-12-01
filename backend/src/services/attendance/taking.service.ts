@@ -287,7 +287,6 @@ export interface SubjectBulkInput {
 export async function submitSubjectBulk(ctx: AttendanceContext, input: SubjectBulkInput) {
   const { sectionId, termId, subjectId, assignmentId, slot, date, records } = input;
   const teacherId = ctx.userId;
-  const callerRole = ctx.role;
 
   // Every teacher — master included — must enter the term and link a code:
   // no automatic access. The subject/section checks after this still apply.
@@ -330,12 +329,13 @@ export async function submitSubjectBulk(ctx: AttendanceContext, input: SubjectBu
   }
   const subjectLabel = offerings[0]?.subject.name ?? scheduled?.subject.name ?? "the subject";
 
+  // Advisership is an extra allowance, not the gate: a teacher may mark any
+  // subject in a section they advise, and a subject they actually teach (by
+  // assignment row or timetable link) in any other section — including an
+  // adviser-role teacher who teaches outside their own advisory.
+  const isAdvisorySection = advisoryIds.some((s) => s.id === sectionId);
   let effectiveAssignmentId: string | null = null;
-  if (callerRole === "adviser") {
-    const sections = await adviserSectionsOr404(teacherId);
-    if (!sections.some((s) => s.id === sectionId)) {
-      throw new AppError(403, "FORBIDDEN", "Section is not in your advisory");
-    }
+  if (isAdvisorySection) {
     if (assignmentId) {
       if (!offerings.some((o) => o.id === assignmentId)) {
         throw new AppError(422, "BAD_ASSIGNMENT", "Assignment does not match subject/section/term");
@@ -345,7 +345,6 @@ export async function submitSubjectBulk(ctx: AttendanceContext, input: SubjectBu
       effectiveAssignmentId = offerings[0]?.id ?? null;
     }
   } else {
-
     const own = offerings.filter((o) => o.teacherId === teacherId);
     {
       let linked = false;
