@@ -330,6 +330,31 @@ export async function fetchSheetMarks(
   };
 }
 
+/**
+ * AM/PM day-level marks for a section on one date — the legacy whole-day
+ * attendance shape (no subject). Same response contract as the subject sheet.
+ */
+export async function fetchSessionMarks(
+  dateISO: string,
+  session: "AM" | "PM",
+  sectionId?: string | null,
+): Promise<SheetMarksResponse> {
+  const params = new URLSearchParams({ date: dateISO, session });
+  if (sectionId) params.set("sectionId", sectionId);
+  const { data } = await apiClient.get<{
+    marks: { studentId: string; status: SheetStatus }[];
+    mine?: boolean;
+    submittedBy?: { userId: string; name: string } | null;
+  }>(`/api/teacher/advisory/attendance?${params.toString()}`);
+  const map: Record<string, SheetStatus> = {};
+  for (const m of data.marks) map[m.studentId] = m.status;
+  return {
+    marks: map,
+    mine: data.mine !== false,
+    submittedBy: data.submittedBy ?? null,
+  };
+}
+
 export async function submitSheet(payload: SubmitSheetPayload): Promise<{ count: number }> {
   // Never send an empty assignmentId — timetable-only subjects have none and
   // the API coerces missing to a null link. Sending "" would 400 validation.

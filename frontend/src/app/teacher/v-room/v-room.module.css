@@ -1,0 +1,55 @@
+/* V-Room board: the room expands in-page (no overlay), so the transition is a
+   short scale/fade that reads as the card growing into the full stage. */
+
+.stageEnter {
+  animation: vroomStageIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stageExit {
+  animation: vroomStageOut 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.gridEnter {
+  animation: vroomGridIn 220ms ease-out both;
+}
+
+@keyframes vroomStageIn {
+  from {
+    opacity: 0;
+    transform: scale(0.985) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes vroomStageOut {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.99) translateY(6px);
+  }
+}
+
+@keyframes vroomGridIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stageEnter,
+  .stageExit,
+  .gridEnter {
+    animation: none;
+  }
+}

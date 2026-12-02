@@ -1,0 +1,222 @@
+/* Ambient room surface + gentle motion for the V-Room classroom map. */
+
+.room {
+  background-color: #eef4fd;
+  background-image:
+    radial-gradient(circle at 18% 8%, rgba(255, 255, 255, 0.85), transparent 48%),
+    linear-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 26px 26px, 26px 26px;
+}
+
+:global(.dark) .room {
+  background-color: #0f172a;
+  background-image:
+    radial-gradient(circle at 18% 8%, rgba(56, 189, 248, 0.08), transparent 48%),
+    linear-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.1) 1px, transparent 1px);
+}
+
+.float {
+  display: inline-flex;
+  animation: classroomFloat 4.5s ease-in-out infinite;
+}
+
+@keyframes classroomFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* Learners shuffle around their desk a little, like a live room. Per-seat
+   duration/delay are set inline so no two seats move in lockstep. */
+.wander {
+  display: inline-flex;
+  animation: classroomWander var(--wander-duration, 8s) ease-in-out infinite;
+  animation-delay: var(--wander-delay, 0s);
+}
+
+@keyframes classroomWander {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  20% {
+    transform: translate(3px, -2px) rotate(-2.5deg);
+  }
+  45% {
+    transform: translate(-3px, -3px) rotate(2.5deg);
+  }
+  70% {
+    transform: translate(2px, 1px) rotate(-1deg);
+  }
+}
+
+/* Card-grid chatter: CSS-only so a dozen preview cards can babble without a
+   timer per card. Each seat fades its line in for a moment in its cycle. */
+.chatter {
+  opacity: 0;
+  animation: classroomChatter var(--chatter-cycle, 13s) ease-in-out infinite;
+  animation-delay: var(--chatter-delay, 0s);
+}
+
+@keyframes classroomChatter {
+  0%,
+  62% {
+    opacity: 0;
+    transform: translateY(3px) scale(0.9);
+  }
+  68%,
+  84% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  92%,
+  100% {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.96);
+  }
+}
+
+.bubble {
+  animation: classroomBubble 5.2s ease-out forwards;
+}
+
+@keyframes classroomBubble {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.9);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.96);
+  }
+}
+
+.liveDot {
+  animation: classroomPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes classroomPulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45);
+  }
+  50% {
+    opacity: 0.7;
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0);
+  }
+}
+
+/* Fullscreen free-roam floor - warm neutral studio floor with a fine grid. */
+.stageFloor {
+  background-color: #f6f1e7;
+  background-image:
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(255, 255, 255, 0.8), transparent 62%),
+    linear-gradient(rgba(112, 96, 72, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(112, 96, 72, 0.07) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+}
+
+:global(.dark) .stageFloor {
+  background-color: #0b1220;
+  background-image:
+    radial-gradient(ellipse 70% 50% at 50% 0%, rgba(56, 189, 248, 0.05), transparent 62%),
+    linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+}
+
+/* Zone panels share one material so the room reads as a single design system. */
+.zone {
+  border-radius: 18px;
+  border: 1px solid rgba(112, 96, 72, 0.16);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.42));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 1px 2px rgba(72, 56, 32, 0.04),
+    0 32px 64px -56px rgba(72, 56, 32, 0.55);
+}
+
+:global(.dark) .zone {
+  border-color: rgba(148, 163, 184, 0.14);
+  background: linear-gradient(180deg, rgba(148, 163, 184, 0.07), rgba(148, 163, 184, 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.zoneLabel {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(104, 88, 64, 0.68);
+}
+
+:global(.dark) .zoneLabel {
+  color: rgba(148, 163, 184, 0.65);
+}
+
+/* Free roaming: each learner drifts between three floor offsets in its own
+   cycle, so the whole room looks busy without any per-frame React work. */
+.roam {
+  display: inline-flex;
+  animation: classroomRoam var(--roam-duration, 16s) ease-in-out infinite;
+  animation-delay: var(--roam-delay, 0s);
+  will-change: transform;
+}
+
+@keyframes classroomRoam {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  22% {
+    transform: translate(var(--rx, 60px), var(--ry, -30px)) rotate(-2deg);
+  }
+  48% {
+    transform: translate(
+        calc(var(--rx, 60px) * -0.65),
+        calc(var(--ry, -30px) * 1.35)
+      )
+      rotate(2deg);
+  }
+  74% {
+    transform: translate(
+        calc(var(--rx, 60px) * 0.4),
+        calc(var(--ry, -30px) * -0.9)
+      )
+      rotate(-1deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float,
+  .wander,
+  .roam,
+  .chatter,
+  .bubble,
+  .liveDot {
+    animation: none;
+  }
+
+  /* Without the keyframes the chatter would sit at opacity 0 forever; keep
+     one calm line visible instead. */
+  .chatter {
+    opacity: 1;
+    transform: none;
+  }
+}

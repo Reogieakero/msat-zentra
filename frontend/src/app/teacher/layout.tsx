@@ -22,6 +22,7 @@ import {
 } from "@/services/settings/profile-settings";
 import { TeacherNotificationsBell } from "./components/TeacherNotificationsBell";
 import { TeacherBamaPill, TONE_CLASSES } from "./components/TeacherBamaPill";
+import { TeacherVRoomPill } from "./components/TeacherVRoomPill";
 import { AddAssessmentSaveProvider } from "./grading/[assignmentId]/components/add-assessment-save-context";
 import { ScoreSaveProvider } from "./grading/[assignmentId]/components/score-save-context";
 import { DeleteAssessmentSaveProvider } from "./grading/[assignmentId]/components/delete-assessment-save-context";
@@ -129,6 +130,7 @@ function TeacherChrome({
         ) : null}
 
         <TeacherBamaPill />
+        <TeacherVRoomPill />
 
         <ActiveTermBadge />
 
