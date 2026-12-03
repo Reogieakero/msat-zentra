@@ -86,8 +86,11 @@ export async function getPrincipalNavQueues(
   const yearOnly = ctx.schoolYearId
     ? Prisma.sql`AND y."schoolYearId" = ${ctx.schoolYearId}`
     : Prisma.sql`AND FALSE`;
+  // `Referral` / `AdmLearnerProfile` carry only `termId` (no `schoolYearId`),
+  // so the school year is resolved through their term — quoting a missing
+  // column here returned 500 on every poll.
   const yearTermOnly = ctx.schoolYearId
-    ? Prisma.sql`AND t."schoolYearId" = ${ctx.schoolYearId}`
+    ? Prisma.sql`AND t."termId" IN (SELECT id FROM "Term" WHERE "schoolYearId" = ${ctx.schoolYearId})`
     : Prisma.sql`AND FALSE`;
 
   const rows = await prisma.$queryRaw<{ q: string; id: string; v: string }[]>(
