@@ -56,6 +56,8 @@ export interface SubjectDays {
   termStart: string | null;
   termEnd: string | null;
   noClassDays?: NoClassDayInfo[];
+  /** Elapsed meetup dates (timetable minus no-class days, through today). */
+  elapsedDates?: string[];
   records: SubjectDayRecord[];
 }
 

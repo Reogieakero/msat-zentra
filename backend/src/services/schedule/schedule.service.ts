@@ -140,6 +140,229 @@ async function requireSchoolYearId(ctx: ScheduleContext) {
   throw new AppError(400, "NO_ACTIVE_TERM", "No active term selected");
 }
 
+/**
+ * Term ids a timetable write has to touch. With the school year's
+ * `scheduleSharedAcrossTerms` on, Term 1 is the template and every term of the
+ * year mirrors the write, so teachers see the same grid in Terms 1, 2 and 3.
+ * Otherwise the write stays inside the selected term.
+ */
+async function writeTermIds(termId: string): Promise<string[]> {
+  const term = await prisma.term.findUnique({
+    where: { id: termId },
+    select: {
+      schoolYearId: true,
+      schoolYear: { select: { scheduleSharedAcrossTerms: true } },
+    },
+  });
+  if (!term?.schoolYear.scheduleSharedAcrossTerms) return [termId];
+  const terms = await prisma.term.findMany({
+    where: { schoolYearId: term.schoolYearId },
+    select: { id: true },
+    orderBy: { termNumber: "asc" },
+  });
+  return terms.length > 0 ? terms.map((t) => t.id) : [termId];
+}
+
+function distinctPairs(rows: { sectionId: string; subjectId: string }[]) {
+  const seen = new Set<string>();
+  const pairs: { sectionId: string; subjectId: string }[] = [];
+  for (const row of rows) {
+    const key = `${row.sectionId}::${row.subjectId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pairs.push({ sectionId: row.sectionId, subjectId: row.subjectId });
+  }
+  return pairs;
+}
+
+export interface ScheduleTermModeTerm {
+  id: string;
+  termNumber: number;
+  entryCount: number;
+  approvedCount: number;
+}
+
+export interface ScheduleTermMode {
+  schoolYearId: string;
+  schoolYearName: string;
+  shared: boolean;
+  /** Term whose grid seeds (and mirrors) the other terms. */
+  sourceTermId: string | null;
+  sourceTermNumber: number | null;
+  terms: ScheduleTermModeTerm[];
+}
+
+/**
+ * Where the school year's timetable lives. The settings board renders this to
+ * show the one-switch state and which term is the template.
+ */
+export async function getScheduleTermMode(
+  ctx: ScheduleContext,
+): Promise<ScheduleTermMode> {
+  const schoolYearId = await requireSchoolYearId(ctx);
+  const year = await prisma.schoolYear.findUnique({
+    where: { id: schoolYearId },
+    select: {
+      id: true,
+      name: true,
+      scheduleSharedAcrossTerms: true,
+      terms: {
+        select: { id: true, termNumber: true },
+        orderBy: { termNumber: "asc" },
+      },
+    },
+  });
+  if (!year) {
+    throw new AppError(404, "SCHOOL_YEAR_NOT_FOUND", "School year not found");
+  }
+  const counts = await prisma.sectionTimetableEntry.groupBy({
+    by: ["termId", "status"],
+    where: { term: { schoolYearId } },
+    _count: { _all: true },
+  });
+  const byTerm = new Map<string, { entryCount: number; approvedCount: number }>();
+  for (const row of counts) {
+    const bucket = byTerm.get(row.termId) ?? { entryCount: 0, approvedCount: 0 };
+    bucket.entryCount += row._count._all;
+    if (row.status === "APPROVED") bucket.approvedCount += row._count._all;
+    byTerm.set(row.termId, bucket);
+  }
+  const terms = year.terms.map((t) => ({
+    id: t.id,
+    termNumber: t.termNumber,
+    entryCount: byTerm.get(t.id)?.entryCount ?? 0,
+    approvedCount: byTerm.get(t.id)?.approvedCount ?? 0,
+  }));
+  // Term 1 is the template; a school year whose Term 1 is still empty seeds
+  // from the earliest term that has a grid.
+  const source =
+    terms.find((t) => t.termNumber === 1 && t.entryCount > 0) ??
+    terms.find((t) => t.entryCount > 0) ??
+    terms.find((t) => t.termNumber === 1) ??
+    null;
+  return {
+    schoolYearId: year.id,
+    schoolYearName: year.name,
+    shared: year.scheduleSharedAcrossTerms,
+    sourceTermId: source?.id ?? null,
+    sourceTermNumber: source?.termNumber ?? null,
+    terms,
+  };
+}
+
+/**
+ * Turn the school year's shared timetable on or off. Enabling copies the
+ * template term's grid over every other term (Term 1, or the earliest term
+ * that has slots) and re-publishes its assignments; disabling keeps the grids
+ * as they are and lets each term diverge again.
+ */
+export async function setScheduleTermMode(
+  ctx: ScheduleContext,
+  shared: boolean,
+): Promise<ScheduleTermMode & { copied: number; overwritten: number }> {
+  const schoolYearId = await requireSchoolYearId(ctx);
+  const year = await prisma.schoolYear.findUnique({
+    where: { id: schoolYearId },
+    select: {
+      id: true,
+      name: true,
+      terms: {
+        select: { id: true, termNumber: true },
+        orderBy: { termNumber: "asc" },
+      },
+    },
+  });
+  if (!year) {
+    throw new AppError(404, "SCHOOL_YEAR_NOT_FOUND", "School year not found");
+  }
+
+  await prisma.schoolYear.update({
+    where: { id: schoolYearId },
+    data: { scheduleSharedAcrossTerms: shared },
+  });
+
+  let copied = 0;
+  let overwritten = 0;
+
+  if (shared) {
+    const counts = await prisma.sectionTimetableEntry.groupBy({
+      by: ["termId"],
+      where: { term: { schoolYearId } },
+      _count: { _all: true },
+    });
+    const withEntries = new Set(counts.map((c) => c.termId));
+    const sourceTerm =
+      year.terms.find((t) => t.termNumber === 1 && withEntries.has(t.id)) ??
+      year.terms.find((t) => withEntries.has(t.id)) ??
+      null;
+
+    if (sourceTerm) {
+      const sourceEntries = await prisma.sectionTimetableEntry.findMany({
+        where: { termId: sourceTerm.id },
+      });
+      const approvedSections = [
+        ...new Set(
+          sourceEntries
+            .filter((e) => e.status === "APPROVED")
+            .map((e) => e.sectionId),
+        ),
+      ];
+
+      for (const target of year.terms) {
+        if (target.id === sourceTerm.id) continue;
+        const existing = await prisma.sectionTimetableEntry.findMany({
+          where: { termId: target.id },
+          select: { sectionId: true, subjectId: true },
+        });
+        overwritten += existing.length;
+
+        await prisma.$transaction(async (tx) => {
+          await tx.sectionTimetableEntry.deleteMany({
+            where: { termId: target.id },
+          });
+          if (sourceEntries.length > 0) {
+            await tx.sectionTimetableEntry.createMany({
+              data: sourceEntries.map((entry) => ({
+                sectionId: entry.sectionId,
+                subjectId: entry.subjectId,
+                termId: target.id,
+                day: entry.day,
+                period: entry.period,
+                teacherNameId: entry.teacherNameId,
+                status: entry.status,
+                submittedBy: entry.submittedBy,
+                submittedAt: entry.submittedAt,
+                reviewedBy: entry.reviewedBy,
+                reviewedAt: entry.reviewedAt,
+                reviewNote: entry.reviewNote,
+              })),
+            });
+          }
+        });
+
+        await cleanupOrphanAssignments(target.id, distinctPairs(existing));
+        for (const sectionId of approvedSections) {
+          await syncPublishedAssignments(sectionId, target.id);
+        }
+        copied += sourceEntries.length;
+      }
+    }
+  }
+
+  await writeAudit({
+    userId: ctx.userId,
+    actionType: "update",
+    sourceTable: "school_years",
+    sourceId: schoolYearId,
+    reason: shared
+      ? `Administrator turned on one schedule for all terms of ${year.name}`
+      : `Administrator turned off the shared schedule for ${year.name}`,
+  });
+
+  return { ...(await getScheduleTermMode(ctx)), copied, overwritten };
+}
+
+
 /** Audit + notify the section's teachers and the principal desk. */
 async function announce(
   ctx: ScheduleContext,
@@ -1213,15 +1436,37 @@ export async function writeEntry(ctx: ScheduleContext, input: WriteEntryInput) {
     throw new AppError(404, "TEACHER_NOT_FOUND", "Teacher name not found");
   }
 
-  const { entry, status, prevSubjectId, warnings } = await prisma.$transaction(async (tx) => {
-    // Warn-allow: a teacher may appear in two sections at the same day/period.
-    // We still save, but return a TEACHER_CONFLICT warning for the UI banner.
-    // One-subject-one-teacher-per-section stays a hard block below.
-    const clash = await tx.sectionTimetableEntry.findFirst({
-      where: { termId, day, period, teacherNameId, NOT: { sectionId } },
-      include: { section: { select: { name: true } }, subject: { select: { name: true } } },
+  // Shared years write the same slot into every term; the selected term's row
+  // is the one returned to the editor.
+  const termIds = await writeTermIds(termId);
+
+  // A mirror can only be atomic per term, so refuse up front when the slot is
+  // published with a different lesson in another term — otherwise the earlier
+  // terms would be updated and a later one would throw.
+  if (termIds.length > 1) {
+    const locked = await prisma.sectionTimetableEntry.findFirst({
+      where: {
+        sectionId,
+        termId: { in: termIds },
+        day,
+        period,
+        status: "APPROVED",
+        OR: [{ subjectId: { not: subjectId } }, { teacherNameId: { not: teacherNameId } }],
+      },
     });
-    const warnings: Array<{
+    if (locked) {
+      throw new AppError(
+        409,
+        "SCHEDULE_LOCKED",
+        "This slot is published with a different lesson in another term — switch every term's section back to draft first",
+      );
+    }
+  }
+
+  const results: Array<{
+    entry: { id: string; termId: string };
+    status: number;
+    warnings: Array<{
       code: "TEACHER_CONFLICT";
       message: string;
       teacherNameId: string;
@@ -1229,113 +1474,141 @@ export async function writeEntry(ctx: ScheduleContext, input: WriteEntryInput) {
       period: number;
       otherSection: string | null;
       otherSubject: string | null;
-    }> = [];
-    if (clash) {
-      warnings.push({
-        code: "TEACHER_CONFLICT",
-        message: `${teacherName.name} also teaches ${clash.subject.name} in ${clash.section.name} at this time — saved with a conflict warning`,
-        teacherNameId,
-        day,
-        period,
-        otherSection: clash.section.name,
-        otherSubject: clash.subject.name,
-      });
-    }
+    }>;
+  }> = [];
 
-    const siblings = await tx.sectionTimetableEntry.findMany({
-      where: { sectionId, termId, subjectId },
-      select: {
-        day: true,
-        period: true,
-        teacherNameId: true,
-        subject: { select: { name: true } },
-        section: { select: { name: true } },
-        teacherName: { select: { name: true } },
-      },
-    });
-    const holder = siblings.find(
-      (e) => e.teacherNameId && e.teacherNameId !== teacherNameId && !(e.day === day && e.period === period),
-    );
-    if (holder) {
-      throw new AppError(
-        409,
-        "SUBJECT_TEACHER_SPLIT",
-        `${holder.subject?.name ?? "This subject"} in ${holder.section?.name ?? "this section"} is already assigned to ${holder.teacherName?.name ?? "another teacher"} — one subject takes one teacher per section. Clear its slots first to reassign it.`,
-      );
-    }
-    const slot = { sectionId, termId, day, period };
-    const existing = await tx.sectionTimetableEntry.findUnique({
-      where: { sectionId_termId_day_period: slot },
-    });
-    let row = existing;
-    let code = 200;
-
-    if (!existing) {
-      row = await tx.sectionTimetableEntry.create({
-        data: { ...slot, subjectId, teacherNameId, status: "DRAFT" },
+  for (const targetTermId of termIds) {
+    const { entry, status, prevSubjectId, warnings } = await prisma.$transaction(async (tx) => {
+      // Warn-allow: a teacher may appear in two sections at the same day/period.
+      // We still save, but return a TEACHER_CONFLICT warning for the UI banner.
+      // One-subject-one-teacher-per-section stays a hard block below.
+      const clash = await tx.sectionTimetableEntry.findFirst({
+        where: { termId: targetTermId, day, period, teacherNameId, NOT: { sectionId } },
+        include: { section: { select: { name: true } }, subject: { select: { name: true } } },
       });
-      code = 201;
-    } else if (existing.subjectId !== subjectId || existing.teacherNameId !== teacherNameId) {
-      if (existing.status === "APPROVED") {
-        throw new AppError(
-          409,
-          "SCHEDULE_LOCKED",
-          "This slot is part of a published timetable — switch the section back to draft to edit it",
-        );
-      }
-      row = await tx.sectionTimetableEntry.update({
-        where: { id: existing.id },
-        data: {
-          subjectId,
+      const warnings: Array<{
+        code: "TEACHER_CONFLICT";
+        message: string;
+        teacherNameId: string;
+        day: number;
+        period: number;
+        otherSection: string | null;
+        otherSubject: string | null;
+      }> = [];
+      if (clash) {
+        warnings.push({
+          code: "TEACHER_CONFLICT",
+          message: `${teacherName.name} also teaches ${clash.subject.name} in ${clash.section.name} at this time — saved with a conflict warning`,
           teacherNameId,
-          status: "DRAFT",
-          submittedBy: null,
-          submittedAt: null,
-          reviewedBy: null,
-          reviewedAt: null,
-          reviewNote: null,
+          day,
+          period,
+          otherSection: clash.section.name,
+          otherSubject: clash.subject.name,
+        });
+      }
+
+      const siblings = await tx.sectionTimetableEntry.findMany({
+        where: { sectionId, termId: targetTermId, subjectId },
+        select: {
+          day: true,
+          period: true,
+          teacherNameId: true,
+          subject: { select: { name: true } },
+          section: { select: { name: true } },
+          teacherName: { select: { name: true } },
         },
       });
-    }
-
-    const after = await tx.sectionTimetableEntry.findMany({
-      where: { sectionId, termId, subjectId },
-      select: { teacherNameId: true },
-    });
-    const distinct = new Set(after.map((e) => e.teacherNameId).filter(Boolean));
-    if (distinct.size > 1) {
-      throw new AppError(
-        409,
-        "SUBJECT_TEACHER_SPLIT",
-        "One subject takes one teacher per section — another save just claimed this subject. Reload and retry.",
+      const holder = siblings.find(
+        (e) => e.teacherNameId && e.teacherNameId !== teacherNameId && !(e.day === day && e.period === period),
       );
-    }
-    return { entry: row, status: code, prevSubjectId: existing?.subjectId ?? null, warnings };
-  });
+      if (holder) {
+        throw new AppError(
+          409,
+          "SUBJECT_TEACHER_SPLIT",
+          `${holder.subject?.name ?? "This subject"} in ${holder.section?.name ?? "this section"} is already assigned to ${holder.teacherName?.name ?? "another teacher"} — one subject takes one teacher per section. Clear its slots first to reassign it.`,
+        );
+      }
+      const slot = { sectionId, termId: targetTermId, day, period };
+      const existing = await tx.sectionTimetableEntry.findUnique({
+        where: { sectionId_termId_day_period: slot },
+      });
+      let row = existing;
+      let code = 200;
 
-  if (prevSubjectId && prevSubjectId !== subjectId) {
-    await cleanupOrphanAssignments(termId, [{ sectionId, subjectId: prevSubjectId }]);
+      if (!existing) {
+        row = await tx.sectionTimetableEntry.create({
+          data: { ...slot, subjectId, teacherNameId, status: "DRAFT" },
+        });
+        code = 201;
+      } else if (existing.subjectId !== subjectId || existing.teacherNameId !== teacherNameId) {
+        if (existing.status === "APPROVED") {
+          throw new AppError(
+            409,
+            "SCHEDULE_LOCKED",
+            "This slot is part of a published timetable — switch the section back to draft to edit it",
+          );
+        }
+        row = await tx.sectionTimetableEntry.update({
+          where: { id: existing.id },
+          data: {
+            subjectId,
+            teacherNameId,
+            status: "DRAFT",
+            submittedBy: null,
+            submittedAt: null,
+            reviewedBy: null,
+            reviewedAt: null,
+            reviewNote: null,
+          },
+        });
+      }
+
+      const after = await tx.sectionTimetableEntry.findMany({
+        where: { sectionId, termId: targetTermId, subjectId },
+        select: { teacherNameId: true },
+      });
+      const distinct = new Set(after.map((e) => e.teacherNameId).filter(Boolean));
+      if (distinct.size > 1) {
+        throw new AppError(
+          409,
+          "SUBJECT_TEACHER_SPLIT",
+          "One subject takes one teacher per section — another save just claimed this subject. Reload and retry.",
+        );
+      }
+      return { entry: row, status: code, prevSubjectId: existing?.subjectId ?? null, warnings };
+    });
+
+    if (prevSubjectId && prevSubjectId !== subjectId) {
+      await cleanupOrphanAssignments(targetTermId, [{ sectionId, subjectId: prevSubjectId }]);
+    }
+    results.push({
+      entry: { id: entry!.id, termId: entry!.termId },
+      status,
+      warnings,
+    });
   }
+
+  const primary = results.find((r) => r.entry.termId === termId) ?? results[0]!;
   await writeAudit({
     userId: ctx.userId,
-    actionType: status === 201 ? "create" : "update",
+    actionType: primary.status === 201 ? "create" : "update",
     sourceTable: "section_timetable_entries",
-    sourceId: entry!.id,
+    sourceId: primary.entry.id,
     reason: "Administrator set a timetable slot",
   });
   await announce(ctx, "A timetable slot was set", sectionId);
   return {
     entry: {
-      id: entry!.id,
+      id: primary.entry.id,
       sectionId,
       subjectId,
       teacherNameId,
-      termId,
+      termId: primary.entry.termId,
       day,
       period,
     },
-    status,
-    warnings,
+    status: primary.status,
+    warnings: primary.warnings,
   };
 }
 
@@ -1344,26 +1617,33 @@ export async function clearEntry(ctx: ScheduleContext, sectionId: string, day: n
   if (!sectionId || !Number.isInteger(day) || day < 1 || day > 5 || !Number.isInteger(period) || period < 0 || period > 7) {
     throw new AppError(400, "INVALID_SLOT", "sectionId, day (1–5) and period (0–7) are required");
   }
-  const entry = await prisma.sectionTimetableEntry.findUnique({
-    where: { sectionId_termId_day_period: { sectionId, termId, day, period } },
+  // Shared years clear the same slot in every term.
+  const termIds = await writeTermIds(termId);
+  const entries = await prisma.sectionTimetableEntry.findMany({
+    where: { sectionId, termId: { in: termIds }, day, period },
   });
-  if (!entry) {
+  if (!entries.some((e) => e.termId === termId)) {
     throw new AppError(404, "NOT_FOUND", "Timetable slot is already empty");
   }
-  if (entry.status === "APPROVED") {
+  if (entries.some((e) => e.status === "APPROVED")) {
     throw new AppError(
       409,
       "SCHEDULE_LOCKED",
       "This slot is part of a published timetable — switch the section back to draft to edit it",
     );
   }
-  await prisma.sectionTimetableEntry.delete({ where: { id: entry.id } });
-  await cleanupOrphanAssignments(termId, [{ sectionId, subjectId: entry.subjectId }]);
+  await prisma.sectionTimetableEntry.deleteMany({
+    where: { id: { in: entries.map((e) => e.id) } },
+  });
+  for (const targetTermId of termIds) {
+    const pairs = distinctPairs(entries.filter((e) => e.termId === targetTermId));
+    await cleanupOrphanAssignments(targetTermId, pairs);
+  }
   await writeAudit({
     userId: ctx.userId,
     actionType: "delete",
     sourceTable: "section_timetable_entries",
-    sourceId: entry.id,
+    sourceId: entries[0]!.id,
     reason: "Administrator cleared a timetable slot",
   });
   await announce(ctx, "A timetable slot was cleared", sectionId);
@@ -1377,55 +1657,67 @@ export async function clearSection(ctx: ScheduleContext, sectionId: string) {
   }
   await resolveTarget(sectionId, null);
 
-  const lockedCount = await prisma.sectionTimetableEntry.count({
-    where: { sectionId, termId, status: "APPROVED" },
-  });
-  const subjectIds = await prisma.sectionTimetableEntry.findMany({
-    where: { sectionId, termId, status: { not: "APPROVED" } },
-    select: { subjectId: true },
-    distinct: ["subjectId"],
-  });
-  const removed = await prisma.sectionTimetableEntry.deleteMany({
-    where: { sectionId, termId, status: { not: "APPROVED" } },
-  });
-  await cleanupOrphanAssignments(
-    termId,
-    subjectIds.map((s) => ({ sectionId, subjectId: s.subjectId })),
-  );
+  const termIds = await writeTermIds(termId);
+  let lockedCount = 0;
+  let removedCount = 0;
+  for (const targetTermId of termIds) {
+    lockedCount += await prisma.sectionTimetableEntry.count({
+      where: { sectionId, termId: targetTermId, status: "APPROVED" },
+    });
+    const subjectIds = await prisma.sectionTimetableEntry.findMany({
+      where: { sectionId, termId: targetTermId, status: { not: "APPROVED" } },
+      select: { subjectId: true },
+      distinct: ["subjectId"],
+    });
+    const removed = await prisma.sectionTimetableEntry.deleteMany({
+      where: { sectionId, termId: targetTermId, status: { not: "APPROVED" } },
+    });
+    removedCount += removed.count;
+    await cleanupOrphanAssignments(
+      targetTermId,
+      subjectIds.map((s) => ({ sectionId, subjectId: s.subjectId })),
+    );
+  }
   await writeAudit({
     userId: ctx.userId,
     actionType: "delete",
     sourceTable: "section_timetable_entries",
     sourceId: sectionId,
-    reason: `Administrator cleared the whole timetable (${removed.count} slots)`,
+    reason: `Administrator cleared the whole timetable (${removedCount} slots)`,
   });
-  await announce(ctx, `Section timetable was cleared (${removed.count} slots)`, sectionId);
-  return { deleted: removed.count, skippedApproved: lockedCount };
+  await announce(ctx, `Section timetable was cleared (${removedCount} slots)`, sectionId);
+  return { deleted: removedCount, skippedApproved: lockedCount };
 }
 
 export async function clearAll(ctx: ScheduleContext) {
   const termId = requireTermId(ctx);
-  const lockedCount = await prisma.sectionTimetableEntry.count({
-    where: { termId, status: "APPROVED" },
-  });
-  const pairs = await prisma.sectionTimetableEntry.findMany({
-    where: { termId, status: { not: "APPROVED" } },
-    select: { subjectId: true, sectionId: true },
-    distinct: ["subjectId", "sectionId"],
-  });
-  const removed = await prisma.sectionTimetableEntry.deleteMany({
-    where: { termId, status: { not: "APPROVED" } },
-  });
-  await cleanupOrphanAssignments(termId, pairs);
+  const termIds = await writeTermIds(termId);
+  let lockedCount = 0;
+  let removedCount = 0;
+  for (const targetTermId of termIds) {
+    lockedCount += await prisma.sectionTimetableEntry.count({
+      where: { termId: targetTermId, status: "APPROVED" },
+    });
+    const pairs = await prisma.sectionTimetableEntry.findMany({
+      where: { termId: targetTermId, status: { not: "APPROVED" } },
+      select: { subjectId: true, sectionId: true },
+      distinct: ["subjectId", "sectionId"],
+    });
+    const removed = await prisma.sectionTimetableEntry.deleteMany({
+      where: { termId: targetTermId, status: { not: "APPROVED" } },
+    });
+    removedCount += removed.count;
+    await cleanupOrphanAssignments(targetTermId, pairs);
+  }
   await writeAudit({
     userId: ctx.userId,
     actionType: "delete",
     sourceTable: "section_timetable_entries",
     sourceId: termId,
-    reason: `Administrator cleared all timetables (${removed.count} slots)`,
+    reason: `Administrator cleared all timetables (${removedCount} slots)`,
   });
-  await announce(ctx, `All timetables were cleared workspace-wide (${removed.count} slots)`, null);
-  return { deleted: removed.count, skippedApproved: lockedCount };
+  await announce(ctx, `All timetables were cleared workspace-wide (${removedCount} slots)`, null);
+  return { deleted: removedCount, skippedApproved: lockedCount };
 }
 
 export type PublishStatus = "DRAFT" | "PUBLISHED";
@@ -1444,45 +1736,50 @@ export async function setTimetableStatus(
   if (sectionId) {
     await resolveTarget(sectionId, null);
   }
-  const scope = sectionId ? { sectionId, termId } : { termId };
+  // Shared years publish / unpublish every term together, so the teacher class
+  // lists stay identical across Term 1, 2 and 3.
+  const termIds = await writeTermIds(termId);
+  let changed = 0;
 
-  let changed: number;
-  if (status === "PUBLISHED") {
-    const updated = await prisma.sectionTimetableEntry.updateMany({
-      where: { ...scope, status: { in: ["DRAFT", "SUBMITTED"] } },
-      data: {
-        status: "APPROVED",
-        submittedBy: ctx.userId,
-        submittedAt: new Date(),
-        reviewedBy: ctx.userId,
-        reviewedAt: new Date(),
-        reviewNote: null,
-      },
-    });
-    changed = updated.count;
-    if (sectionId) {
-      await syncPublishedAssignments(sectionId, termId);
-    } else {
-      const sections = await prisma.sectionTimetableEntry.findMany({
-        where: { termId, status: "APPROVED" },
-        select: { sectionId: true },
-        distinct: ["sectionId"],
+  for (const targetTermId of termIds) {
+    const scope = sectionId ? { sectionId, termId: targetTermId } : { termId: targetTermId };
+    if (status === "PUBLISHED") {
+      const updated = await prisma.sectionTimetableEntry.updateMany({
+        where: { ...scope, status: { in: ["DRAFT", "SUBMITTED"] } },
+        data: {
+          status: "APPROVED",
+          submittedBy: ctx.userId,
+          submittedAt: new Date(),
+          reviewedBy: ctx.userId,
+          reviewedAt: new Date(),
+          reviewNote: null,
+        },
       });
-      for (const s of sections) await syncPublishedAssignments(s.sectionId, termId);
+      changed += updated.count;
+      if (sectionId) {
+        await syncPublishedAssignments(sectionId, targetTermId);
+      } else {
+        const sections = await prisma.sectionTimetableEntry.findMany({
+          where: { termId: targetTermId, status: "APPROVED" },
+          select: { sectionId: true },
+          distinct: ["sectionId"],
+        });
+        for (const s of sections) await syncPublishedAssignments(s.sectionId, targetTermId);
+      }
+    } else {
+      const updated = await prisma.sectionTimetableEntry.updateMany({
+        where: { ...scope, status: { in: ["APPROVED", "SUBMITTED"] } },
+        data: {
+          status: "DRAFT",
+          submittedBy: null,
+          submittedAt: null,
+          reviewedBy: null,
+          reviewedAt: null,
+          reviewNote: null,
+        },
+      });
+      changed += updated.count;
     }
-  } else {
-    const updated = await prisma.sectionTimetableEntry.updateMany({
-      where: { ...scope, status: { in: ["APPROVED", "SUBMITTED"] } },
-      data: {
-        status: "DRAFT",
-        submittedBy: null,
-        submittedAt: null,
-        reviewedBy: null,
-        reviewedAt: null,
-        reviewNote: null,
-      },
-    });
-    changed = updated.count;
   }
 
   if (changed === 0) {

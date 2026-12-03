@@ -71,6 +71,15 @@ export function AuthShell({ role, children }: AuthShellProps) {
         <section className={styles.panel}>
           <div className={styles.formWrap}>{children}</div>
           <p className={styles.footer}>Mati School of Arts and Trades</p>
+          <p className={styles.legal}>
+            <a href="/terms" target="_blank" rel="noopener noreferrer">
+              Terms of Use
+            </a>
+            <span aria-hidden="true">·</span>
+            <a href="/privacy" target="_blank" rel="noopener noreferrer">
+              Privacy Policy
+            </a>
+          </p>
         </section>
 
         <aside className={styles.aside}>

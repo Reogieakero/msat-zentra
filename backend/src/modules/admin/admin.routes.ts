@@ -34,12 +34,18 @@ import {
 } from "../../services/parent/link.service.js";
 import { linkDecisionSchema } from "../parent/link.schemas.js";
 import type { GradeLevel } from "../../generated/prisma/client.js";
+import { MASCOT_CHARACTERS } from "../../services/mascot.js";
 
 const router = Router();
 
 // Every admin endpoint is behind the dedicated administrator role. Admin
 // accounts have no desk data of their own; they only read system aggregates.
 router.use(requireAuth, requireRole("admin"));
+
+const adminProfileSchema = z.object({
+  fullName: z.string().trim().min(1).max(100).optional(),
+  mascot: z.enum(MASCOT_CHARACTERS).nullable().optional(),
+});
 
 function countByRole(rows: { role: string; _count: { _all: number } }[]): Record<string, number> {
   return rows.reduce<Record<string, number>>((acc, row) => {
@@ -83,31 +89,83 @@ router.get("/login-activity", async (req, res, next) => {
  * staff profile, so the mascot falls back to the sprite derived from the name
  * on the client — this endpoint only reports what is stored.
  */
+async function readAdminProfile(adminId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: adminId },
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      role: true,
+      staffProfile: { select: { mascot: true, photoUrl: true } },
+    },
+  });
+  if (!user) throw new AppError(404, "NOT_FOUND", "Account not found");
+  return {
+    id: user.id,
+    fullName: user.fullName,
+    email: user.email,
+    role: user.role,
+    mascot: user.staffProfile?.mascot ?? null,
+    photoUrl: user.staffProfile?.photoUrl ?? null,
+  };
+}
+
 router.get("/profile", async (req, res, next) => {
   try {
-    const user = await prisma.user.findUnique({
-      where: { id: req.user!.id },
-      select: {
-        id: true,
-        fullName: true,
-        email: true,
-        role: true,
-        staffProfile: { select: { mascot: true, photoUrl: true } },
-      },
-    });
-    if (!user) throw new AppError(404, "NOT_FOUND", "Account not found");
-    res.json({
-      id: user.id,
-      fullName: user.fullName,
-      email: user.email,
-      role: user.role,
-      mascot: user.staffProfile?.mascot ?? null,
-      photoUrl: user.staffProfile?.photoUrl ?? null,
-    });
+    res.json(await readAdminProfile(req.user!.id));
   } catch (e) {
     next(e);
   }
 });
+
+/**
+ * Display name + mascot, the same fields every other desk edits from its
+ * settings page (the console avatar in the topbar reads this back).
+ */
+router.patch(
+  "/profile",
+  validate("body", adminProfileSchema),
+  async (req, res, next) => {
+    try {
+      const adminId = req.user!.id;
+      const { fullName, mascot } = req.body as {
+        fullName?: string;
+        mascot?: string | null;
+      };
+      await prisma.$transaction(async (tx) => {
+        if (fullName !== undefined) {
+          await tx.user.update({
+            where: { id: adminId },
+            data: { fullName },
+          });
+        }
+        if (mascot !== undefined) {
+          await tx.staffProfile.upsert({
+            where: { userId: adminId },
+            update: { mascot },
+            create: {
+              userId: adminId,
+              employeeId: `ADM-${adminId.slice(0, 8)}`,
+              mascot,
+            },
+          });
+        }
+      });
+      await writeAudit({
+        userId: adminId,
+        actionType: "update",
+        sourceTable: "staff_profiles",
+        sourceId: adminId,
+        reason: "Administrator updated profile settings",
+      });
+      await invalidateTags(["overview"]);
+      res.json(await readAdminProfile(adminId));
+    } catch (e) {
+      next(e);
+    }
+  }
+);
 
 /**
  * System-wide notification feed for the administrator bell: every desk's

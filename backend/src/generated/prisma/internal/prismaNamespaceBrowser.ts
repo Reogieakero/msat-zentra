@@ -224,7 +224,8 @@ export const SchoolYearScalarFieldEnum = {
   endDate: 'endDate',
   isActive: 'isActive',
   createdBy: 'createdBy',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  scheduleSharedAcrossTerms: 'scheduleSharedAcrossTerms'
 } as const
 
 export type SchoolYearScalarFieldEnum = (typeof SchoolYearScalarFieldEnum)[keyof typeof SchoolYearScalarFieldEnum]

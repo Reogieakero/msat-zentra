@@ -1,0 +1,323 @@
+/* Public legal documents (/privacy, /terms) — the same light surface and single
+   amber accent as /login, tuned for long-form reading. */
+
+.page {
+  --ink: #1c1917;
+  --muted: #57534e;
+  --faint: #78716c;
+  --line: #e7e5e4;
+  --line-strong: #d6d3d1;
+  --surface: #ffffff;
+  --surface-sunk: #fafaf9;
+  --page-bg: #fdfcfb;
+  --accent: var(--amber-500, #f59e0b);
+  --accent-deep: var(--amber-700, #b45309);
+  --accent-soft: #fffbeb;
+  --accent-line: #fde68a;
+  --accent-ink: #422006;
+
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  background-color: var(--page-bg);
+  background-image:
+    radial-gradient(ellipse 60% 45% at 8% 0%, rgba(245, 158, 11, 0.13), transparent 62%),
+    radial-gradient(ellipse 55% 45% at 100% 100%, rgba(245, 158, 11, 0.1), transparent 60%),
+    radial-gradient(circle at 1px 1px, rgba(28, 25, 23, 0.05) 1px, transparent 0);
+  background-size: auto, auto, 22px 22px;
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+.page ::selection {
+  background: rgba(245, 158, 11, 0.28);
+  color: var(--ink);
+}
+
+.stage {
+  width: min(100% - 40px, 1080px);
+  margin-inline: auto;
+  padding: 2rem 0 4rem;
+}
+
+/* ---------- Top bar ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--accent-deep);
+  text-decoration: none;
+  transition: color 140ms ease-out;
+}
+
+.back:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.brandMark {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--accent-deep);
+}
+
+/* ---------- Layout ---------- */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  padding-top: 2rem;
+}
+
+@media (min-width: 960px) {
+  .layout {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 3.5rem;
+    align-items: start;
+  }
+}
+
+.toc {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .toc {
+    display: block;
+    position: sticky;
+    top: 2rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.7);
+  }
+}
+
+.tocTitle {
+  margin: 0 0 0.6rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.tocList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: toc;
+}
+
+.tocLink {
+  display: block;
+  padding: 0.2rem 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 140ms ease-out;
+}
+
+.tocLink:hover {
+  color: var(--accent-deep);
+}
+
+/* ---------- Document ---------- */
+
+.doc {
+  max-width: 46rem;
+  padding: 1.75rem 1.5rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgba(28, 25, 23, 0.04),
+    0 24px 60px -40px rgba(28, 25, 23, 0.3);
+}
+
+@media (min-width: 760px) {
+  .doc {
+    padding: 2.25rem 2.25rem 1.75rem;
+  }
+}
+
+.docHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+}
+
+.docIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.eyebrow {
+  margin: 0 0 0.15rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.intro {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.updated {
+  margin: 0;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  color: var(--faint);
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+  padding-top: 1.5rem;
+}
+
+.section {
+  scroll-margin-top: 1.5rem;
+}
+
+.sectionTitle {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.sectionBody {
+  font-size: 0.875rem;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.sectionBody p {
+  margin: 0 0 0.65rem;
+}
+
+.sectionBody p:last-child {
+  margin-bottom: 0;
+}
+
+.sectionBody ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0 0 0.65rem;
+  padding-left: 1.1rem;
+}
+
+.sectionBody li {
+  padding-left: 0.2rem;
+}
+
+.sectionBody li::marker {
+  color: var(--accent);
+}
+
+.sectionBody strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.sectionBody a {
+  font-weight: 500;
+  color: var(--accent-deep);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sectionBody a:hover {
+  color: var(--ink);
+}
+
+.docFoot {
+  margin-top: 2rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--faint);
+}
+
+.docFoot p {
+  margin: 0;
+}
+
+.inlineLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-weight: 500;
+  color: var(--accent-deep);
+  text-decoration: none;
+}
+
+.inlineLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

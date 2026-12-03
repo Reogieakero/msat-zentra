@@ -22,9 +22,11 @@ import {
   getSchedule,
   getScheduleConflicts,
   getScheduleConfig,
+  getScheduleTermMode,
   listScheduleSchoolYears,
   listScheduleSubjects,
   listScheduleTeachers,
+  setScheduleTermMode,
   setTimetableStatus,
   updateScheduleConfig,
   updateScheduleConfigPreset,
@@ -99,6 +101,33 @@ router.get("/config", async (req, res, next) => {
     next(e);
   }
 });
+
+/**
+ * One timetable for the whole school year (Term 1 is the template) vs a grid
+ * per term. The admin settings board reads and flips this switch.
+ */
+router.get("/term-mode", async (req, res, next) => {
+  try {
+    res.json(await getScheduleTermMode(ctxOf(req)));
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.patch(
+  "/term-mode",
+  validate("body", z.object({ shared: z.boolean() })),
+  async (req, res, next) => {
+    try {
+      const { shared } = req.body as { shared: boolean };
+      const result = await setScheduleTermMode(ctxOf(req), shared);
+      await invalidateTags(SCHEDULE_TAGS);
+      res.json(result);
+    } catch (e) {
+      next(e);
+    }
+  }
+);
 
 router.get("/conflicts", async (req, res, next) => {
   try {

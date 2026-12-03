@@ -142,7 +142,7 @@ export const ATTENDANCE_RISK_CUTOFF = 0.8;
  * published timetable, clipped to [term start, today or term end]. Only keys
  * that actually held at least one meetup are present.
  */
-async function elapsedSubjectMeetupDates(
+export async function elapsedSubjectMeetupDates(
   sectionIds: string[],
   termId: string
 ): Promise<Map<string, Set<string>>> {

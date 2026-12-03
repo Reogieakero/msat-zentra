@@ -12,7 +12,8 @@ export type SettingsDesk =
   | "nurse"
   | "principal"
   | "registrar"
-  | "record-keeper";
+  | "record-keeper"
+  | "admin";
 
 const PROFILE_ENDPOINT: Record<SettingsDesk, string> = {
   teacher: "/api/teacher/settings/profile",
@@ -22,6 +23,7 @@ const PROFILE_ENDPOINT: Record<SettingsDesk, string> = {
   principal: "/api/principal/settings/profile",
   registrar: "/api/registrar/settings/profile",
   "record-keeper": "/api/record-keeper/settings/profile",
+  admin: "/api/admin/profile",
 };
 
 export interface ProfileSettings {
@@ -32,6 +34,8 @@ export interface ProfileSettings {
   secondaryColor: string | null;
   shareStudentData?: boolean;
   shareUpdatedAt?: string | null;
+  /** Only the administrator profile reports the account email. */
+  email?: string | null;
 }
 
 export function profileSettingsKey(
@@ -225,4 +229,15 @@ export function useRecordKeeperProfileSettings() {
 }
 export function RecordKeeperPaletteGate() {
   return PaletteGate({ desk: "record-keeper" });
+}
+
+export type AdminProfileSettings = ProfileSettings;
+export function adminProfileSettingsKey(adminId: string | null | undefined) {
+  return profileSettingsKey("admin", adminId);
+}
+export function fetchAdminProfileSettings(): Promise<AdminProfileSettings> {
+  return fetchProfileSettings("admin");
+}
+export function useAdminProfileSettings() {
+  return useProfileSettings("admin");
 }

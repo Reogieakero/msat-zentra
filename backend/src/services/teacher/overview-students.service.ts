@@ -1,6 +1,7 @@
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
 import { termHasStarted } from "../attendance.date.utils.js";
+import { elapsedSubjectMeetupDates } from "../attendance.rate.service.js";
 import { sectionEnrollmentCounts } from "../enrollment.js";
 import { advisoryRoster, GRADE_LABELS } from "../../modules/teacher/teacher.repository.js";
 import {
@@ -212,7 +213,7 @@ export async function getStudentList(ctx: TeacherContext, query: StudentListQuer
   // own (their subject's grades + attendance). Anecdotal records are adviser-only.
   const isAdviserOfSection = advisedIds.has(sectionId);
 
-  const [profileFinals, rosterFinals, attendance, entries, term, anecdoteRows] = await Promise.all([
+  const [profileFinals, rosterFinals, attendance, term, anecdoteRows] = await Promise.all([
     profileIds.length > 0
       ? prisma.finalGrade.findMany({
           where: { subjectId, termId, studentId: { in: profileIds } },
@@ -246,15 +247,6 @@ export async function getStudentList(ctx: TeacherContext, query: StudentListQuer
       select: { studentId: true, rosterId: true, status: true, date: true },
     }),
 
-    prisma.sectionTimetableEntry.findMany({
-      where: {
-        sectionId,
-        subjectId,
-        termId,
-        status: { in: ["APPROVED", "SUBMITTED"] },
-      },
-      select: { day: true },
-    }),
     prisma.term.findUnique({
       where: { id: termId },
       select: { startDate: true, endDate: true },
@@ -310,23 +302,15 @@ export async function getStudentList(ctx: TeacherContext, query: StudentListQuer
     }
   }
 
-  const meetupDays = [...new Set(entries.map((e) => e.day))];
-  const elapsed = new Set<string>();
-  const startStr = term?.startDate?.toISOString().slice(0, 10) ?? null;
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const termEndStr = term?.endDate?.toISOString().slice(0, 10) ?? null;
-  const endStr = termEndStr && termEndStr < todayStr ? termEndStr : todayStr;
-  if (startStr && startStr <= endStr) {
-    for (
-      let d = new Date(`${startStr}T00:00:00Z`);
-      d.toISOString().slice(0, 10) <= endStr;
-      d = new Date(d.getTime() + 86_400_000)
-    ) {
-      const dow = d.getUTCDay();
-      const day = dow === 0 ? 7 : dow;
-      if (meetupDays.includes(day)) elapsed.add(d.toISOString().slice(0, 10));
-    }
-  }
+  // Same meetup window as the attendance sheet and the risk engine: the
+  // subject's timetable slots, clipped to the term and today, minus the
+  // administrator's no-class days (whole-day and period-level blocks). The
+  // page used to enumerate weekdays itself, so a holiday widened the
+  // denominator and the card disagreed with the sheet for the same learner.
+  const elapsed =
+    (await elapsedSubjectMeetupDates([sectionId], termId)).get(
+      `${sectionId}|${subjectId}`,
+    ) ?? new Set<string>();
   const DAY_RANK: Record<string, number> = { present: 0, excused: 1, late: 2, absent: 3 };
   const worstByStudent = new Map<string, Map<string, number>>();
   for (const r of attendance) {

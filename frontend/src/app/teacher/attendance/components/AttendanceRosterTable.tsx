@@ -253,7 +253,9 @@ export function AttendanceRosterTable({ date, subjectId, assignmentId, slot, ros
     hasTerm: hasMeetupTerm,
   }), [meetupDates, dayStatusOf, meetupPending, hasMeetupTerm, liveTodayKey, liveTodayEnd, liveNowMin]);
   const data = React.useMemo<RosterRow[]>(() => {
-    const elapsed = meetupDates.filter((d) => d <= live.todayKey);
+    const elapsed = subjectDays?.elapsedDates
+      ? subjectDays.elapsedDates
+      : meetupDates.filter((d) => d <= live.todayKey);
     // Missing record means absent once the subject time is done: any past
     // meetup date, or today once today's class has ended.
     const sheetPastDue =
@@ -451,7 +453,7 @@ export function AttendanceRosterTable({ date, subjectId, assignmentId, slot, ros
               const r = row.original;
               const pill = r.status ? MARK_PILL[r.status] : null;
               const pillLabel = pill ? pill.label : "Unmarked";
-              const pct = r.rate === null ? "—" : `${Math.round(r.rate * 100)}%`;
+              const pct = r.rate === null ? "—" : `${Math.round(r.rate * 1000) / 10}%`;
               return (
                 <li
                   key={r.id}

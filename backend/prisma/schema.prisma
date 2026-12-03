@@ -435,6 +435,10 @@ model SchoolYear {
   isActive   Boolean  @default(false)
   createdBy  String
   createdAt  DateTime @default(now())
+  // Timetable sharing: when true, all terms of this school year read and write
+  // one grid — Term 1 is the template and Terms 2/3 mirror every slot change.
+  // When false (default), each term keeps its own section schedules.
+  scheduleSharedAcrossTerms Boolean @default(false)
   terms      Term[]
   sections   Section[]
   rosterEntries StudentRoster[]

@@ -32,6 +32,7 @@ export type SchoolYearMinAggregateOutputType = {
   isActive: boolean | null
   createdBy: string | null
   createdAt: Date | null
+  scheduleSharedAcrossTerms: boolean | null
 }
 
 export type SchoolYearMaxAggregateOutputType = {
@@ -42,6 +43,7 @@ export type SchoolYearMaxAggregateOutputType = {
   isActive: boolean | null
   createdBy: string | null
   createdAt: Date | null
+  scheduleSharedAcrossTerms: boolean | null
 }
 
 export type SchoolYearCountAggregateOutputType = {
@@ -52,6 +54,7 @@ export type SchoolYearCountAggregateOutputType = {
   isActive: number
   createdBy: number
   createdAt: number
+  scheduleSharedAcrossTerms: number
   _all: number
 }
 
@@ -64,6 +67,7 @@ export type SchoolYearMinAggregateInputType = {
   isActive?: true
   createdBy?: true
   createdAt?: true
+  scheduleSharedAcrossTerms?: true
 }
 
 export type SchoolYearMaxAggregateInputType = {
@@ -74,6 +78,7 @@ export type SchoolYearMaxAggregateInputType = {
   isActive?: true
   createdBy?: true
   createdAt?: true
+  scheduleSharedAcrossTerms?: true
 }
 
 export type SchoolYearCountAggregateInputType = {
@@ -84,6 +89,7 @@ export type SchoolYearCountAggregateInputType = {
   isActive?: true
   createdBy?: true
   createdAt?: true
+  scheduleSharedAcrossTerms?: true
   _all?: true
 }
 
@@ -167,6 +173,7 @@ export type SchoolYearGroupByOutputType = {
   isActive: boolean
   createdBy: string
   createdAt: Date
+  scheduleSharedAcrossTerms: boolean
   _count: SchoolYearCountAggregateOutputType | null
   _min: SchoolYearMinAggregateOutputType | null
   _max: SchoolYearMaxAggregateOutputType | null
@@ -198,6 +205,7 @@ export type SchoolYearWhereInput = {
   isActive?: Prisma.BoolFilter<"SchoolYear"> | boolean
   createdBy?: Prisma.StringFilter<"SchoolYear"> | string
   createdAt?: Prisma.DateTimeFilter<"SchoolYear"> | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFilter<"SchoolYear"> | boolean
   terms?: Prisma.TermListRelationFilter
   sections?: Prisma.SectionListRelationFilter
   rosterEntries?: Prisma.StudentRosterListRelationFilter
@@ -213,6 +221,7 @@ export type SchoolYearOrderByWithRelationInput = {
   isActive?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  scheduleSharedAcrossTerms?: Prisma.SortOrder
   terms?: Prisma.TermOrderByRelationAggregateInput
   sections?: Prisma.SectionOrderByRelationAggregateInput
   rosterEntries?: Prisma.StudentRosterOrderByRelationAggregateInput
@@ -231,6 +240,7 @@ export type SchoolYearWhereUniqueInput = Prisma.AtLeast<{
   isActive?: Prisma.BoolFilter<"SchoolYear"> | boolean
   createdBy?: Prisma.StringFilter<"SchoolYear"> | string
   createdAt?: Prisma.DateTimeFilter<"SchoolYear"> | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFilter<"SchoolYear"> | boolean
   terms?: Prisma.TermListRelationFilter
   sections?: Prisma.SectionListRelationFilter
   rosterEntries?: Prisma.StudentRosterListRelationFilter
@@ -246,6 +256,7 @@ export type SchoolYearOrderByWithAggregationInput = {
   isActive?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  scheduleSharedAcrossTerms?: Prisma.SortOrder
   _count?: Prisma.SchoolYearCountOrderByAggregateInput
   _max?: Prisma.SchoolYearMaxOrderByAggregateInput
   _min?: Prisma.SchoolYearMinOrderByAggregateInput
@@ -262,6 +273,7 @@ export type SchoolYearScalarWhereWithAggregatesInput = {
   isActive?: Prisma.BoolWithAggregatesFilter<"SchoolYear"> | boolean
   createdBy?: Prisma.StringWithAggregatesFilter<"SchoolYear"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"SchoolYear"> | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolWithAggregatesFilter<"SchoolYear"> | boolean
 }
 
 export type SchoolYearCreateInput = {
@@ -272,6 +284,7 @@ export type SchoolYearCreateInput = {
   isActive?: boolean
   createdBy: string
   createdAt?: Date | string
+  scheduleSharedAcrossTerms?: boolean
   terms?: Prisma.TermCreateNestedManyWithoutSchoolYearInput
   sections?: Prisma.SectionCreateNestedManyWithoutSchoolYearInput
   rosterEntries?: Prisma.StudentRosterCreateNestedManyWithoutSchoolYearInput
@@ -287,6 +300,7 @@ export type SchoolYearUncheckedCreateInput = {
   isActive?: boolean
   createdBy: string
   createdAt?: Date | string
+  scheduleSharedAcrossTerms?: boolean
   terms?: Prisma.TermUncheckedCreateNestedManyWithoutSchoolYearInput
   sections?: Prisma.SectionUncheckedCreateNestedManyWithoutSchoolYearInput
   rosterEntries?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutSchoolYearInput
@@ -302,6 +316,7 @@ export type SchoolYearUpdateInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   terms?: Prisma.TermUpdateManyWithoutSchoolYearNestedInput
   sections?: Prisma.SectionUpdateManyWithoutSchoolYearNestedInput
   rosterEntries?: Prisma.StudentRosterUpdateManyWithoutSchoolYearNestedInput
@@ -317,6 +332,7 @@ export type SchoolYearUncheckedUpdateInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   terms?: Prisma.TermUncheckedUpdateManyWithoutSchoolYearNestedInput
   sections?: Prisma.SectionUncheckedUpdateManyWithoutSchoolYearNestedInput
   rosterEntries?: Prisma.StudentRosterUncheckedUpdateManyWithoutSchoolYearNestedInput
@@ -332,6 +348,7 @@ export type SchoolYearCreateManyInput = {
   isActive?: boolean
   createdBy: string
   createdAt?: Date | string
+  scheduleSharedAcrossTerms?: boolean
 }
 
 export type SchoolYearUpdateManyMutationInput = {
@@ -342,6 +359,7 @@ export type SchoolYearUpdateManyMutationInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type SchoolYearUncheckedUpdateManyInput = {
@@ -352,6 +370,7 @@ export type SchoolYearUncheckedUpdateManyInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type SchoolYearCountOrderByAggregateInput = {
@@ -362,6 +381,7 @@ export type SchoolYearCountOrderByAggregateInput = {
   isActive?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  scheduleSharedAcrossTerms?: Prisma.SortOrder
 }
 
 export type SchoolYearMaxOrderByAggregateInput = {
@@ -372,6 +392,7 @@ export type SchoolYearMaxOrderByAggregateInput = {
   isActive?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  scheduleSharedAcrossTerms?: Prisma.SortOrder
 }
 
 export type SchoolYearMinOrderByAggregateInput = {
@@ -382,6 +403,7 @@ export type SchoolYearMinOrderByAggregateInput = {
   isActive?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  scheduleSharedAcrossTerms?: Prisma.SortOrder
 }
 
 export type SchoolYearScalarRelationFilter = {
@@ -467,6 +489,7 @@ export type SchoolYearCreateWithoutTermsInput = {
   isActive?: boolean
   createdBy: string
   createdAt?: Date | string
+  scheduleSharedAcrossTerms?: boolean
   sections?: Prisma.SectionCreateNestedManyWithoutSchoolYearInput
   rosterEntries?: Prisma.StudentRosterCreateNestedManyWithoutSchoolYearInput
   scheduleConfigs?: Prisma.ScheduleConfigCreateNestedManyWithoutSchoolYearInput
@@ -481,6 +504,7 @@ export type SchoolYearUncheckedCreateWithoutTermsInput = {
   isActive?: boolean
   createdBy: string
   createdAt?: Date | string
+  scheduleSharedAcrossTerms?: boolean
   sections?: Prisma.SectionUncheckedCreateNestedManyWithoutSchoolYearInput
   rosterEntries?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutSchoolYearInput
   scheduleConfigs?: Prisma.ScheduleConfigUncheckedCreateNestedManyWithoutSchoolYearInput
@@ -511,6 +535,7 @@ export type SchoolYearUpdateWithoutTermsInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   sections?: Prisma.SectionUpdateManyWithoutSchoolYearNestedInput
   rosterEntries?: Prisma.StudentRosterUpdateManyWithoutSchoolYearNestedInput
   scheduleConfigs?: Prisma.ScheduleConfigUpdateManyWithoutSchoolYearNestedInput
@@ -525,6 +550,7 @@ export type SchoolYearUncheckedUpdateWithoutTermsInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   sections?: Prisma.SectionUncheckedUpdateManyWithoutSchoolYearNestedInput
   rosterEntries?: Prisma.StudentRosterUncheckedUpdateManyWithoutSchoolYearNestedInput
   scheduleConfigs?: Prisma.ScheduleConfigUncheckedUpdateManyWithoutSchoolYearNestedInput
@@ -539,6 +565,7 @@ export type SchoolYearCreateWithoutSectionsInput = {
   isActive?: boolean
   createdBy: string
   createdAt?: Date | string
+  scheduleSharedAcrossTerms?: boolean
   terms?: Prisma.TermCreateNestedManyWithoutSchoolYearInput
   rosterEntries?: Prisma.StudentRosterCreateNestedManyWithoutSchoolYearInput
   scheduleConfigs?: Prisma.ScheduleConfigCreateNestedManyWithoutSchoolYearInput
@@ -553,6 +580,7 @@ export type SchoolYearUncheckedCreateWithoutSectionsInput = {
   isActive?: boolean
   createdBy: string
   createdAt?: Date | string
+  scheduleSharedAcrossTerms?: boolean
   terms?: Prisma.TermUncheckedCreateNestedManyWithoutSchoolYearInput
   rosterEntries?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutSchoolYearInput
   scheduleConfigs?: Prisma.ScheduleConfigUncheckedCreateNestedManyWithoutSchoolYearInput
@@ -583,6 +611,7 @@ export type SchoolYearUpdateWithoutSectionsInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   terms?: Prisma.TermUpdateManyWithoutSchoolYearNestedInput
   rosterEntries?: Prisma.StudentRosterUpdateManyWithoutSchoolYearNestedInput
   scheduleConfigs?: Prisma.ScheduleConfigUpdateManyWithoutSchoolYearNestedInput
@@ -597,6 +626,7 @@ export type SchoolYearUncheckedUpdateWithoutSectionsInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   terms?: Prisma.TermUncheckedUpdateManyWithoutSchoolYearNestedInput
   rosterEntries?: Prisma.StudentRosterUncheckedUpdateManyWithoutSchoolYearNestedInput
   scheduleConfigs?: Prisma.ScheduleConfigUncheckedUpdateManyWithoutSchoolYearNestedInput
@@ -611,6 +641,7 @@ export type SchoolYearCreateWithoutRosterEntriesInput = {
   isActive?: boolean
   createdBy: string
   createdAt?: Date | string
+  scheduleSharedAcrossTerms?: boolean
   terms?: Prisma.TermCreateNestedManyWithoutSchoolYearInput
   sections?: Prisma.SectionCreateNestedManyWithoutSchoolYearInput
   scheduleConfigs?: Prisma.ScheduleConfigCreateNestedManyWithoutSchoolYearInput
@@ -625,6 +656,7 @@ export type SchoolYearUncheckedCreateWithoutRosterEntriesInput = {
   isActive?: boolean
   createdBy: string
   createdAt?: Date | string
+  scheduleSharedAcrossTerms?: boolean
   terms?: Prisma.TermUncheckedCreateNestedManyWithoutSchoolYearInput
   sections?: Prisma.SectionUncheckedCreateNestedManyWithoutSchoolYearInput
   scheduleConfigs?: Prisma.ScheduleConfigUncheckedCreateNestedManyWithoutSchoolYearInput
@@ -655,6 +687,7 @@ export type SchoolYearUpdateWithoutRosterEntriesInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   terms?: Prisma.TermUpdateManyWithoutSchoolYearNestedInput
   sections?: Prisma.SectionUpdateManyWithoutSchoolYearNestedInput
   scheduleConfigs?: Prisma.ScheduleConfigUpdateManyWithoutSchoolYearNestedInput
@@ -669,6 +702,7 @@ export type SchoolYearUncheckedUpdateWithoutRosterEntriesInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   terms?: Prisma.TermUncheckedUpdateManyWithoutSchoolYearNestedInput
   sections?: Prisma.SectionUncheckedUpdateManyWithoutSchoolYearNestedInput
   scheduleConfigs?: Prisma.ScheduleConfigUncheckedUpdateManyWithoutSchoolYearNestedInput
@@ -683,6 +717,7 @@ export type SchoolYearCreateWithoutScheduleConfigsInput = {
   isActive?: boolean
   createdBy: string
   createdAt?: Date | string
+  scheduleSharedAcrossTerms?: boolean
   terms?: Prisma.TermCreateNestedManyWithoutSchoolYearInput
   sections?: Prisma.SectionCreateNestedManyWithoutSchoolYearInput
   rosterEntries?: Prisma.StudentRosterCreateNestedManyWithoutSchoolYearInput
@@ -697,6 +732,7 @@ export type SchoolYearUncheckedCreateWithoutScheduleConfigsInput = {
   isActive?: boolean
   createdBy: string
   createdAt?: Date | string
+  scheduleSharedAcrossTerms?: boolean
   terms?: Prisma.TermUncheckedCreateNestedManyWithoutSchoolYearInput
   sections?: Prisma.SectionUncheckedCreateNestedManyWithoutSchoolYearInput
   rosterEntries?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutSchoolYearInput
@@ -727,6 +763,7 @@ export type SchoolYearUpdateWithoutScheduleConfigsInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   terms?: Prisma.TermUpdateManyWithoutSchoolYearNestedInput
   sections?: Prisma.SectionUpdateManyWithoutSchoolYearNestedInput
   rosterEntries?: Prisma.StudentRosterUpdateManyWithoutSchoolYearNestedInput
@@ -741,6 +778,7 @@ export type SchoolYearUncheckedUpdateWithoutScheduleConfigsInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   terms?: Prisma.TermUncheckedUpdateManyWithoutSchoolYearNestedInput
   sections?: Prisma.SectionUncheckedUpdateManyWithoutSchoolYearNestedInput
   rosterEntries?: Prisma.StudentRosterUncheckedUpdateManyWithoutSchoolYearNestedInput
@@ -755,6 +793,7 @@ export type SchoolYearCreateWithoutNoClassDaysInput = {
   isActive?: boolean
   createdBy: string
   createdAt?: Date | string
+  scheduleSharedAcrossTerms?: boolean
   terms?: Prisma.TermCreateNestedManyWithoutSchoolYearInput
   sections?: Prisma.SectionCreateNestedManyWithoutSchoolYearInput
   rosterEntries?: Prisma.StudentRosterCreateNestedManyWithoutSchoolYearInput
@@ -769,6 +808,7 @@ export type SchoolYearUncheckedCreateWithoutNoClassDaysInput = {
   isActive?: boolean
   createdBy: string
   createdAt?: Date | string
+  scheduleSharedAcrossTerms?: boolean
   terms?: Prisma.TermUncheckedCreateNestedManyWithoutSchoolYearInput
   sections?: Prisma.SectionUncheckedCreateNestedManyWithoutSchoolYearInput
   rosterEntries?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutSchoolYearInput
@@ -799,6 +839,7 @@ export type SchoolYearUpdateWithoutNoClassDaysInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   terms?: Prisma.TermUpdateManyWithoutSchoolYearNestedInput
   sections?: Prisma.SectionUpdateManyWithoutSchoolYearNestedInput
   rosterEntries?: Prisma.StudentRosterUpdateManyWithoutSchoolYearNestedInput
@@ -813,6 +854,7 @@ export type SchoolYearUncheckedUpdateWithoutNoClassDaysInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdBy?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  scheduleSharedAcrossTerms?: Prisma.BoolFieldUpdateOperationsInput | boolean
   terms?: Prisma.TermUncheckedUpdateManyWithoutSchoolYearNestedInput
   sections?: Prisma.SectionUncheckedUpdateManyWithoutSchoolYearNestedInput
   rosterEntries?: Prisma.StudentRosterUncheckedUpdateManyWithoutSchoolYearNestedInput
@@ -894,6 +936,7 @@ export type SchoolYearSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   isActive?: boolean
   createdBy?: boolean
   createdAt?: boolean
+  scheduleSharedAcrossTerms?: boolean
   terms?: boolean | Prisma.SchoolYear$termsArgs<ExtArgs>
   sections?: boolean | Prisma.SchoolYear$sectionsArgs<ExtArgs>
   rosterEntries?: boolean | Prisma.SchoolYear$rosterEntriesArgs<ExtArgs>
@@ -910,6 +953,7 @@ export type SchoolYearSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   isActive?: boolean
   createdBy?: boolean
   createdAt?: boolean
+  scheduleSharedAcrossTerms?: boolean
 }, ExtArgs["result"]["schoolYear"]>
 
 export type SchoolYearSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -920,6 +964,7 @@ export type SchoolYearSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   isActive?: boolean
   createdBy?: boolean
   createdAt?: boolean
+  scheduleSharedAcrossTerms?: boolean
 }, ExtArgs["result"]["schoolYear"]>
 
 export type SchoolYearSelectScalar = {
@@ -930,9 +975,10 @@ export type SchoolYearSelectScalar = {
   isActive?: boolean
   createdBy?: boolean
   createdAt?: boolean
+  scheduleSharedAcrossTerms?: boolean
 }
 
-export type SchoolYearOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "startDate" | "endDate" | "isActive" | "createdBy" | "createdAt", ExtArgs["result"]["schoolYear"]>
+export type SchoolYearOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "startDate" | "endDate" | "isActive" | "createdBy" | "createdAt" | "scheduleSharedAcrossTerms", ExtArgs["result"]["schoolYear"]>
 export type SchoolYearInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   terms?: boolean | Prisma.SchoolYear$termsArgs<ExtArgs>
   sections?: boolean | Prisma.SchoolYear$sectionsArgs<ExtArgs>
@@ -961,6 +1007,7 @@ export type $SchoolYearPayload<ExtArgs extends runtime.Types.Extensions.Internal
     isActive: boolean
     createdBy: string
     createdAt: Date
+    scheduleSharedAcrossTerms: boolean
   }, ExtArgs["result"]["schoolYear"]>
   composites: {}
 }
@@ -1396,6 +1443,7 @@ export interface SchoolYearFieldRefs {
   readonly isActive: Prisma.FieldRef<"SchoolYear", 'Boolean'>
   readonly createdBy: Prisma.FieldRef<"SchoolYear", 'String'>
   readonly createdAt: Prisma.FieldRef<"SchoolYear", 'DateTime'>
+  readonly scheduleSharedAcrossTerms: Prisma.FieldRef<"SchoolYear", 'Boolean'>
 }
     
 

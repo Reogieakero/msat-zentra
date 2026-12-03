@@ -205,6 +205,28 @@ export function LoginView() {
                 </Link>
               </p>
             </form>
+
+            <p className={styles.legal}>
+              By signing in you agree to the{" "}
+              <a
+                href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.legalLink}
+              >
+                Terms of Use
+              </a>{" "}
+              and{" "}
+              <a
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.legalLink}
+              >
+                Privacy Policy
+              </a>
+              .
+            </p>
           </div>
 
           <p className={styles.support}>

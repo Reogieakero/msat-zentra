@@ -2,6 +2,7 @@ import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
 import { adviserSectionsOr404 } from "../../modules/teacher/advisory.repository.js";
 import { noClassContextForTerm } from "../noClass.js";
+import { elapsedSubjectMeetupDates } from "../attendance.rate.service.js";
 
 export interface OfferedSubjectsQuery {
   teacherId: string;
@@ -155,7 +156,7 @@ export async function getSubjectDays(query: SubjectDaysQuery) {
   if (!allowed) {
     throw new AppError(403, "FORBIDDEN", "Section is not in your teaching load");
   }
-  const [term, records, noClass] = await Promise.all([
+  const [term, records, noClass, elapsed] = await Promise.all([
     prisma.term.findUnique({
       where: { id: termId },
       select: { startDate: true, endDate: true },
@@ -171,6 +172,7 @@ export async function getSubjectDays(query: SubjectDaysQuery) {
       orderBy: { date: "asc" },
     }),
     noClassContextForTerm(termId),
+    elapsedSubjectMeetupDates([sectionId], termId),
   ]);
   return {
     sectionId,
@@ -179,6 +181,10 @@ export async function getSubjectDays(query: SubjectDaysQuery) {
     mineOnly,
     termStart: term?.startDate ? term.startDate.toISOString() : null,
     termEnd: term?.endDate ? term.endDate.toISOString() : null,
+    // The sheet, the overview cards and the risk engine all rate attendance
+    // over the same elapsed meetups — timetable slots, clipped to the term and
+    // today, with the administrator's no-class blocks removed.
+    elapsedDates: [...(elapsed.get(`${sectionId}|${subjectId}`) ?? [])].sort(),
     noClassDays: [...noClass.map.entries()]
       .map(([date, entry]) => ({ date, scope: entry.scope, reason: entry.reason }))
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
