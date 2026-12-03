@@ -6,3 +6,26 @@ SEEDED_ACCOUNTS.md
 
 # Generated learner exports dropped into public assets by mistake (never commit)
 frontend/public/sounds/*.xlsx
+
+# Local debug / inspection scratch files (never commit)
+.tmp-*
+**/.tmp-*
+**/tmp-sf10-*
+backend/scripts/tmp-sf10-*
+backend/tmp-*.mjs
+backend/tmp-*.cjs
+backend/tmp-*.ts
+backend/scripts/tmp-*.ts
+frontend/scripts/tmp-*
+frontend/.tmp-*
+*.tmp.xlsx
+*.tmp.pdf
+
+# Local screenshots from manual QA
+frontend/sf10-*.png
+frontend/tmp-*.png
+
+# Local env dump (contains live credentials, never commit)
+frontend/public/sounds/env.md
+**/.env.*.local
+.env.local
