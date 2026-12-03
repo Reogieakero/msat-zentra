@@ -21,9 +21,16 @@ export interface CreateRecordInput {
 }
 
 export async function createRecord(ctx: AnecdotalContext, input: CreateRecordInput) {
-  /* GCForm-01 is filed by the section adviser only. */
-  if (ctx.role !== "adviser") {
-    throw new AppError(403, "FORBIDDEN", "Only the adviser may file a GCForm-01 record");
+  /* GCForm-01 is filed by the section adviser only. The JWT role can still
+     read `subject_teacher` for a teacher who advises the section (advisory
+     sections are claimed in settings), so resolve the adviser link instead of
+     trusting the role. */
+  const section = await prisma.section.findUnique({
+    where: { id: String(input.sectionId) },
+    select: { adviserId: true },
+  });
+  if (!section || section.adviserId !== ctx.userId) {
+    throw new AppError(403, "FORBIDDEN", "Only the section adviser may file a GCForm-01 record");
   }
 
   if (input.folderId) {

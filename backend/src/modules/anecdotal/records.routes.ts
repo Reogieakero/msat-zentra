@@ -42,7 +42,10 @@ function ctxOf(req: { user?: { id: string; role: string }; termScope?: { termId:
 router.post(
   "/",
   requireAuth,
-  requireRole("adviser"),
+  // A section adviser can still carry the `subject_teacher` role (advisory
+  // sections are claimed in settings); `createRecord` checks the actual
+  // `Section.adviserId` link instead of the JWT role.
+  requireRole(...FILER_ROLES),
   validate("body", createSchema),
   async (req, res, next) => {
     try {
