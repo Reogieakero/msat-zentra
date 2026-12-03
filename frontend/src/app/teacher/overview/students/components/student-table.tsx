@@ -30,7 +30,9 @@ function gradeTone(grade: number | null): PillTone {
  *  principal academics roster, with the teacher's attendance/grade metrics
  *  shown inline instead of behind a hover card. */
 function StudentCard({ row, showAnecdotal }: { row: StudentListRow; showAnecdotal: boolean }) {
-  const pct = row.attendancePercentage;
+  // Attendance is reported as a whole-number percentage only.
+  const pct =
+    row.attendancePercentage === null ? null : Math.round(row.attendancePercentage);
   const grade = row.academicGrade;
   const hasMeetups = row.attendanceTotal > 0;
   return (
