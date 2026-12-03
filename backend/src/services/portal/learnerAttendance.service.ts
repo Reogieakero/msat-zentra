@@ -6,6 +6,8 @@ import {
   blocksPeriod,
   dateKeyOf,
   noClassContextForTerm,
+  type DayConfigLike,
+  type NoClassScope,
 } from "../noClass.js";
 
 export type AttendanceHeatState =
@@ -42,13 +44,59 @@ function dayKey(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+export interface AttendanceHeatStateInput {
+  dateKey: string;
+  recorded: string[] | undefined;
+  enrolledKey: string | null;
+  /** The subject's periods that weekday (0-based timetable periods). */
+  periods: number[];
+  cancellation: { scope: NoClassScope } | undefined;
+  config: DayConfigLike;
+  todayKey: string;
+}
+
+/**
+ * One heatmap square's state. A declared cancellation wins over any saved row:
+ * a retroactively declared no-class day may already carry rows from the
+ * auto-absent sweep, and the learner must not see that date as a meetup or an
+ * absence. A half-day declaration only cancels the day when every one of the
+ * subject's periods that weekday sits in the cancelled half.
+ */
+export function resolveAttendanceHeatState(
+  input: AttendanceHeatStateInput,
+): AttendanceHeatState {
+  const { dateKey, recorded, enrolledKey, periods, cancellation, config, todayKey } =
+    input;
+  if (
+    periods.length > 0 &&
+    periods.every((period) => blocksPeriod(cancellation, config, period))
+  ) {
+    return "no-class";
+  }
+  if (recorded && recorded.length > 0) {
+    return aggregateStatus(recorded);
+  }
+  if (enrolledKey && dateKey < enrolledKey) {
+    return "none";
+  }
+  if (periods.length === 0) {
+    return "none";
+  }
+  if (dateKey > todayKey) {
+    return "upcoming";
+  }
+  return "missing";
+}
+
 /**
  * One subject's attendance record for the signed-in learner: summary counts,
  * the dated log, and a term heatmap of scheduled meetups.
  *
  * Heatmap states per scheduled school day:
- * - the recorded status when a row exists (absent beats late beats present),
- * - `no-class` when the administrator cancelled that period,
+ * - `no-class` when the administrator cancelled every one of the subject's
+ *   meetups that weekday — this beats any saved/swept row,
+ * - otherwise the recorded status when a row exists (absent beats late beats
+ *   present),
  * - `upcoming` for future dates,
  * - `missing` for a past scheduled day with no mark,
  * - `none` for days the subject does not meet.
@@ -97,24 +145,27 @@ export async function getLearnerSubjectAttendance(
     throw new AppError(404, "SUBJECT_NOT_FOUND", "That subject is not part of your class load");
   }
 
-  const counts = { present: 0, absent: 0, late: 0, excused: 0, total: 0 };
-  for (const row of rows) {
-    if (row.status in counts) {
-      counts[row.status as keyof typeof counts] += 1;
-    }
-    counts.total += 1;
-  }
-
   const days = new Set(entries.map((entry) => entry.day));
-  const periods = [...new Set(entries.map((entry) => entry.period))];
+  // The subject's periods per weekday; a double period counts separately. A
+  // weekday without a period is not a meetup for this subject.
+  const periodsByWeekday = new Map<number, number[]>();
+  for (const entry of entries) {
+    const list = periodsByWeekday.get(entry.day) ?? [];
+    if (!list.includes(entry.period)) list.push(entry.period);
+    periodsByWeekday.set(entry.day, list);
+  }
   // Legacy sheets without a published grid still know their weekdays from the
-  // recorded rows.
+  // recorded rows; they fall back to one meetup on each such day.
   if (days.size === 0) {
     for (const row of rows) {
       days.add(new Date(dateKeyOf(row.date) + "T00:00:00Z").getUTCDay());
     }
   }
-  if (periods.length === 0) periods.push(0);
+  const periodsFor = (weekday: number): number[] => {
+    const listed = periodsByWeekday.get(weekday);
+    if (listed && listed.length > 0) return listed;
+    return entries.length === 0 && days.has(weekday) ? [0] : [];
+  };
 
   const rowsByDay = new Map<string, string[]>();
   for (const row of rows) {
@@ -148,23 +199,15 @@ export async function getLearnerSubjectAttendance(
     for (let guard = 0; cursor <= end && guard < 370; guard += 1) {
       const key = dayKey(cursor);
       const weekday = cursor.getUTCDay();
-      const recorded = rowsByDay.get(key);
-      let state: AttendanceHeatState;
-      if (recorded && recorded.length > 0) {
-        state = aggregateStatus(recorded);
-      } else if (enrolledKey && key < enrolledKey) {
-        state = "none";
-      } else if (!days.has(weekday)) {
-        state = "none";
-      } else if (
-        periods.some((period) => blocksPeriod(map.get(key), config, period))
-      ) {
-        state = "no-class";
-      } else if (key > todayKey) {
-        state = "upcoming";
-      } else {
-        state = "missing";
-      }
+      const state = resolveAttendanceHeatState({
+        dateKey: key,
+        recorded: rowsByDay.get(key),
+        enrolledKey,
+        periods: periodsFor(weekday),
+        cancellation: map.get(key),
+        config,
+        todayKey,
+      });
       heatmapDays.push({ date: key, state });
       cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
@@ -172,6 +215,22 @@ export async function getLearnerSubjectAttendance(
     heatmapDays = [...rowsByDay.entries()]
       .sort((a, b) => a[0].localeCompare(b[0]))
       .map(([date, statuses]) => ({ date, state: aggregateStatus(statuses) }));
+  }
+
+  // A cancelled date is not a meetup: keep its saved/swept rows out of the
+  // counts and the learner's log. The square still renders as "No class".
+  const cancelled = new Set(
+    heatmapDays.filter((day) => day.state === "no-class").map((day) => day.date),
+  );
+  const visibleRows = cancelled.size
+    ? rows.filter((row) => !cancelled.has(dayKey(row.date)))
+    : rows;
+  const counts = { present: 0, absent: 0, late: 0, excused: 0, total: 0 };
+  for (const row of visibleRows) {
+    if (row.status in counts) {
+      counts[row.status as keyof typeof counts] += 1;
+    }
+    counts.total += 1;
   }
 
   return {
@@ -191,7 +250,7 @@ export async function getLearnerSubjectAttendance(
       rate: counts.total === 0 ? 0 : counts.present / counts.total,
       isRisk: counts.total > 0 && counts.present / counts.total < 0.8,
     },
-    log: rows.map((row) => ({
+    log: visibleRows.map((row) => ({
       id: row.id,
       date: row.date.toISOString(),
       slot: row.slot,
