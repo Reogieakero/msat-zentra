@@ -235,6 +235,7 @@ export type TermWhereInput = {
   rosterEnlistments?: Prisma.StudentRosterListRelationFilter
   rosterConfirmations?: Prisma.TermRosterConfirmationListRelationFilter
   advisoryModules?: Prisma.AdvisoryModuleListRelationFilter
+  selfReflections?: Prisma.SelfReflectionListRelationFilter
 }
 
 export type TermOrderByWithRelationInput = {
@@ -262,6 +263,7 @@ export type TermOrderByWithRelationInput = {
   rosterEnlistments?: Prisma.StudentRosterOrderByRelationAggregateInput
   rosterConfirmations?: Prisma.TermRosterConfirmationOrderByRelationAggregateInput
   advisoryModules?: Prisma.AdvisoryModuleOrderByRelationAggregateInput
+  selfReflections?: Prisma.SelfReflectionOrderByRelationAggregateInput
 }
 
 export type TermWhereUniqueInput = Prisma.AtLeast<{
@@ -293,6 +295,7 @@ export type TermWhereUniqueInput = Prisma.AtLeast<{
   rosterEnlistments?: Prisma.StudentRosterListRelationFilter
   rosterConfirmations?: Prisma.TermRosterConfirmationListRelationFilter
   advisoryModules?: Prisma.AdvisoryModuleListRelationFilter
+  selfReflections?: Prisma.SelfReflectionListRelationFilter
 }, "id" | "schoolYearId_termNumber">
 
 export type TermOrderByWithAggregationInput = {
@@ -343,6 +346,7 @@ export type TermCreateInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateInput = {
@@ -369,6 +373,7 @@ export type TermUncheckedCreateInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermUpdateInput = {
@@ -395,6 +400,7 @@ export type TermUpdateInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateInput = {
@@ -421,6 +427,7 @@ export type TermUncheckedUpdateInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateManyInput = {
@@ -773,6 +780,20 @@ export type TermUpdateOneWithoutAdvisoryModulesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.TermUpdateToOneWithWhereWithoutAdvisoryModulesInput, Prisma.TermUpdateWithoutAdvisoryModulesInput>, Prisma.TermUncheckedUpdateWithoutAdvisoryModulesInput>
 }
 
+export type TermCreateNestedOneWithoutSelfReflectionsInput = {
+  create?: Prisma.XOR<Prisma.TermCreateWithoutSelfReflectionsInput, Prisma.TermUncheckedCreateWithoutSelfReflectionsInput>
+  connectOrCreate?: Prisma.TermCreateOrConnectWithoutSelfReflectionsInput
+  connect?: Prisma.TermWhereUniqueInput
+}
+
+export type TermUpdateOneRequiredWithoutSelfReflectionsNestedInput = {
+  create?: Prisma.XOR<Prisma.TermCreateWithoutSelfReflectionsInput, Prisma.TermUncheckedCreateWithoutSelfReflectionsInput>
+  connectOrCreate?: Prisma.TermCreateOrConnectWithoutSelfReflectionsInput
+  upsert?: Prisma.TermUpsertWithoutSelfReflectionsInput
+  connect?: Prisma.TermWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TermUpdateToOneWithWhereWithoutSelfReflectionsInput, Prisma.TermUpdateWithoutSelfReflectionsInput>, Prisma.TermUncheckedUpdateWithoutSelfReflectionsInput>
+}
+
 export type TermCreateNestedOneWithoutRiskSnapshotsInput = {
   create?: Prisma.XOR<Prisma.TermCreateWithoutRiskSnapshotsInput, Prisma.TermUncheckedCreateWithoutRiskSnapshotsInput>
   connectOrCreate?: Prisma.TermCreateOrConnectWithoutRiskSnapshotsInput
@@ -824,6 +845,7 @@ export type TermCreateWithoutSchoolYearInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutSchoolYearInput = {
@@ -849,6 +871,7 @@ export type TermUncheckedCreateWithoutSchoolYearInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutSchoolYearInput = {
@@ -911,6 +934,7 @@ export type TermCreateWithoutRosterEnlistmentsInput = {
   termGrants?: Prisma.TeacherTermGrantCreateNestedManyWithoutTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutRosterEnlistmentsInput = {
@@ -936,6 +960,7 @@ export type TermUncheckedCreateWithoutRosterEnlistmentsInput = {
   termGrants?: Prisma.TeacherTermGrantUncheckedCreateNestedManyWithoutTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutRosterEnlistmentsInput = {
@@ -977,6 +1002,7 @@ export type TermUpdateWithoutRosterEnlistmentsInput = {
   termGrants?: Prisma.TeacherTermGrantUpdateManyWithoutTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutRosterEnlistmentsInput = {
@@ -1002,6 +1028,7 @@ export type TermUncheckedUpdateWithoutRosterEnlistmentsInput = {
   termGrants?: Prisma.TeacherTermGrantUncheckedUpdateManyWithoutTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutRosterConfirmationsInput = {
@@ -1027,6 +1054,7 @@ export type TermCreateWithoutRosterConfirmationsInput = {
   termGrants?: Prisma.TeacherTermGrantCreateNestedManyWithoutTermInput
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutRosterConfirmationsInput = {
@@ -1052,6 +1080,7 @@ export type TermUncheckedCreateWithoutRosterConfirmationsInput = {
   termGrants?: Prisma.TeacherTermGrantUncheckedCreateNestedManyWithoutTermInput
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutRosterConfirmationsInput = {
@@ -1093,6 +1122,7 @@ export type TermUpdateWithoutRosterConfirmationsInput = {
   termGrants?: Prisma.TeacherTermGrantUpdateManyWithoutTermNestedInput
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutRosterConfirmationsInput = {
@@ -1118,6 +1148,7 @@ export type TermUncheckedUpdateWithoutRosterConfirmationsInput = {
   termGrants?: Prisma.TeacherTermGrantUncheckedUpdateManyWithoutTermNestedInput
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutTeacherAssignmentsInput = {
@@ -1143,6 +1174,7 @@ export type TermCreateWithoutTeacherAssignmentsInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutTeacherAssignmentsInput = {
@@ -1168,6 +1200,7 @@ export type TermUncheckedCreateWithoutTeacherAssignmentsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutTeacherAssignmentsInput = {
@@ -1209,6 +1242,7 @@ export type TermUpdateWithoutTeacherAssignmentsInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutTeacherAssignmentsInput = {
@@ -1234,6 +1268,7 @@ export type TermUncheckedUpdateWithoutTeacherAssignmentsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutTimetableEntriesInput = {
@@ -1259,6 +1294,7 @@ export type TermCreateWithoutTimetableEntriesInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutTimetableEntriesInput = {
@@ -1284,6 +1320,7 @@ export type TermUncheckedCreateWithoutTimetableEntriesInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutTimetableEntriesInput = {
@@ -1325,6 +1362,7 @@ export type TermUpdateWithoutTimetableEntriesInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutTimetableEntriesInput = {
@@ -1350,6 +1388,7 @@ export type TermUncheckedUpdateWithoutTimetableEntriesInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutTermGrantsInput = {
@@ -1375,6 +1414,7 @@ export type TermCreateWithoutTermGrantsInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutTermGrantsInput = {
@@ -1400,6 +1440,7 @@ export type TermUncheckedCreateWithoutTermGrantsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutTermGrantsInput = {
@@ -1441,6 +1482,7 @@ export type TermUpdateWithoutTermGrantsInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutTermGrantsInput = {
@@ -1466,6 +1508,7 @@ export type TermUncheckedUpdateWithoutTermGrantsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutGradeComponentsInput = {
@@ -1491,6 +1534,7 @@ export type TermCreateWithoutGradeComponentsInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutGradeComponentsInput = {
@@ -1516,6 +1560,7 @@ export type TermUncheckedCreateWithoutGradeComponentsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutGradeComponentsInput = {
@@ -1557,6 +1602,7 @@ export type TermUpdateWithoutGradeComponentsInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutGradeComponentsInput = {
@@ -1582,6 +1628,7 @@ export type TermUncheckedUpdateWithoutGradeComponentsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutFinalGradesInput = {
@@ -1607,6 +1654,7 @@ export type TermCreateWithoutFinalGradesInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutFinalGradesInput = {
@@ -1632,6 +1680,7 @@ export type TermUncheckedCreateWithoutFinalGradesInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutFinalGradesInput = {
@@ -1673,6 +1722,7 @@ export type TermUpdateWithoutFinalGradesInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutFinalGradesInput = {
@@ -1698,6 +1748,7 @@ export type TermUncheckedUpdateWithoutFinalGradesInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutGradeFlagsInput = {
@@ -1723,6 +1774,7 @@ export type TermCreateWithoutGradeFlagsInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutGradeFlagsInput = {
@@ -1748,6 +1800,7 @@ export type TermUncheckedCreateWithoutGradeFlagsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutGradeFlagsInput = {
@@ -1789,6 +1842,7 @@ export type TermUpdateWithoutGradeFlagsInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutGradeFlagsInput = {
@@ -1814,6 +1868,7 @@ export type TermUncheckedUpdateWithoutGradeFlagsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutAttendanceRecordsInput = {
@@ -1839,6 +1894,7 @@ export type TermCreateWithoutAttendanceRecordsInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutAttendanceRecordsInput = {
@@ -1864,6 +1920,7 @@ export type TermUncheckedCreateWithoutAttendanceRecordsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutAttendanceRecordsInput = {
@@ -1905,6 +1962,7 @@ export type TermUpdateWithoutAttendanceRecordsInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutAttendanceRecordsInput = {
@@ -1930,6 +1988,7 @@ export type TermUncheckedUpdateWithoutAttendanceRecordsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutAnecdotalRecordsInput = {
@@ -1955,6 +2014,7 @@ export type TermCreateWithoutAnecdotalRecordsInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutAnecdotalRecordsInput = {
@@ -1980,6 +2040,7 @@ export type TermUncheckedCreateWithoutAnecdotalRecordsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutAnecdotalRecordsInput = {
@@ -2021,6 +2082,7 @@ export type TermUpdateWithoutAnecdotalRecordsInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutAnecdotalRecordsInput = {
@@ -2046,6 +2108,7 @@ export type TermUncheckedUpdateWithoutAnecdotalRecordsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutReferralsInput = {
@@ -2071,6 +2134,7 @@ export type TermCreateWithoutReferralsInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutReferralsInput = {
@@ -2096,6 +2160,7 @@ export type TermUncheckedCreateWithoutReferralsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutReferralsInput = {
@@ -2137,6 +2202,7 @@ export type TermUpdateWithoutReferralsInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutReferralsInput = {
@@ -2162,6 +2228,7 @@ export type TermUncheckedUpdateWithoutReferralsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutInterventionsInput = {
@@ -2187,6 +2254,7 @@ export type TermCreateWithoutInterventionsInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutInterventionsInput = {
@@ -2212,6 +2280,7 @@ export type TermUncheckedCreateWithoutInterventionsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutInterventionsInput = {
@@ -2253,6 +2322,7 @@ export type TermUpdateWithoutInterventionsInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutInterventionsInput = {
@@ -2278,6 +2348,7 @@ export type TermUncheckedUpdateWithoutInterventionsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutHealthRecordsInput = {
@@ -2303,6 +2374,7 @@ export type TermCreateWithoutHealthRecordsInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutHealthRecordsInput = {
@@ -2328,6 +2400,7 @@ export type TermUncheckedCreateWithoutHealthRecordsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutHealthRecordsInput = {
@@ -2369,6 +2442,7 @@ export type TermUpdateWithoutHealthRecordsInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutHealthRecordsInput = {
@@ -2394,6 +2468,7 @@ export type TermUncheckedUpdateWithoutHealthRecordsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutHomeVisitationsInput = {
@@ -2419,6 +2494,7 @@ export type TermCreateWithoutHomeVisitationsInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutHomeVisitationsInput = {
@@ -2444,6 +2520,7 @@ export type TermUncheckedCreateWithoutHomeVisitationsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutHomeVisitationsInput = {
@@ -2485,6 +2562,7 @@ export type TermUpdateWithoutHomeVisitationsInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutHomeVisitationsInput = {
@@ -2510,6 +2588,7 @@ export type TermUncheckedUpdateWithoutHomeVisitationsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutAdmProfilesInput = {
@@ -2535,6 +2614,7 @@ export type TermCreateWithoutAdmProfilesInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutAdmProfilesInput = {
@@ -2560,6 +2640,7 @@ export type TermUncheckedCreateWithoutAdmProfilesInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutAdmProfilesInput = {
@@ -2601,6 +2682,7 @@ export type TermUpdateWithoutAdmProfilesInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutAdmProfilesInput = {
@@ -2626,6 +2708,7 @@ export type TermUncheckedUpdateWithoutAdmProfilesInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutAdvisoryModulesInput = {
@@ -2651,6 +2734,7 @@ export type TermCreateWithoutAdvisoryModulesInput = {
   termGrants?: Prisma.TeacherTermGrantCreateNestedManyWithoutTermInput
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutAdvisoryModulesInput = {
@@ -2676,6 +2760,7 @@ export type TermUncheckedCreateWithoutAdvisoryModulesInput = {
   termGrants?: Prisma.TeacherTermGrantUncheckedCreateNestedManyWithoutTermInput
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutAdvisoryModulesInput = {
@@ -2717,6 +2802,7 @@ export type TermUpdateWithoutAdvisoryModulesInput = {
   termGrants?: Prisma.TeacherTermGrantUpdateManyWithoutTermNestedInput
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutAdvisoryModulesInput = {
@@ -2742,6 +2828,127 @@ export type TermUncheckedUpdateWithoutAdvisoryModulesInput = {
   termGrants?: Prisma.TeacherTermGrantUncheckedUpdateManyWithoutTermNestedInput
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
+}
+
+export type TermCreateWithoutSelfReflectionsInput = {
+  id?: string
+  termNumber: number
+  startDate?: Date | string | null
+  endDate?: Date | string | null
+  schoolYear: Prisma.SchoolYearCreateNestedOneWithoutTermsInput
+  gradeComponents?: Prisma.GradeComponentCreateNestedManyWithoutTermInput
+  finalGrades?: Prisma.FinalGradeCreateNestedManyWithoutTermInput
+  attendanceRecords?: Prisma.AttendanceRecordCreateNestedManyWithoutTermInput
+  anecdotalRecords?: Prisma.AnecdotalRecordCreateNestedManyWithoutTermInput
+  referrals?: Prisma.ReferralCreateNestedManyWithoutTermInput
+  interventions?: Prisma.InterventionCreateNestedManyWithoutTermInput
+  healthRecords?: Prisma.HealthRecordCreateNestedManyWithoutTermInput
+  homeVisitations?: Prisma.HomeVisitationRecordCreateNestedManyWithoutTermInput
+  admProfiles?: Prisma.AdmLearnerProfileCreateNestedManyWithoutTermInput
+  riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutTermInput
+  reportSnapshots?: Prisma.ReportSnapshotCreateNestedManyWithoutTermInput
+  teacherAssignments?: Prisma.TeacherSubjectAssignmentCreateNestedManyWithoutTermInput
+  gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutTermInput
+  timetableEntries?: Prisma.SectionTimetableEntryCreateNestedManyWithoutTermInput
+  termGrants?: Prisma.TeacherTermGrantCreateNestedManyWithoutTermInput
+  rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
+  rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
+  advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+}
+
+export type TermUncheckedCreateWithoutSelfReflectionsInput = {
+  id?: string
+  schoolYearId: string
+  termNumber: number
+  startDate?: Date | string | null
+  endDate?: Date | string | null
+  gradeComponents?: Prisma.GradeComponentUncheckedCreateNestedManyWithoutTermInput
+  finalGrades?: Prisma.FinalGradeUncheckedCreateNestedManyWithoutTermInput
+  attendanceRecords?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutTermInput
+  anecdotalRecords?: Prisma.AnecdotalRecordUncheckedCreateNestedManyWithoutTermInput
+  referrals?: Prisma.ReferralUncheckedCreateNestedManyWithoutTermInput
+  interventions?: Prisma.InterventionUncheckedCreateNestedManyWithoutTermInput
+  healthRecords?: Prisma.HealthRecordUncheckedCreateNestedManyWithoutTermInput
+  homeVisitations?: Prisma.HomeVisitationRecordUncheckedCreateNestedManyWithoutTermInput
+  admProfiles?: Prisma.AdmLearnerProfileUncheckedCreateNestedManyWithoutTermInput
+  riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutTermInput
+  reportSnapshots?: Prisma.ReportSnapshotUncheckedCreateNestedManyWithoutTermInput
+  teacherAssignments?: Prisma.TeacherSubjectAssignmentUncheckedCreateNestedManyWithoutTermInput
+  gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutTermInput
+  timetableEntries?: Prisma.SectionTimetableEntryUncheckedCreateNestedManyWithoutTermInput
+  termGrants?: Prisma.TeacherTermGrantUncheckedCreateNestedManyWithoutTermInput
+  rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
+  rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+}
+
+export type TermCreateOrConnectWithoutSelfReflectionsInput = {
+  where: Prisma.TermWhereUniqueInput
+  create: Prisma.XOR<Prisma.TermCreateWithoutSelfReflectionsInput, Prisma.TermUncheckedCreateWithoutSelfReflectionsInput>
+}
+
+export type TermUpsertWithoutSelfReflectionsInput = {
+  update: Prisma.XOR<Prisma.TermUpdateWithoutSelfReflectionsInput, Prisma.TermUncheckedUpdateWithoutSelfReflectionsInput>
+  create: Prisma.XOR<Prisma.TermCreateWithoutSelfReflectionsInput, Prisma.TermUncheckedCreateWithoutSelfReflectionsInput>
+  where?: Prisma.TermWhereInput
+}
+
+export type TermUpdateToOneWithWhereWithoutSelfReflectionsInput = {
+  where?: Prisma.TermWhereInput
+  data: Prisma.XOR<Prisma.TermUpdateWithoutSelfReflectionsInput, Prisma.TermUncheckedUpdateWithoutSelfReflectionsInput>
+}
+
+export type TermUpdateWithoutSelfReflectionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  termNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  startDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  schoolYear?: Prisma.SchoolYearUpdateOneRequiredWithoutTermsNestedInput
+  gradeComponents?: Prisma.GradeComponentUpdateManyWithoutTermNestedInput
+  finalGrades?: Prisma.FinalGradeUpdateManyWithoutTermNestedInput
+  attendanceRecords?: Prisma.AttendanceRecordUpdateManyWithoutTermNestedInput
+  anecdotalRecords?: Prisma.AnecdotalRecordUpdateManyWithoutTermNestedInput
+  referrals?: Prisma.ReferralUpdateManyWithoutTermNestedInput
+  interventions?: Prisma.InterventionUpdateManyWithoutTermNestedInput
+  healthRecords?: Prisma.HealthRecordUpdateManyWithoutTermNestedInput
+  homeVisitations?: Prisma.HomeVisitationRecordUpdateManyWithoutTermNestedInput
+  admProfiles?: Prisma.AdmLearnerProfileUpdateManyWithoutTermNestedInput
+  riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutTermNestedInput
+  reportSnapshots?: Prisma.ReportSnapshotUpdateManyWithoutTermNestedInput
+  teacherAssignments?: Prisma.TeacherSubjectAssignmentUpdateManyWithoutTermNestedInput
+  gradeFlags?: Prisma.GradeFlagUpdateManyWithoutTermNestedInput
+  timetableEntries?: Prisma.SectionTimetableEntryUpdateManyWithoutTermNestedInput
+  termGrants?: Prisma.TeacherTermGrantUpdateManyWithoutTermNestedInput
+  rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
+  rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+}
+
+export type TermUncheckedUpdateWithoutSelfReflectionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  schoolYearId?: Prisma.StringFieldUpdateOperationsInput | string
+  termNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  startDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  endDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gradeComponents?: Prisma.GradeComponentUncheckedUpdateManyWithoutTermNestedInput
+  finalGrades?: Prisma.FinalGradeUncheckedUpdateManyWithoutTermNestedInput
+  attendanceRecords?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutTermNestedInput
+  anecdotalRecords?: Prisma.AnecdotalRecordUncheckedUpdateManyWithoutTermNestedInput
+  referrals?: Prisma.ReferralUncheckedUpdateManyWithoutTermNestedInput
+  interventions?: Prisma.InterventionUncheckedUpdateManyWithoutTermNestedInput
+  healthRecords?: Prisma.HealthRecordUncheckedUpdateManyWithoutTermNestedInput
+  homeVisitations?: Prisma.HomeVisitationRecordUncheckedUpdateManyWithoutTermNestedInput
+  admProfiles?: Prisma.AdmLearnerProfileUncheckedUpdateManyWithoutTermNestedInput
+  riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutTermNestedInput
+  reportSnapshots?: Prisma.ReportSnapshotUncheckedUpdateManyWithoutTermNestedInput
+  teacherAssignments?: Prisma.TeacherSubjectAssignmentUncheckedUpdateManyWithoutTermNestedInput
+  gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutTermNestedInput
+  timetableEntries?: Prisma.SectionTimetableEntryUncheckedUpdateManyWithoutTermNestedInput
+  termGrants?: Prisma.TeacherTermGrantUncheckedUpdateManyWithoutTermNestedInput
+  rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
+  rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutRiskSnapshotsInput = {
@@ -2767,6 +2974,7 @@ export type TermCreateWithoutRiskSnapshotsInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutRiskSnapshotsInput = {
@@ -2792,6 +3000,7 @@ export type TermUncheckedCreateWithoutRiskSnapshotsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutRiskSnapshotsInput = {
@@ -2833,6 +3042,7 @@ export type TermUpdateWithoutRiskSnapshotsInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutRiskSnapshotsInput = {
@@ -2858,6 +3068,7 @@ export type TermUncheckedUpdateWithoutRiskSnapshotsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutReportSnapshotsInput = {
@@ -2883,6 +3094,7 @@ export type TermCreateWithoutReportSnapshotsInput = {
   rosterEnlistments?: Prisma.StudentRosterCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutReportSnapshotsInput = {
@@ -2908,6 +3120,7 @@ export type TermUncheckedCreateWithoutReportSnapshotsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedCreateNestedManyWithoutEnlistedTermInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedCreateNestedManyWithoutTermInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutTermInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutReportSnapshotsInput = {
@@ -2949,6 +3162,7 @@ export type TermUpdateWithoutReportSnapshotsInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutReportSnapshotsInput = {
@@ -2974,6 +3188,7 @@ export type TermUncheckedUpdateWithoutReportSnapshotsInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateManySchoolYearInput = {
@@ -3006,6 +3221,7 @@ export type TermUpdateWithoutSchoolYearInput = {
   rosterEnlistments?: Prisma.StudentRosterUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutSchoolYearInput = {
@@ -3031,6 +3247,7 @@ export type TermUncheckedUpdateWithoutSchoolYearInput = {
   rosterEnlistments?: Prisma.StudentRosterUncheckedUpdateManyWithoutEnlistedTermNestedInput
   rosterConfirmations?: Prisma.TermRosterConfirmationUncheckedUpdateManyWithoutTermNestedInput
   advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutTermNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateManyWithoutSchoolYearInput = {
@@ -3064,6 +3281,7 @@ export type TermCountOutputType = {
   rosterEnlistments: number
   rosterConfirmations: number
   advisoryModules: number
+  selfReflections: number
 }
 
 export type TermCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3085,6 +3303,7 @@ export type TermCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   rosterEnlistments?: boolean | TermCountOutputTypeCountRosterEnlistmentsArgs
   rosterConfirmations?: boolean | TermCountOutputTypeCountRosterConfirmationsArgs
   advisoryModules?: boolean | TermCountOutputTypeCountAdvisoryModulesArgs
+  selfReflections?: boolean | TermCountOutputTypeCountSelfReflectionsArgs
 }
 
 /**
@@ -3223,6 +3442,13 @@ export type TermCountOutputTypeCountAdvisoryModulesArgs<ExtArgs extends runtime.
   where?: Prisma.AdvisoryModuleWhereInput
 }
 
+/**
+ * TermCountOutputType without action
+ */
+export type TermCountOutputTypeCountSelfReflectionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SelfReflectionWhereInput
+}
+
 
 export type TermSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -3249,6 +3475,7 @@ export type TermSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   rosterEnlistments?: boolean | Prisma.Term$rosterEnlistmentsArgs<ExtArgs>
   rosterConfirmations?: boolean | Prisma.Term$rosterConfirmationsArgs<ExtArgs>
   advisoryModules?: boolean | Prisma.Term$advisoryModulesArgs<ExtArgs>
+  selfReflections?: boolean | Prisma.Term$selfReflectionsArgs<ExtArgs>
   _count?: boolean | Prisma.TermCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["term"]>
 
@@ -3299,6 +3526,7 @@ export type TermInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   rosterEnlistments?: boolean | Prisma.Term$rosterEnlistmentsArgs<ExtArgs>
   rosterConfirmations?: boolean | Prisma.Term$rosterConfirmationsArgs<ExtArgs>
   advisoryModules?: boolean | Prisma.Term$advisoryModulesArgs<ExtArgs>
+  selfReflections?: boolean | Prisma.Term$selfReflectionsArgs<ExtArgs>
   _count?: boolean | Prisma.TermCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TermIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3330,6 +3558,7 @@ export type $TermPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     rosterEnlistments: Prisma.$StudentRosterPayload<ExtArgs>[]
     rosterConfirmations: Prisma.$TermRosterConfirmationPayload<ExtArgs>[]
     advisoryModules: Prisma.$AdvisoryModulePayload<ExtArgs>[]
+    selfReflections: Prisma.$SelfReflectionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3750,6 +3979,7 @@ export interface Prisma__TermClient<T, Null = never, ExtArgs extends runtime.Typ
   rosterEnlistments<T extends Prisma.Term$rosterEnlistmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Term$rosterEnlistmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudentRosterPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   rosterConfirmations<T extends Prisma.Term$rosterConfirmationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Term$rosterConfirmationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TermRosterConfirmationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   advisoryModules<T extends Prisma.Term$advisoryModulesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Term$advisoryModulesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AdvisoryModulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  selfReflections<T extends Prisma.Term$selfReflectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Term$selfReflectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SelfReflectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4614,6 +4844,30 @@ export type Term$advisoryModulesArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.AdvisoryModuleScalarFieldEnum | Prisma.AdvisoryModuleScalarFieldEnum[]
+}
+
+/**
+ * Term.selfReflections
+ */
+export type Term$selfReflectionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SelfReflection
+   */
+  select?: Prisma.SelfReflectionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SelfReflection
+   */
+  omit?: Prisma.SelfReflectionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SelfReflectionInclude<ExtArgs> | null
+  where?: Prisma.SelfReflectionWhereInput
+  orderBy?: Prisma.SelfReflectionOrderByWithRelationInput | Prisma.SelfReflectionOrderByWithRelationInput[]
+  cursor?: Prisma.SelfReflectionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SelfReflectionScalarFieldEnum | Prisma.SelfReflectionScalarFieldEnum[]
 }
 
 /**

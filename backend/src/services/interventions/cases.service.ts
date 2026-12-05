@@ -1,7 +1,7 @@
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
 import { writeAudit } from "../../lib/audit.js";
-import { fanoutNotification } from "../../lib/notify.js";
+import { fanoutNotification, notifyLearnerAudience } from "../../lib/notify.js";
 import { assertSessionSlotFree } from "../../lib/sessionConflict.js";
 import {
   evaluateRisk,
@@ -121,6 +121,16 @@ export async function startIntervention(
     message: `You opened a ${liveLevel}-risk follow-up.`,
     sourceId: created.id,
   });
+  if (created.studentId) {
+    void notifyLearnerAudience({
+      studentId: created.studentId,
+      sourceTable: "interventions",
+      action: "learner_open",
+      studentMessage: () => "Guidance opened a support follow-up for you.",
+      guardianMessage: (learnerName) =>
+        `Guidance opened a support follow-up for ${learnerName}.`,
+    });
+  }
   return created;
 }
 
@@ -320,5 +330,24 @@ export async function recordOutcome(
     ctx.userId,
     (name) => `Guidance recorded an outcome for ${name}'s follow-up: ${input.outcomeStatus}.`
   );
+  if (
+    row.studentId &&
+    input.outcomeStatus !== "ongoing" &&
+    row.outcomeStatus !== input.outcomeStatus
+  ) {
+    void notifyLearnerAudience({
+      studentId: row.studentId,
+      sourceTable: "interventions",
+      action: "learner_outcome",
+      studentMessage: () =>
+        input.outcomeStatus === "resolved"
+          ? "Guidance closed your support follow-up as resolved."
+          : "Guidance closed your support follow-up.",
+      guardianMessage: (learnerName) =>
+        input.outcomeStatus === "resolved"
+          ? `Guidance closed the support follow-up for ${learnerName} as resolved.`
+          : `Guidance closed the support follow-up for ${learnerName}.`,
+    });
+  }
   return updated;
 }

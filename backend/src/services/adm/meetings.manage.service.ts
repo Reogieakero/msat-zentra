@@ -1,7 +1,7 @@
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
 import { writeAudit } from "../../lib/audit.js";
-import { fanoutNotification, fanoutToRole } from "../../lib/notify.js";
+import { fanoutNotification, fanoutToRole, notifyLearnerAudience } from "../../lib/notify.js";
 import { actorName, ensureAdmForm, formatMeetingAttachment, meetingInviteeInclude, meetingInviteeList } from "../../modules/adm/adm.repository.js";
 import { inviteeNames, PRE_CERT_STAGES, resolveInvitees, saveMeetingInvitees } from "./meetings.booking.service.js";
 import { evaluateAdmEligibility } from "../adm.js";
@@ -21,6 +21,7 @@ export async function rescheduleMeeting(ctx: AdmContext, meetingId: string, inpu
       admLearnerProfile: {
         select: {
           id: true,
+          studentId: true,
           approvedBy: true,
           stage: true,
           student: {
@@ -36,6 +37,7 @@ export async function rescheduleMeeting(ctx: AdmContext, meetingId: string, inpu
               consultReviewer: true,
               student: {
                 select: {
+                  userId: true,
                   user: { select: { fullName: true } },
                   section: { select: { adviserId: true } },
                 },
@@ -59,6 +61,7 @@ export async function rescheduleMeeting(ctx: AdmContext, meetingId: string, inpu
           consultReviewer: true,
           student: {
             select: {
+              userId: true,
               user: { select: { fullName: true } },
               section: { select: { adviserId: true } },
             },
@@ -250,6 +253,23 @@ export async function rescheduleMeeting(ctx: AdmContext, meetingId: string, inpu
     messageFor: (r) =>
       `${actor} moved the parent meeting for ${studentName} to ${when} — sent to you, ${r.fullName}.`,
   });
+  const learnerId =
+    meeting.admLearnerProfile?.studentId ??
+    meeting.referral?.student?.userId ??
+    meeting.admLearnerProfile?.referral?.student?.userId ??
+    null;
+  const learnerVenue = input.venue === "home" ? "home visitation" : "in school";
+  if (learnerId) {
+    void notifyLearnerAudience({
+      studentId: learnerId,
+      sourceTable: "adm_parent_meetings",
+      action: "learner_update",
+      studentMessage: () =>
+        `Your parent meeting was moved to ${when} (${learnerVenue}).`,
+      guardianMessage: (learnerName) =>
+        `The parent meeting for ${learnerName} was moved to ${when} (${learnerVenue}).`,
+    });
+  }
   return updated;
 }
 
@@ -270,11 +290,11 @@ export async function recordOutcome(ctx: AdmContext, meetingId: string, input: R
           id: true,
           approvedBy: true,
           stage: true,
-          student: { select: { user: { select: { fullName: true } } } },
+          student: { select: { userId: true, user: { select: { fullName: true } } } },
           referral: {
             select: {
               referredBy: true,
-              student: { select: { user: { select: { fullName: true } } } },
+              student: { select: { userId: true, user: { select: { fullName: true } } } },
               roster: { select: { fullName: true } },
             },
           },
@@ -284,7 +304,7 @@ export async function recordOutcome(ctx: AdmContext, meetingId: string, input: R
         select: {
           referredBy: true,
           status: true,
-          student: { select: { user: { select: { fullName: true } } } },
+          student: { select: { userId: true, user: { select: { fullName: true } } } },
           roster: { select: { fullName: true } },
         },
       },
@@ -410,6 +430,25 @@ export async function recordOutcome(ctx: AdmContext, meetingId: string, input: R
       : `You recorded that parents did not attend the meeting for ${studentName} — referrals.`,
     sourceId: meeting.id,
   });
+  const learnerId =
+    meeting.admLearnerProfile?.student?.userId ??
+    meeting.referral?.student?.userId ??
+    null;
+  if (learnerId) {
+    void notifyLearnerAudience({
+      studentId: learnerId,
+      sourceTable: "adm_parent_meetings",
+      action: "learner_update",
+      studentMessage: () =>
+        attended
+          ? "Your parent meeting was recorded as attended."
+          : "Your parent meeting was recorded as not attended — another meeting can be booked.",
+      guardianMessage: (learnerName) =>
+        attended
+          ? `The parent meeting for ${learnerName} was recorded as attended.`
+          : `The parent meeting for ${learnerName} was recorded as not attended — another meeting can be booked.`,
+    });
+  }
   return updated;
 }
 

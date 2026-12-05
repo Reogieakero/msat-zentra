@@ -239,6 +239,11 @@ export type AdvisoryModule = Prisma.AdvisoryModuleModel
  */
 export type AdvisoryModuleSubmission = Prisma.AdvisoryModuleSubmissionModel
 /**
+ * Model SelfReflection
+ * 
+ */
+export type SelfReflection = Prisma.SelfReflectionModel
+/**
  * Model Sf10Record
  * 
  */

@@ -1,7 +1,7 @@
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
 import { writeAudit } from "../../lib/audit.js";
-import { fanoutNotification, fanoutToRole } from "../../lib/notify.js";
+import { fanoutNotification, fanoutToRole, notifyLearnerAudience } from "../../lib/notify.js";
 import type { AdmStage } from "../adm.js";
 import { actorName } from "../../modules/adm/adm.repository.js";
 import type { AdmContext } from "./adm.types.js";
@@ -216,6 +216,15 @@ export async function bookProfileMeeting(ctx: AdmContext, profileId: string, inp
     sourceId: meeting.id,
     excludeUserId: ctx.userId,
   });
+  await notifyLearnerAudience({
+    studentId: profile.studentId,
+    sourceTable: "adm_parent_meetings",
+    action: "learner_update",
+    studentMessage: () =>
+      `A parent meeting for you and your guardian is scheduled on ${when} (${venueLabel}).`,
+    guardianMessage: (learnerName) =>
+      `A parent meeting for ${learnerName} is scheduled on ${when} (${venueLabel}).`,
+  });
   return meeting;
 }
 
@@ -225,6 +234,7 @@ export async function bookReferralMeeting(ctx: AdmContext, referralId: string, i
     include: {
       student: {
         select: {
+          userId: true,
           user: { select: { fullName: true } },
           section: { select: { adviserId: true } },
         },
@@ -369,6 +379,17 @@ export async function bookReferralMeeting(ctx: AdmContext, referralId: string, i
     messageFor: (r) =>
       `${actor} booked a parent meeting for ${studentName} on ${when} (${venueLabel}) — sent to you, ${r.fullName}.`,
   });
+  if (referral.student?.userId) {
+    void notifyLearnerAudience({
+      studentId: referral.student.userId,
+      sourceTable: "adm_parent_meetings",
+      action: "learner_update",
+      studentMessage: () =>
+        `A parent meeting for you and your guardian is scheduled on ${when} (${venueLabel}).`,
+      guardianMessage: (learnerName) =>
+        `A parent meeting for ${learnerName} is scheduled on ${when} (${venueLabel}).`,
+    });
+  }
   return meeting;
 }
 

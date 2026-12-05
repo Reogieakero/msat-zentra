@@ -749,6 +749,7 @@ export async function recomputeRisk(
     void notifyInterventionDetected({
       level: result.riskLevel,
       interventionId,
+      opened: !open,
       studentId,
     });
   }
@@ -850,6 +851,7 @@ export async function recomputeRosterRisk(
     void notifyInterventionDetected({
       level: result.riskLevel,
       interventionId,
+      opened: !open,
       rosterId,
     });
   }

@@ -86,7 +86,7 @@ async function resolveSection(
  * Roster rows whose LRN already has a StudentProfile are dropped — same merge
  * rule as the advisory list, so a learner never shows up twice.
  */
-async function sectionLearners(sectionId: string, admOnly = false): Promise<LearnerRef[]> {
+export async function sectionLearners(sectionId: string, admOnly = false): Promise<LearnerRef[]> {
   const archivedLearners = await archivedAdvisoryLearnerIds();
   const [profiles, roster] = await Promise.all([
     prisma.studentProfile.findMany({

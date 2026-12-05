@@ -917,6 +917,43 @@ async function main() {
     });
   }
 
+  // -------------------------------------------------------- self reflections
+  const reflectionKinds = ["link", "file", "physical", "link", "file"] as const;
+  const reflectionSections = [
+    amethyst.id,
+    emerald.id,
+    ruby.id,
+    amethyst.id,
+    emerald.id,
+  ];
+  for (const [i, kind] of reflectionKinds.entries()) {
+    const l = learnerProfiles[i % learnerProfiles.length]!;
+    await prisma.selfReflection.create({
+      data: {
+        studentId: l.userId,
+        termId: term1.id,
+        sectionId: reflectionSections[i]!,
+        submissionKind: kind,
+        submissionUrl:
+          kind === "link"
+            ? `https://docs.google.com/document/d/msat-reflection-${i + 1}`
+            : null,
+        fileUrl:
+          kind === "file"
+            ? `https://fqqhezpdniohylybujhp.supabase.co/storage/v1/object/public/zentra-docs/self-reflections/reflection-${i + 1}.pdf`
+            : null,
+        fileName: kind === "file" ? `self-reflection-${i + 1}.pdf` : null,
+        fileMimeType: kind === "file" ? "application/pdf" : null,
+        fileSize: kind === "file" ? 182_272 : null,
+        remarks:
+          kind === "physical"
+            ? "Handed my written reflection to my adviser."
+            : "My reflection for this term.",
+        submittedAt: d("2026-09-05"),
+      },
+    });
+  }
+
   // -------------------------------------------------------------------- SF10
   const sf10Spec = [
     { lrn: "136207010001", name: "Ma. Cristina B. Dizon", grade: "G7" as const, desk: "record_keeper" as const },
@@ -1170,6 +1207,7 @@ async function main() {
     AdmForm: prisma.admForm,
     AdvisoryModule: prisma.advisoryModule,
     AdvisoryModuleSubmission: prisma.advisoryModuleSubmission,
+    SelfReflection: prisma.selfReflection,
     Sf10Record: prisma.sf10Record,
     Sf10RecordVersion: prisma.sf10RecordVersion,
     AuditLog: prisma.auditLog,

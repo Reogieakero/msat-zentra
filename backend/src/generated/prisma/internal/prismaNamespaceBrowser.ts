@@ -95,6 +95,7 @@ export const ModelName = {
   AdmForm: 'AdmForm',
   AdvisoryModule: 'AdvisoryModule',
   AdvisoryModuleSubmission: 'AdvisoryModuleSubmission',
+  SelfReflection: 'SelfReflection',
   Sf10Record: 'Sf10Record',
   Sf10RecordVersion: 'Sf10RecordVersion',
   Sf10Submission: 'Sf10Submission',
@@ -825,6 +826,26 @@ export const AdvisoryModuleSubmissionScalarFieldEnum = {
 } as const
 
 export type AdvisoryModuleSubmissionScalarFieldEnum = (typeof AdvisoryModuleSubmissionScalarFieldEnum)[keyof typeof AdvisoryModuleSubmissionScalarFieldEnum]
+
+
+export const SelfReflectionScalarFieldEnum = {
+  id: 'id',
+  studentId: 'studentId',
+  termId: 'termId',
+  sectionId: 'sectionId',
+  submissionKind: 'submissionKind',
+  submissionUrl: 'submissionUrl',
+  fileUrl: 'fileUrl',
+  fileName: 'fileName',
+  fileMimeType: 'fileMimeType',
+  fileSize: 'fileSize',
+  remarks: 'remarks',
+  submittedAt: 'submittedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SelfReflectionScalarFieldEnum = (typeof SelfReflectionScalarFieldEnum)[keyof typeof SelfReflectionScalarFieldEnum]
 
 
 export const Sf10RecordScalarFieldEnum = {

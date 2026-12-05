@@ -4,7 +4,7 @@ import { prisma } from "../../lib/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../lib/errors.js";
 import { writeAudit } from "../../lib/audit.js";
-import { fanoutNotification, fanoutToRole } from "../../lib/notify.js";
+import { fanoutNotification, fanoutToRole, notifyLearnerAudience } from "../../lib/notify.js";
 import { actorName, ensureAdmForm } from "../../modules/adm/adm.repository.js";
 import { evaluateAdmEligibility } from "../adm.js";
 import { mascotForUnique, sectionTakenMascots } from "../mascot.js";
@@ -204,6 +204,14 @@ export async function createProfile(ctx: AdmContext, input: CreateProfileInput) 
     excludeUserId: me,
     messageFor: (r) =>
       `${actor} created the learner profile for ${studentName} — sent to you, ${r.fullName}; ${nextStep}.`,
+  });
+  void notifyLearnerAudience({
+    studentId: profile.studentId,
+    sourceTable: "adm_learner_profiles",
+    action: "learner_open",
+    studentMessage: () => "An ADM support case was opened for you.",
+    guardianMessage: (learnerName) =>
+      `An ADM support case was opened for ${learnerName}.`,
   });
   return { profile, provisioned };
 }

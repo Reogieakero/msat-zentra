@@ -441,6 +441,7 @@ export const ModelName = {
   AdmForm: 'AdmForm',
   AdvisoryModule: 'AdvisoryModule',
   AdvisoryModuleSubmission: 'AdvisoryModuleSubmission',
+  SelfReflection: 'SelfReflection',
   Sf10Record: 'Sf10Record',
   Sf10RecordVersion: 'Sf10RecordVersion',
   Sf10Submission: 'Sf10Submission',
@@ -466,7 +467,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "loginEvent" | "studentProfile" | "parentProfile" | "parentStudentLink" | "staffProfile" | "schoolYear" | "term" | "section" | "studentRoster" | "termRosterConfirmation" | "subject" | "teacherSubjectAssignment" | "scheduleConfig" | "sectionTimetableEntry" | "teacherName" | "teacherTermGrant" | "adviserArchivedStudent" | "gradeComponent" | "assessment" | "studentGrade" | "finalGrade" | "gradeFlag" | "attendanceRecord" | "noClassDay" | "attendanceRecordLegacy" | "anecdotalRecord" | "anecdotalFolder" | "anecdotalRecordFollowup" | "referral" | "counselingSession" | "clinicSessionAttachment" | "intervention" | "healthRecord" | "homeVisitationRecord" | "admLearnerProfile" | "admParentMeeting" | "admMeetingInvitee" | "admMeetingAttachment" | "admModule" | "admDevice" | "admForm" | "advisoryModule" | "advisoryModuleSubmission" | "sf10Record" | "sf10RecordVersion" | "sf10Submission" | "auditLog" | "riskSnapshot" | "reportSnapshot" | "adviserSf10AccessRequest" | "notification" | "deviceToken" | "refreshToken"
+    modelProps: "user" | "loginEvent" | "studentProfile" | "parentProfile" | "parentStudentLink" | "staffProfile" | "schoolYear" | "term" | "section" | "studentRoster" | "termRosterConfirmation" | "subject" | "teacherSubjectAssignment" | "scheduleConfig" | "sectionTimetableEntry" | "teacherName" | "teacherTermGrant" | "adviserArchivedStudent" | "gradeComponent" | "assessment" | "studentGrade" | "finalGrade" | "gradeFlag" | "attendanceRecord" | "noClassDay" | "attendanceRecordLegacy" | "anecdotalRecord" | "anecdotalFolder" | "anecdotalRecordFollowup" | "referral" | "counselingSession" | "clinicSessionAttachment" | "intervention" | "healthRecord" | "homeVisitationRecord" | "admLearnerProfile" | "admParentMeeting" | "admMeetingInvitee" | "admMeetingAttachment" | "admModule" | "admDevice" | "admForm" | "advisoryModule" | "advisoryModuleSubmission" | "selfReflection" | "sf10Record" | "sf10RecordVersion" | "sf10Submission" | "auditLog" | "riskSnapshot" | "reportSnapshot" | "adviserSf10AccessRequest" | "notification" | "deviceToken" | "refreshToken"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -3726,6 +3727,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    SelfReflection: {
+      payload: Prisma.$SelfReflectionPayload<ExtArgs>
+      fields: Prisma.SelfReflectionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SelfReflectionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SelfReflectionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SelfReflectionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SelfReflectionPayload>
+        }
+        findFirst: {
+          args: Prisma.SelfReflectionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SelfReflectionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SelfReflectionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SelfReflectionPayload>
+        }
+        findMany: {
+          args: Prisma.SelfReflectionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SelfReflectionPayload>[]
+        }
+        create: {
+          args: Prisma.SelfReflectionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SelfReflectionPayload>
+        }
+        createMany: {
+          args: Prisma.SelfReflectionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SelfReflectionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SelfReflectionPayload>[]
+        }
+        delete: {
+          args: Prisma.SelfReflectionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SelfReflectionPayload>
+        }
+        update: {
+          args: Prisma.SelfReflectionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SelfReflectionPayload>
+        }
+        deleteMany: {
+          args: Prisma.SelfReflectionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SelfReflectionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SelfReflectionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SelfReflectionPayload>[]
+        }
+        upsert: {
+          args: Prisma.SelfReflectionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SelfReflectionPayload>
+        }
+        aggregate: {
+          args: Prisma.SelfReflectionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSelfReflection>
+        }
+        groupBy: {
+          args: Prisma.SelfReflectionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SelfReflectionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SelfReflectionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SelfReflectionCountAggregateOutputType> | number
+        }
+      }
+    }
     Sf10Record: {
       payload: Prisma.$Sf10RecordPayload<ExtArgs>
       fields: Prisma.Sf10RecordFieldRefs
@@ -5209,6 +5284,26 @@ export const AdvisoryModuleSubmissionScalarFieldEnum = {
 export type AdvisoryModuleSubmissionScalarFieldEnum = (typeof AdvisoryModuleSubmissionScalarFieldEnum)[keyof typeof AdvisoryModuleSubmissionScalarFieldEnum]
 
 
+export const SelfReflectionScalarFieldEnum = {
+  id: 'id',
+  studentId: 'studentId',
+  termId: 'termId',
+  sectionId: 'sectionId',
+  submissionKind: 'submissionKind',
+  submissionUrl: 'submissionUrl',
+  fileUrl: 'fileUrl',
+  fileName: 'fileName',
+  fileMimeType: 'fileMimeType',
+  fileSize: 'fileSize',
+  remarks: 'remarks',
+  submittedAt: 'submittedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SelfReflectionScalarFieldEnum = (typeof SelfReflectionScalarFieldEnum)[keyof typeof SelfReflectionScalarFieldEnum]
+
+
 export const Sf10RecordScalarFieldEnum = {
   id: 'id',
   lrn: 'lrn',
@@ -6213,6 +6308,7 @@ export type GlobalOmitConfig = {
   admForm?: Prisma.AdmFormOmit
   advisoryModule?: Prisma.AdvisoryModuleOmit
   advisoryModuleSubmission?: Prisma.AdvisoryModuleSubmissionOmit
+  selfReflection?: Prisma.SelfReflectionOmit
   sf10Record?: Prisma.Sf10RecordOmit
   sf10RecordVersion?: Prisma.Sf10RecordVersionOmit
   sf10Submission?: Prisma.Sf10SubmissionOmit

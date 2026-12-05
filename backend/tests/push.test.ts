@@ -57,6 +57,9 @@ describe("push delivery config", () => {
     expect(pushTitle("referral_status_change")).toBe("Referral update");
     expect(pushTitle("intervention_detected")).toBe("Advisee needs support");
     expect(pushTitle("module_released")).toBe("New module released");
+    expect(pushTitle("learner_grade_locked")).toBe("Grades finalized");
+    expect(pushTitle("learner_intervention_session")).toBe("Guidance session update");
+    expect(pushTitle("learner_adm_meeting")).toBe("Parent meeting update");
     // Unknown types still read like a Zentra notice, never a raw code.
     expect(pushTitle("generic_adm_devices_issue", "adm_devices")).toContain("Zentra");
   });

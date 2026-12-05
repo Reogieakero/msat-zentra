@@ -105,11 +105,22 @@ const TYPE_MAP: Record<string, string> = {
   "grade_flags:resolve": "grade_flag_resolved",
   "grade_flags:resolve_self": "grade_flag_resolved_self",
   "advisory_module_submissions:submit": "module_submitted",
+  "self_reflections:submit": "self_reflection_submitted",
   "student_roster:link": "account_linked",
   "parent_student_links:create": "account_link_requested",
   "parent_student_links:approve": "child_linked",
   "parent_student_links:reject": "child_link_declined",
   "parent_student_links:unlink": "child_unlinked",
+  // Learner-facing copies. These are separate types from the staff rows so
+  // push titles and portal labels never read like a teacher's desk update.
+  "final_grades:learner_lock": "learner_grade_locked",
+  "adm_learner_profiles:learner_open": "learner_adm_opened",
+  "adm_learner_profiles:learner_update": "learner_adm_update",
+  "adm_parent_meetings:learner_update": "learner_adm_meeting",
+  "adm_devices:learner_update": "learner_adm_device",
+  "interventions:learner_open": "learner_intervention_opened",
+  "interventions:learner_session": "learner_intervention_session",
+  "interventions:learner_outcome": "learner_intervention_outcome",
 };
 
 export function deriveNotifType(sourceTable: string, action: string): string {
@@ -180,10 +191,113 @@ export async function fanoutNotification(input: NotifyInput) {
   }
 }
 
+export interface LearnerAudienceNotice {
+  /** StudentProfile.userId — also the notification's sourceId. */
+  studentId: string;
+  sourceTable: string;
+  action: string;
+  studentMessage: (learnerName: string) => string;
+  guardianMessage: (learnerName: string) => string;
+}
+
+/** Bounded concurrency, mirroring fanoutToRole. */
+const LEARNER_FANOUT_CONCURRENCY = 25;
+
+/**
+ * Deliver a learner-facing notice to the learner and every approved guardian.
+ *
+ * The sourceId is deliberately the learner's user id (not the event row), so
+ * the mobile portal can preselect the right child when a guardian taps the
+ * notification. Only approved links to active guardian accounts are used; a
+ * roster-only learner has no inbox and is skipped. Best-effort: a fanout
+ * failure is logged and never fails the grade/case write that called this.
+ */
+export async function notifyLearnerAudience(input: LearnerAudienceNotice) {
+  await notifyLearnerAudiences([input]);
+}
+
+export async function notifyLearnerAudiences(inputs: LearnerAudienceNotice[]) {
+  if (inputs.length === 0) return;
+  try {
+    const byStudent = new Map<string, LearnerAudienceNotice[]>();
+    for (const input of inputs) {
+      const list = byStudent.get(input.studentId);
+      if (list) list.push(input);
+      else byStudent.set(input.studentId, [input]);
+    }
+    const studentIds = [...byStudent.keys()];
+    const [profiles, links] = await Promise.all([
+      prisma.studentProfile.findMany({
+        where: { userId: { in: studentIds } },
+        select: {
+          userId: true,
+          user: { select: { fullName: true, status: true } },
+        },
+      }),
+      prisma.parentStudentLink.findMany({
+        where: {
+          studentId: { in: studentIds },
+          approvedBy: { not: null },
+          parent: { user: { status: "active", role: "parent" } },
+        },
+        select: { studentId: true, parentId: true },
+      }),
+    ]);
+    const profileById = new Map(profiles.map((p) => [p.userId, p]));
+    const guardiansByStudent = new Map<string, string[]>();
+    for (const link of links) {
+      const list = guardiansByStudent.get(link.studentId);
+      if (list) list.push(link.parentId);
+      else guardiansByStudent.set(link.studentId, [link.parentId]);
+    }
+
+    const recipients: Array<{ userId: string; notice: LearnerAudienceNotice; message: string }> = [];
+    for (const [studentId, notices] of byStudent) {
+      const profile = profileById.get(studentId);
+      if (!profile) continue;
+      const learnerName = profile.user.fullName?.trim() || "the learner";
+      for (const notice of notices) {
+        if (profile.user.status === "active") {
+          recipients.push({
+            userId: studentId,
+            notice,
+            message: notice.studentMessage(learnerName),
+          });
+        }
+        for (const parentId of guardiansByStudent.get(studentId) ?? []) {
+          recipients.push({
+            userId: parentId,
+            notice,
+            message: notice.guardianMessage(learnerName),
+          });
+        }
+      }
+    }
+
+    for (let i = 0; i < recipients.length; i += LEARNER_FANOUT_CONCURRENCY) {
+      await Promise.all(
+        recipients.slice(i, i + LEARNER_FANOUT_CONCURRENCY).map((r) =>
+          fanoutNotification({
+            userId: r.userId,
+            sourceTable: r.notice.sourceTable,
+            action: r.notice.action,
+            sourceId: r.notice.studentId,
+            message: r.message,
+          }),
+        ),
+      );
+    }
+  } catch (e) {
+    logger.error({ err: e }, "learner notification fanout failed");
+  }
+}
+
 export async function notifyInterventionDetected(input: {
   level: string;
   /** Null when the learner was flagged but no intervention row was opened. */
   interventionId: string | null;
+  /** True only when this detection created/opened a new case. */
+  opened?: boolean;
   studentId?: string | null;
   rosterId?: string | null;
 }) {
@@ -234,6 +348,19 @@ export async function notifyInterventionDetected(input: {
           ? `Your advisee ${who} was flagged ${input.level} risk — a guidance intervention was opened.`
           : `Your advisee ${who} was flagged ${input.level} risk — Guidance has been notified.`,
         sourceId: input.interventionId ?? undefined,
+      });
+    }
+    // Families only hear about a newly opened follow-up, never a bare risk flag
+    // or another factor on an existing case. No risk level or factor detail
+    // goes into this message.
+    if (input.studentId && input.interventionId && input.opened) {
+      await notifyLearnerAudience({
+        studentId: input.studentId,
+        sourceTable: "interventions",
+        action: "learner_open",
+        studentMessage: () => "Guidance opened a support follow-up for you.",
+        guardianMessage: (learnerName) =>
+          `Guidance opened a support follow-up for ${learnerName}.`,
       });
     }
     // A fresh detection changes the live at-risk counters the guidance shell

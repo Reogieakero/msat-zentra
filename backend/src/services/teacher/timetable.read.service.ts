@@ -1,5 +1,6 @@
 import { prisma } from "../../lib/prisma.js";
 import { activeScheduleConfigForTerm } from "../../lib/schedule-config.js";
+import { noClassContextForTerm } from "../noClass.js";
 import {
   SCHEDULE_CONFIG_DEFAULTS,
   toScheduleConfig,
@@ -107,11 +108,12 @@ export async function getTeacherLoad(
     meetupDays: {} as Record<string, number[]>,
     slots: [],
     config: SCHEDULE_CONFIG_DEFAULTS,
+    noClassDays: [],
   };
   if (!termId) return empty;
 
   const loadTermId = opts.strictTerm ? termId : await resolveLoadTermId(ctx.userId, termId);
-  const [classes, slots, configRow] = await Promise.all([
+  const [classes, slots, configRow, noClass] = await Promise.all([
     resolveTeacherClassPairs(ctx.userId, termId, { strictTerm: opts.strictTerm }),
     prisma.sectionTimetableEntry.findMany({
       where: {
@@ -131,6 +133,10 @@ export async function getTeacherLoad(
       orderBy: [{ day: "asc" }, { period: "asc" }],
     }),
     activeScheduleConfigForTerm(loadTermId),
+    // Same cached context the attendance/risk services use: the administrator's
+    // no-class declarations for the loaded term, so the Class desk can show a
+    // cancelled date instead of a normal timetable.
+    noClassContextForTerm(loadTermId),
   ]);
 
   const meetupDays: Record<string, number[]> = {};
@@ -162,5 +168,12 @@ export async function getTeacherLoad(
       section: s.section,
     })),
     config: configRow ? toScheduleConfig(configRow) : SCHEDULE_CONFIG_DEFAULTS,
+    noClassDays: [...noClass.map.entries()]
+      .map(([date, entry]) => ({
+        date,
+        scope: entry.scope,
+        reason: entry.reason,
+      }))
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
   };
 }

@@ -23,6 +23,7 @@ import {
   getLearnerSchedule,
   getUpcomingSessions,
 } from "../../services/portal/learnerData.service.js";
+import { getLearnerReferrals } from "../../services/portal/learnerReferrals.service.js";
 
 const router = Router();
 
@@ -80,7 +81,13 @@ router.get("/home", async (req, res, next) => {
   try {
     const term = await termFor(req);
     const learner = await loadPortalLearner(req.user!.id, term);
-    res.json(await getLearnerHome(req.user!.id, learner, term));
+    // Referral attention is learner-only in the mobile portal; the guardian
+    // home route deliberately keeps its existing payload.
+    const [home, referrals] = await Promise.all([
+      getLearnerHome(req.user!.id, learner, term),
+      getLearnerReferrals(req.user!.id, term.id),
+    ]);
+    res.json({ ...home, referrals });
   } catch (e) {
     next(e);
   }

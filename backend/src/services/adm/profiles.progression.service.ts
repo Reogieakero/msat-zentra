@@ -1,7 +1,7 @@
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
 import { writeAudit } from "../../lib/audit.js";
-import { fanoutNotification, fanoutToRole } from "../../lib/notify.js";
+import { fanoutNotification, fanoutToRole, notifyLearnerAudience } from "../../lib/notify.js";
 import { canTransition, evaluateAdmEligibility, type AdmStage } from "../adm.js";
 import { actorName, ensureAdmForm } from "../../modules/adm/adm.repository.js";
 import type { AdmContext } from "./adm.types.js";
@@ -20,6 +20,18 @@ const ROLE_FOR_STAGE: Record<AdmStage, string[]> = {
   principal_approval: ["principal", "adm_coordinator"],
   enrollment_monitoring: ["adm_coordinator"],
   completion: ["adm_coordinator"],
+};
+
+/** Family-facing wording; internal stage keys never reach the portal. */
+const LEARNER_STAGE_LABEL: Record<AdmStage, string> = {
+  anecdotal: "the initial review",
+  consultation: "consultation",
+  meeting_parents: "the parent meeting stage",
+  home_visitation: "the home visitation stage",
+  certification: "recommendation and certification",
+  principal_approval: "principal approval",
+  enrollment_monitoring: "enrollment monitoring",
+  completion: "completion",
 };
 
 export async function advanceStage(ctx: AdmContext, profileId: string, target: AdmStage) {
@@ -185,6 +197,23 @@ export async function advanceStage(ctx: AdmContext, profileId: string, target: A
         : `You moved ${studentName} to ${stageWords} — ${target}.`,
     sourceId: profile.id,
   });
+  void notifyLearnerAudience({
+    studentId: profile.studentId,
+    sourceTable: "adm_learner_profiles",
+    action: "learner_update",
+    studentMessage: () =>
+      target === "principal_approval"
+        ? "Your ADM case was endorsed to the Principal for approval."
+        : target === "completion"
+          ? "Your ADM case was completed."
+          : `Your ADM case moved to ${LEARNER_STAGE_LABEL[target]}.`,
+    guardianMessage: (learnerName) =>
+      target === "principal_approval"
+        ? `${learnerName}'s ADM case was endorsed to the Principal for approval.`
+        : target === "completion"
+          ? `${learnerName}'s ADM case was completed.`
+          : `${learnerName}'s ADM case moved to ${LEARNER_STAGE_LABEL[target]}.`,
+  });
   return updated;
 }
 
@@ -318,6 +347,15 @@ export async function certify(ctx: AdmContext, profileId: string, recommendation
     message: `You certified ${studentName} and endorsed the case to the Principal — principal_approval.`,
     sourceId: profile.id,
   });
+  void notifyLearnerAudience({
+    studentId: profile.studentId,
+    sourceTable: "adm_learner_profiles",
+    action: "learner_update",
+    studentMessage: () =>
+      "Your ADM case was certified and sent to the Principal for approval.",
+    guardianMessage: (learnerName) =>
+      `${learnerName}'s ADM case was certified and sent to the Principal for approval.`,
+  });
   return updated;
 }
 
@@ -414,6 +452,15 @@ export async function principalApprove(ctx: AdmContext, profileId: string) {
         `${actor} signed the ADM case for ${studentName} — ${r.fullName}, the consultation you endorsed is now approved.`,
     });
   }
+  void notifyLearnerAudience({
+    studentId: profile.studentId,
+    sourceTable: "adm_learner_profiles",
+    action: "learner_update",
+    studentMessage: () =>
+      "Your ADM case was approved by the Principal. Enrollment monitoring has started.",
+    guardianMessage: (learnerName) =>
+      `${learnerName}'s ADM case was approved by the Principal. Enrollment monitoring has started.`,
+  });
   return updated;
 }
 
@@ -502,5 +549,13 @@ export async function principalReturn(ctx: AdmContext, profileId: string, reason
         `${actor} returned the ADM case for ${studentName} for revision — ${r.fullName}, reason: ${trimmedReason}`,
     });
   }
+  void notifyLearnerAudience({
+    studentId: profile.studentId,
+    sourceTable: "adm_learner_profiles",
+    action: "learner_update",
+    studentMessage: () => "Your ADM case was returned for revision.",
+    guardianMessage: (learnerName) =>
+      `${learnerName}'s ADM case was returned for revision.`,
+  });
   return updated;
 }

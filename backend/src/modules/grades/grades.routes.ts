@@ -8,7 +8,7 @@ import { validate } from "../../middleware/validate.js";
 import { computeSubjectGrade, recomputeSubjectFinal } from "../../services/grading.js";
 import { recomputeRisk, recomputeRosterRisk } from "../../services/risk.js";
 import { writeAudit } from "../../lib/audit.js";
-import { fanoutNotification, fanoutToRole } from "../../lib/notify.js";
+import { fanoutNotification, fanoutToRole, notifyLearnerAudience, notifyLearnerAudiences } from "../../lib/notify.js";
 import { assertAssignment, hasClassCoverage } from "../teacher/grading.repository.js";
 import { verifyTeacherCode } from "../../services/teacher/directory.service.js";
 import { admExemptStudentIds, isAdmExempt } from "../../services/adm/attendancePolicy.js";
@@ -556,6 +556,16 @@ router.post(
             if (adviserId && adviserId !== req.user!.id) {
               await fanoutNotification({ userId: adviserId, sourceTable: "final_grades", action: "grade_locked", message: `${message} No approval needed — review it in Lock Grades.`, sourceId: fg.id });
             }
+            if (fg.studentId) {
+              await notifyLearnerAudience({
+                studentId: fg.studentId,
+                sourceTable: "final_grades",
+                action: "learner_lock",
+                studentMessage: () => `Your grade in ${subjectNoun} was finalized for ${termSentence}.`,
+                guardianMessage: (learnerName) =>
+                  `${learnerName}'s grade in ${subjectNoun} was finalized for ${termSentence}.`,
+              });
+            }
           }
         } catch { /* best-effort */ }
       })();
@@ -609,7 +619,7 @@ router.post(
             { roster: { sectionId: assignment.sectionId } },
           ],
         },
-        select: { id: true },
+        select: { id: true, studentId: true },
       });
       if (targets.length === 0) throw new AppError(409, "NOTHING_TO_LOCK", "Nothing to lock — all grades are already locked or have no average yet");
       await prisma.finalGrade.updateMany({
@@ -635,6 +645,23 @@ router.post(
           if (section?.adviserId && section.adviserId !== teacherId) {
             await fanoutNotification({ userId: section.adviserId, sourceTable: "final_grades", action: "grade_locked", message: adviserMessage, sourceId: assignmentId });
           }
+          const learnerIds = [
+            ...new Set(
+              targets
+                .map((target) => target.studentId)
+                .filter((id): id is string => typeof id === "string" && id.length > 0),
+            ),
+          ];
+          await notifyLearnerAudiences(
+            learnerIds.map((studentId) => ({
+              studentId,
+              sourceTable: "final_grades",
+              action: "learner_lock",
+              studentMessage: () => `Your grade in ${subjectNoun} was finalized for ${termSentence}.`,
+              guardianMessage: (learnerName) =>
+                `${learnerName}'s grade in ${subjectNoun} was finalized for ${termSentence}.`,
+            })),
+          );
         } catch { /* best-effort */ }
       })();
     } catch (e) { next(e); }

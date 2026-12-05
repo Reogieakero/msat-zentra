@@ -1,10 +1,21 @@
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
 import { writeAudit } from "../../lib/audit.js";
-import { fanoutNotification } from "../../lib/notify.js";
+import { fanoutNotification, notifyLearnerAudience } from "../../lib/notify.js";
 import { assertSessionSlotFree } from "../../lib/sessionConflict.js";
 import { ensureWorkable, formatSession, formatWhen, getIntervention, getInterventionSession, isSessionType, notifyInterventionAdviser, parseScheduledAt, truncate, adviserOf } from "../../modules/interventions/interventions.repository.js";
 import type { InterventionContext } from "./intervention.types.js";
+
+const SESSION_LABELS: Record<string, string> = {
+  individual: "individual session",
+  parent_conference: "parent conference",
+  group: "group session",
+  home_visit: "home visit",
+};
+
+function sessionLabel(type: string): string {
+  return SESSION_LABELS[type] ?? type.replace(/_/g, " ");
+}
 
 export interface BookSessionInput {
   scheduledAt: string;
@@ -77,6 +88,17 @@ export async function bookSession(
     message: `You booked an intervention session (${created.sessionType}, ${when}${venue}).`,
     sourceId: row.id,
   });
+  if (row.studentId) {
+    void notifyLearnerAudience({
+      studentId: row.studentId,
+      sourceTable: "interventions",
+      action: "learner_session",
+      studentMessage: () =>
+        `Guidance booked a guidance session for you (${sessionLabel(created.sessionType)}) on ${when}${venue}.`,
+      guardianMessage: (learnerName) =>
+        `Guidance booked a guidance session for ${learnerName} (${sessionLabel(created.sessionType)}) on ${when}${venue}.`,
+    });
+  }
   return formatSession(created);
 }
 
@@ -134,6 +156,7 @@ export async function completeSession(
     await writeAudit({ userId: ctx.userId, actionType: "session_scheduled", sourceTable: "counseling_sessions", sourceId: next.id, reason: "Follow-up session booked", oldValue: null, newValue: { sessionType: next.sessionType, scheduledAt: next.scheduledAt } });
   }
 
+  let autoClosed = false;
   if (!next && row.approvalStatus !== "pending") {
     const remaining = await prisma.counselingSession.count({
       where: { interventionId: row.id, status: "scheduled" },
@@ -152,6 +175,7 @@ export async function completeSession(
         where: { id: row.id },
         data: { outcomeStatus: "resolved", outcomeNotes: record },
       });
+      autoClosed = true;
       await writeAudit({ userId: ctx.userId, actionType: "intervention_outcome", sourceTable: "interventions", sourceId: row.id, reason: "Auto-closed: final session done, no follow-up booked", oldValue: { outcomeStatus: row.outcomeStatus }, newValue: { outcomeStatus: "resolved" } });
     }
   }
@@ -183,6 +207,28 @@ export async function completeSession(
     message: `You completed an intervention session (${updated.sessionType}, ${doneWhen}).`,
     sourceId: row.id,
   });
+  if (row.studentId) {
+    void notifyLearnerAudience({
+      studentId: row.studentId,
+      sourceTable: "interventions",
+      action: "learner_session",
+      studentMessage: () =>
+        `Guidance completed your guidance session (${sessionLabel(updated.sessionType)}) on ${doneWhen}.`,
+      guardianMessage: (learnerName) =>
+        `Guidance completed the guidance session for ${learnerName} (${sessionLabel(updated.sessionType)}) on ${doneWhen}.`,
+    });
+  }
+  if (autoClosed && row.studentId) {
+    void notifyLearnerAudience({
+      studentId: row.studentId,
+      sourceTable: "interventions",
+      action: "learner_outcome",
+      studentMessage: () =>
+        "Guidance closed your support follow-up as resolved.",
+      guardianMessage: (learnerName) =>
+        `Guidance closed the support follow-up for ${learnerName} as resolved.`,
+    });
+  }
   return formatSession(updated);
 }
 
@@ -246,6 +292,17 @@ export async function rescheduleSession(
     message: `You rescheduled an intervention session — now ${nowMoved} (was ${wasMoved}).`,
     sourceId: row.id,
   });
+  if (row.studentId) {
+    void notifyLearnerAudience({
+      studentId: row.studentId,
+      sourceTable: "interventions",
+      action: "learner_session",
+      studentMessage: () =>
+        `Guidance moved your guidance session to ${nowMoved} (was ${wasMoved}).`,
+      guardianMessage: (learnerName) =>
+        `Guidance moved the guidance session for ${learnerName} to ${nowMoved} (was ${wasMoved}).`,
+    });
+  }
   return formatSession(updated);
 }
 
@@ -298,6 +355,17 @@ export async function cancelSession(
     message: `You cancelled an intervention session (${session.sessionType}, ${wasDropped}).`,
     sourceId: row.id,
   });
+  if (row.studentId) {
+    void notifyLearnerAudience({
+      studentId: row.studentId,
+      sourceTable: "interventions",
+      action: "learner_session",
+      studentMessage: () =>
+        `Guidance cancelled your guidance session (${sessionLabel(session.sessionType)}, ${wasDropped}).`,
+      guardianMessage: (learnerName) =>
+        `Guidance cancelled the guidance session for ${learnerName} (${sessionLabel(session.sessionType)}, ${wasDropped}).`,
+    });
+  }
   return formatSession(updated);
 }
 

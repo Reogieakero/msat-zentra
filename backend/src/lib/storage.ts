@@ -93,6 +93,12 @@ export function advisorySubmissionObjectPath(moduleId: string, originalName: str
   return `advisory-submissions/${moduleId}-${Date.now()}.${ext}`;
 }
 
+/** A learner's self-reflection attachment (PDF/Word/photo). */
+export function selfReflectionObjectPath(studentId: string, originalName: string): string {
+  const ext = (originalName.split(".").pop() ?? "pdf").replace(/[^a-z0-9]/gi, "").toLowerCase() || "pdf";
+  return `self-reflections/${studentId}-${Date.now()}.${ext}`;
+}
+
 /** The adviser's own module handout (PDF/Word) uploaded at release time. */
 export function advisoryModuleObjectPath(originalName: string): string {
   const ext = (originalName.split(".").pop() ?? "pdf").replace(/[^a-z0-9]/gi, "").toLowerCase() || "pdf";

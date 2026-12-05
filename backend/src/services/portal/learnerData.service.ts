@@ -4,17 +4,14 @@ import {
   learnerSectionForTerm,
   learnerSectionForTermId,
 } from "../../lib/portalAccess.js";
-import { activeScheduleConfigForTerm } from "../../lib/schedule-config.js";
 import { isFinalLock } from "../../lib/grades.js";
 import {
   computeAttendanceRate,
   learnerSubjectAverageAttendance,
 } from "../attendance.rate.service.js";
+import { noClassContextForTerm } from "../noClass.js";
 import { listStudentModules } from "../student/modules.service.js";
-import {
-  SCHEDULE_CONFIG_DEFAULTS,
-  toScheduleConfig,
-} from "../../modules/teacher/teacher.labels.js";
+import { SCHEDULE_CONFIG_DEFAULTS } from "../../modules/teacher/teacher.labels.js";
 import type { ModuleStatus } from "../../modules/teacher/advisory-modules.schemas.js";
 
 function iso(value: Date | null): string | null {
@@ -264,11 +261,12 @@ export async function getLearnerSchedule(studentId: string, term: PortalTerm) {
       term,
       sectionId: null,
       config: SCHEDULE_CONFIG_DEFAULTS,
+      noClassDays: [],
       slots: [],
       classes: [],
     };
   }
-  const [rows, configRow, section] = await Promise.all([
+  const [rows, noClass, section] = await Promise.all([
     prisma.sectionTimetableEntry.findMany({
       // Learners only ever see the published grid — drafts and submitted
       // edits stay on the administrator desk until they are released.
@@ -284,7 +282,9 @@ export async function getLearnerSchedule(studentId: string, term: PortalTerm) {
         teacherName: { select: { name: true } },
       },
     }),
-    activeScheduleConfigForTerm(term.id),
+    // The term's day shape (for real class times) plus the administrator's
+    // no-class declarations, so a cancelled date is not shown as a class day.
+    noClassContextForTerm(term.id),
     prisma.section.findUnique({
       where: { id: sectionId },
       select: { id: true, name: true, gradeLevel: true },
@@ -320,7 +320,14 @@ export async function getLearnerSchedule(studentId: string, term: PortalTerm) {
     term,
     sectionId,
     sectionName: section?.name ?? null,
-    config: configRow ? toScheduleConfig(configRow) : SCHEDULE_CONFIG_DEFAULTS,
+    config: noClass.config,
+    noClassDays: [...noClass.map.entries()]
+      .map(([date, entry]) => ({
+        date,
+        scope: entry.scope,
+        reason: entry.reason,
+      }))
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)),
     slots: rows.map((r) => ({
       id: r.id,
       day: r.day,

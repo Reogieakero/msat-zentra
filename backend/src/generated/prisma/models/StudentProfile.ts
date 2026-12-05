@@ -311,6 +311,7 @@ export type StudentProfileWhereInput = {
   riskSnapshots?: Prisma.RiskSnapshotListRelationFilter
   gradeFlags?: Prisma.GradeFlagListRelationFilter
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionListRelationFilter
+  selfReflections?: Prisma.SelfReflectionListRelationFilter
 }
 
 export type StudentProfileOrderByWithRelationInput = {
@@ -344,6 +345,7 @@ export type StudentProfileOrderByWithRelationInput = {
   riskSnapshots?: Prisma.RiskSnapshotOrderByRelationAggregateInput
   gradeFlags?: Prisma.GradeFlagOrderByRelationAggregateInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionOrderByRelationAggregateInput
+  selfReflections?: Prisma.SelfReflectionOrderByRelationAggregateInput
 }
 
 export type StudentProfileWhereUniqueInput = Prisma.AtLeast<{
@@ -380,6 +382,7 @@ export type StudentProfileWhereUniqueInput = Prisma.AtLeast<{
   riskSnapshots?: Prisma.RiskSnapshotListRelationFilter
   gradeFlags?: Prisma.GradeFlagListRelationFilter
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionListRelationFilter
+  selfReflections?: Prisma.SelfReflectionListRelationFilter
 }, "userId" | "lrn">
 
 export type StudentProfileOrderByWithAggregationInput = {
@@ -455,6 +458,7 @@ export type StudentProfileCreateInput = {
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateInput = {
@@ -486,6 +490,7 @@ export type StudentProfileUncheckedCreateInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUpdateInput = {
@@ -517,6 +522,7 @@ export type StudentProfileUpdateInput = {
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateInput = {
@@ -548,6 +554,7 @@ export type StudentProfileUncheckedUpdateInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateManyInput = {
@@ -960,6 +967,20 @@ export type StudentProfileUpdateOneWithoutAdvisoryModuleSubmissionsNestedInput =
   update?: Prisma.XOR<Prisma.XOR<Prisma.StudentProfileUpdateToOneWithWhereWithoutAdvisoryModuleSubmissionsInput, Prisma.StudentProfileUpdateWithoutAdvisoryModuleSubmissionsInput>, Prisma.StudentProfileUncheckedUpdateWithoutAdvisoryModuleSubmissionsInput>
 }
 
+export type StudentProfileCreateNestedOneWithoutSelfReflectionsInput = {
+  create?: Prisma.XOR<Prisma.StudentProfileCreateWithoutSelfReflectionsInput, Prisma.StudentProfileUncheckedCreateWithoutSelfReflectionsInput>
+  connectOrCreate?: Prisma.StudentProfileCreateOrConnectWithoutSelfReflectionsInput
+  connect?: Prisma.StudentProfileWhereUniqueInput
+}
+
+export type StudentProfileUpdateOneRequiredWithoutSelfReflectionsNestedInput = {
+  create?: Prisma.XOR<Prisma.StudentProfileCreateWithoutSelfReflectionsInput, Prisma.StudentProfileUncheckedCreateWithoutSelfReflectionsInput>
+  connectOrCreate?: Prisma.StudentProfileCreateOrConnectWithoutSelfReflectionsInput
+  upsert?: Prisma.StudentProfileUpsertWithoutSelfReflectionsInput
+  connect?: Prisma.StudentProfileWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StudentProfileUpdateToOneWithWhereWithoutSelfReflectionsInput, Prisma.StudentProfileUpdateWithoutSelfReflectionsInput>, Prisma.StudentProfileUncheckedUpdateWithoutSelfReflectionsInput>
+}
+
 export type StudentProfileCreateNestedOneWithoutRiskSnapshotsInput = {
   create?: Prisma.XOR<Prisma.StudentProfileCreateWithoutRiskSnapshotsInput, Prisma.StudentProfileUncheckedCreateWithoutRiskSnapshotsInput>
   connectOrCreate?: Prisma.StudentProfileCreateOrConnectWithoutRiskSnapshotsInput
@@ -1004,6 +1025,7 @@ export type StudentProfileCreateWithoutUserInput = {
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutUserInput = {
@@ -1034,6 +1056,7 @@ export type StudentProfileUncheckedCreateWithoutUserInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutUserInput = {
@@ -1080,6 +1103,7 @@ export type StudentProfileUpdateWithoutUserInput = {
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutUserInput = {
@@ -1110,6 +1134,7 @@ export type StudentProfileUncheckedUpdateWithoutUserInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateWithoutParentLinksInput = {
@@ -1140,6 +1165,7 @@ export type StudentProfileCreateWithoutParentLinksInput = {
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutParentLinksInput = {
@@ -1170,6 +1196,7 @@ export type StudentProfileUncheckedCreateWithoutParentLinksInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutParentLinksInput = {
@@ -1216,6 +1243,7 @@ export type StudentProfileUpdateWithoutParentLinksInput = {
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutParentLinksInput = {
@@ -1246,6 +1274,7 @@ export type StudentProfileUncheckedUpdateWithoutParentLinksInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateWithoutSectionInput = {
@@ -1276,6 +1305,7 @@ export type StudentProfileCreateWithoutSectionInput = {
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutSectionInput = {
@@ -1306,6 +1336,7 @@ export type StudentProfileUncheckedCreateWithoutSectionInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutSectionInput = {
@@ -1383,6 +1414,7 @@ export type StudentProfileCreateWithoutStudentGradesInput = {
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutStudentGradesInput = {
@@ -1413,6 +1445,7 @@ export type StudentProfileUncheckedCreateWithoutStudentGradesInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutStudentGradesInput = {
@@ -1459,6 +1492,7 @@ export type StudentProfileUpdateWithoutStudentGradesInput = {
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutStudentGradesInput = {
@@ -1489,6 +1523,7 @@ export type StudentProfileUncheckedUpdateWithoutStudentGradesInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateWithoutFinalGradesInput = {
@@ -1519,6 +1554,7 @@ export type StudentProfileCreateWithoutFinalGradesInput = {
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutFinalGradesInput = {
@@ -1549,6 +1585,7 @@ export type StudentProfileUncheckedCreateWithoutFinalGradesInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutFinalGradesInput = {
@@ -1595,6 +1632,7 @@ export type StudentProfileUpdateWithoutFinalGradesInput = {
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutFinalGradesInput = {
@@ -1625,6 +1663,7 @@ export type StudentProfileUncheckedUpdateWithoutFinalGradesInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateWithoutGradeFlagsInput = {
@@ -1655,6 +1694,7 @@ export type StudentProfileCreateWithoutGradeFlagsInput = {
   parentLinks?: Prisma.ParentStudentLinkCreateNestedManyWithoutStudentInput
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutGradeFlagsInput = {
@@ -1685,6 +1725,7 @@ export type StudentProfileUncheckedCreateWithoutGradeFlagsInput = {
   parentLinks?: Prisma.ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutGradeFlagsInput = {
@@ -1731,6 +1772,7 @@ export type StudentProfileUpdateWithoutGradeFlagsInput = {
   parentLinks?: Prisma.ParentStudentLinkUpdateManyWithoutStudentNestedInput
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutGradeFlagsInput = {
@@ -1761,6 +1803,7 @@ export type StudentProfileUncheckedUpdateWithoutGradeFlagsInput = {
   parentLinks?: Prisma.ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateWithoutAttendanceRecordsInput = {
@@ -1791,6 +1834,7 @@ export type StudentProfileCreateWithoutAttendanceRecordsInput = {
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutAttendanceRecordsInput = {
@@ -1821,6 +1865,7 @@ export type StudentProfileUncheckedCreateWithoutAttendanceRecordsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutAttendanceRecordsInput = {
@@ -1867,6 +1912,7 @@ export type StudentProfileUpdateWithoutAttendanceRecordsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutAttendanceRecordsInput = {
@@ -1897,6 +1943,7 @@ export type StudentProfileUncheckedUpdateWithoutAttendanceRecordsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateWithoutAnecdotalRecordsInput = {
@@ -1927,6 +1974,7 @@ export type StudentProfileCreateWithoutAnecdotalRecordsInput = {
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutAnecdotalRecordsInput = {
@@ -1957,6 +2005,7 @@ export type StudentProfileUncheckedCreateWithoutAnecdotalRecordsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutAnecdotalRecordsInput = {
@@ -2003,6 +2052,7 @@ export type StudentProfileUpdateWithoutAnecdotalRecordsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutAnecdotalRecordsInput = {
@@ -2033,6 +2083,7 @@ export type StudentProfileUncheckedUpdateWithoutAnecdotalRecordsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateWithoutReferralsInput = {
@@ -2063,6 +2114,7 @@ export type StudentProfileCreateWithoutReferralsInput = {
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutReferralsInput = {
@@ -2093,6 +2145,7 @@ export type StudentProfileUncheckedCreateWithoutReferralsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutReferralsInput = {
@@ -2139,6 +2192,7 @@ export type StudentProfileUpdateWithoutReferralsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutReferralsInput = {
@@ -2169,6 +2223,7 @@ export type StudentProfileUncheckedUpdateWithoutReferralsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateWithoutInterventionsInput = {
@@ -2199,6 +2254,7 @@ export type StudentProfileCreateWithoutInterventionsInput = {
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutInterventionsInput = {
@@ -2229,6 +2285,7 @@ export type StudentProfileUncheckedCreateWithoutInterventionsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutInterventionsInput = {
@@ -2275,6 +2332,7 @@ export type StudentProfileUpdateWithoutInterventionsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutInterventionsInput = {
@@ -2305,6 +2363,7 @@ export type StudentProfileUncheckedUpdateWithoutInterventionsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateWithoutHealthRecordsInput = {
@@ -2335,6 +2394,7 @@ export type StudentProfileCreateWithoutHealthRecordsInput = {
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutHealthRecordsInput = {
@@ -2365,6 +2425,7 @@ export type StudentProfileUncheckedCreateWithoutHealthRecordsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutHealthRecordsInput = {
@@ -2411,6 +2472,7 @@ export type StudentProfileUpdateWithoutHealthRecordsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutHealthRecordsInput = {
@@ -2441,6 +2503,7 @@ export type StudentProfileUncheckedUpdateWithoutHealthRecordsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateWithoutHomeVisitationsInput = {
@@ -2471,6 +2534,7 @@ export type StudentProfileCreateWithoutHomeVisitationsInput = {
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutHomeVisitationsInput = {
@@ -2501,6 +2565,7 @@ export type StudentProfileUncheckedCreateWithoutHomeVisitationsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutHomeVisitationsInput = {
@@ -2547,6 +2612,7 @@ export type StudentProfileUpdateWithoutHomeVisitationsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutHomeVisitationsInput = {
@@ -2577,6 +2643,7 @@ export type StudentProfileUncheckedUpdateWithoutHomeVisitationsInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateWithoutAdmProfilesInput = {
@@ -2607,6 +2674,7 @@ export type StudentProfileCreateWithoutAdmProfilesInput = {
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutAdmProfilesInput = {
@@ -2637,6 +2705,7 @@ export type StudentProfileUncheckedCreateWithoutAdmProfilesInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutAdmProfilesInput = {
@@ -2683,6 +2752,7 @@ export type StudentProfileUpdateWithoutAdmProfilesInput = {
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutAdmProfilesInput = {
@@ -2713,6 +2783,7 @@ export type StudentProfileUncheckedUpdateWithoutAdmProfilesInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateWithoutAdvisoryModuleSubmissionsInput = {
@@ -2743,6 +2814,7 @@ export type StudentProfileCreateWithoutAdvisoryModuleSubmissionsInput = {
   parentLinks?: Prisma.ParentStudentLinkCreateNestedManyWithoutStudentInput
   riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutAdvisoryModuleSubmissionsInput = {
@@ -2773,6 +2845,7 @@ export type StudentProfileUncheckedCreateWithoutAdvisoryModuleSubmissionsInput =
   parentLinks?: Prisma.ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
   riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutAdvisoryModuleSubmissionsInput = {
@@ -2819,6 +2892,7 @@ export type StudentProfileUpdateWithoutAdvisoryModuleSubmissionsInput = {
   parentLinks?: Prisma.ParentStudentLinkUpdateManyWithoutStudentNestedInput
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutAdvisoryModuleSubmissionsInput = {
@@ -2849,6 +2923,147 @@ export type StudentProfileUncheckedUpdateWithoutAdvisoryModuleSubmissionsInput =
   parentLinks?: Prisma.ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
+}
+
+export type StudentProfileCreateWithoutSelfReflectionsInput = {
+  lrn: string
+  gradeLevel: $Enums.GradeLevel
+  birthdate?: Date | string | null
+  gender?: string | null
+  address?: string | null
+  photoUrl?: string | null
+  mascot?: string | null
+  riskCount?: number
+  riskLevel?: $Enums.RiskLevel
+  academicFlag?: boolean
+  attendanceFlag?: boolean
+  behavioralFlag?: boolean
+  createdAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutStudentProfileInput
+  section?: Prisma.SectionCreateNestedOneWithoutStudentsInput
+  attendanceRecords?: Prisma.AttendanceRecordCreateNestedManyWithoutStudentInput
+  studentGrades?: Prisma.StudentGradeCreateNestedManyWithoutStudentInput
+  finalGrades?: Prisma.FinalGradeCreateNestedManyWithoutStudentInput
+  anecdotalRecords?: Prisma.AnecdotalRecordCreateNestedManyWithoutStudentInput
+  referrals?: Prisma.ReferralCreateNestedManyWithoutStudentInput
+  interventions?: Prisma.InterventionCreateNestedManyWithoutStudentInput
+  healthRecords?: Prisma.HealthRecordCreateNestedManyWithoutStudentInput
+  homeVisitations?: Prisma.HomeVisitationRecordCreateNestedManyWithoutStudentInput
+  admProfiles?: Prisma.AdmLearnerProfileCreateNestedManyWithoutStudentInput
+  parentLinks?: Prisma.ParentStudentLinkCreateNestedManyWithoutStudentInput
+  riskSnapshots?: Prisma.RiskSnapshotCreateNestedManyWithoutStudentInput
+  gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
+  advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+}
+
+export type StudentProfileUncheckedCreateWithoutSelfReflectionsInput = {
+  userId: string
+  lrn: string
+  gradeLevel: $Enums.GradeLevel
+  sectionId?: string | null
+  birthdate?: Date | string | null
+  gender?: string | null
+  address?: string | null
+  photoUrl?: string | null
+  mascot?: string | null
+  riskCount?: number
+  riskLevel?: $Enums.RiskLevel
+  academicFlag?: boolean
+  attendanceFlag?: boolean
+  behavioralFlag?: boolean
+  createdAt?: Date | string
+  attendanceRecords?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutStudentInput
+  studentGrades?: Prisma.StudentGradeUncheckedCreateNestedManyWithoutStudentInput
+  finalGrades?: Prisma.FinalGradeUncheckedCreateNestedManyWithoutStudentInput
+  anecdotalRecords?: Prisma.AnecdotalRecordUncheckedCreateNestedManyWithoutStudentInput
+  referrals?: Prisma.ReferralUncheckedCreateNestedManyWithoutStudentInput
+  interventions?: Prisma.InterventionUncheckedCreateNestedManyWithoutStudentInput
+  healthRecords?: Prisma.HealthRecordUncheckedCreateNestedManyWithoutStudentInput
+  homeVisitations?: Prisma.HomeVisitationRecordUncheckedCreateNestedManyWithoutStudentInput
+  admProfiles?: Prisma.AdmLearnerProfileUncheckedCreateNestedManyWithoutStudentInput
+  parentLinks?: Prisma.ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
+  riskSnapshots?: Prisma.RiskSnapshotUncheckedCreateNestedManyWithoutStudentInput
+  gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
+  advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+}
+
+export type StudentProfileCreateOrConnectWithoutSelfReflectionsInput = {
+  where: Prisma.StudentProfileWhereUniqueInput
+  create: Prisma.XOR<Prisma.StudentProfileCreateWithoutSelfReflectionsInput, Prisma.StudentProfileUncheckedCreateWithoutSelfReflectionsInput>
+}
+
+export type StudentProfileUpsertWithoutSelfReflectionsInput = {
+  update: Prisma.XOR<Prisma.StudentProfileUpdateWithoutSelfReflectionsInput, Prisma.StudentProfileUncheckedUpdateWithoutSelfReflectionsInput>
+  create: Prisma.XOR<Prisma.StudentProfileCreateWithoutSelfReflectionsInput, Prisma.StudentProfileUncheckedCreateWithoutSelfReflectionsInput>
+  where?: Prisma.StudentProfileWhereInput
+}
+
+export type StudentProfileUpdateToOneWithWhereWithoutSelfReflectionsInput = {
+  where?: Prisma.StudentProfileWhereInput
+  data: Prisma.XOR<Prisma.StudentProfileUpdateWithoutSelfReflectionsInput, Prisma.StudentProfileUncheckedUpdateWithoutSelfReflectionsInput>
+}
+
+export type StudentProfileUpdateWithoutSelfReflectionsInput = {
+  lrn?: Prisma.StringFieldUpdateOperationsInput | string
+  gradeLevel?: Prisma.EnumGradeLevelFieldUpdateOperationsInput | $Enums.GradeLevel
+  birthdate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mascot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  riskCount?: Prisma.IntFieldUpdateOperationsInput | number
+  riskLevel?: Prisma.EnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel
+  academicFlag?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  attendanceFlag?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  behavioralFlag?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutStudentProfileNestedInput
+  section?: Prisma.SectionUpdateOneWithoutStudentsNestedInput
+  attendanceRecords?: Prisma.AttendanceRecordUpdateManyWithoutStudentNestedInput
+  studentGrades?: Prisma.StudentGradeUpdateManyWithoutStudentNestedInput
+  finalGrades?: Prisma.FinalGradeUpdateManyWithoutStudentNestedInput
+  anecdotalRecords?: Prisma.AnecdotalRecordUpdateManyWithoutStudentNestedInput
+  referrals?: Prisma.ReferralUpdateManyWithoutStudentNestedInput
+  interventions?: Prisma.InterventionUpdateManyWithoutStudentNestedInput
+  healthRecords?: Prisma.HealthRecordUpdateManyWithoutStudentNestedInput
+  homeVisitations?: Prisma.HomeVisitationRecordUpdateManyWithoutStudentNestedInput
+  admProfiles?: Prisma.AdmLearnerProfileUpdateManyWithoutStudentNestedInput
+  parentLinks?: Prisma.ParentStudentLinkUpdateManyWithoutStudentNestedInput
+  riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
+  gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
+  advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+}
+
+export type StudentProfileUncheckedUpdateWithoutSelfReflectionsInput = {
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  lrn?: Prisma.StringFieldUpdateOperationsInput | string
+  gradeLevel?: Prisma.EnumGradeLevelFieldUpdateOperationsInput | $Enums.GradeLevel
+  sectionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  birthdate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  photoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mascot?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  riskCount?: Prisma.IntFieldUpdateOperationsInput | number
+  riskLevel?: Prisma.EnumRiskLevelFieldUpdateOperationsInput | $Enums.RiskLevel
+  academicFlag?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  attendanceFlag?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  behavioralFlag?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  attendanceRecords?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutStudentNestedInput
+  studentGrades?: Prisma.StudentGradeUncheckedUpdateManyWithoutStudentNestedInput
+  finalGrades?: Prisma.FinalGradeUncheckedUpdateManyWithoutStudentNestedInput
+  anecdotalRecords?: Prisma.AnecdotalRecordUncheckedUpdateManyWithoutStudentNestedInput
+  referrals?: Prisma.ReferralUncheckedUpdateManyWithoutStudentNestedInput
+  interventions?: Prisma.InterventionUncheckedUpdateManyWithoutStudentNestedInput
+  healthRecords?: Prisma.HealthRecordUncheckedUpdateManyWithoutStudentNestedInput
+  homeVisitations?: Prisma.HomeVisitationRecordUncheckedUpdateManyWithoutStudentNestedInput
+  admProfiles?: Prisma.AdmLearnerProfileUncheckedUpdateManyWithoutStudentNestedInput
+  parentLinks?: Prisma.ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
+  riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
+  gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
+  advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateWithoutRiskSnapshotsInput = {
@@ -2879,6 +3094,7 @@ export type StudentProfileCreateWithoutRiskSnapshotsInput = {
   parentLinks?: Prisma.ParentStudentLinkCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileUncheckedCreateWithoutRiskSnapshotsInput = {
@@ -2909,6 +3125,7 @@ export type StudentProfileUncheckedCreateWithoutRiskSnapshotsInput = {
   parentLinks?: Prisma.ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutStudentInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutStudentInput
+  selfReflections?: Prisma.SelfReflectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentProfileCreateOrConnectWithoutRiskSnapshotsInput = {
@@ -2955,6 +3172,7 @@ export type StudentProfileUpdateWithoutRiskSnapshotsInput = {
   parentLinks?: Prisma.ParentStudentLinkUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutRiskSnapshotsInput = {
@@ -2985,6 +3203,7 @@ export type StudentProfileUncheckedUpdateWithoutRiskSnapshotsInput = {
   parentLinks?: Prisma.ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileCreateManySectionInput = {
@@ -3032,6 +3251,7 @@ export type StudentProfileUpdateWithoutSectionInput = {
   riskSnapshots?: Prisma.RiskSnapshotUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateWithoutSectionInput = {
@@ -3062,6 +3282,7 @@ export type StudentProfileUncheckedUpdateWithoutSectionInput = {
   riskSnapshots?: Prisma.RiskSnapshotUncheckedUpdateManyWithoutStudentNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutStudentNestedInput
   advisoryModuleSubmissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+  selfReflections?: Prisma.SelfReflectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentProfileUncheckedUpdateManyWithoutSectionInput = {
@@ -3100,6 +3321,7 @@ export type StudentProfileCountOutputType = {
   riskSnapshots: number
   gradeFlags: number
   advisoryModuleSubmissions: number
+  selfReflections: number
 }
 
 export type StudentProfileCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3116,6 +3338,7 @@ export type StudentProfileCountOutputTypeSelect<ExtArgs extends runtime.Types.Ex
   riskSnapshots?: boolean | StudentProfileCountOutputTypeCountRiskSnapshotsArgs
   gradeFlags?: boolean | StudentProfileCountOutputTypeCountGradeFlagsArgs
   advisoryModuleSubmissions?: boolean | StudentProfileCountOutputTypeCountAdvisoryModuleSubmissionsArgs
+  selfReflections?: boolean | StudentProfileCountOutputTypeCountSelfReflectionsArgs
 }
 
 /**
@@ -3219,6 +3442,13 @@ export type StudentProfileCountOutputTypeCountAdvisoryModuleSubmissionsArgs<ExtA
   where?: Prisma.AdvisoryModuleSubmissionWhereInput
 }
 
+/**
+ * StudentProfileCountOutputType without action
+ */
+export type StudentProfileCountOutputTypeCountSelfReflectionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SelfReflectionWhereInput
+}
+
 
 export type StudentProfileSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   userId?: boolean
@@ -3251,6 +3481,7 @@ export type StudentProfileSelect<ExtArgs extends runtime.Types.Extensions.Intern
   riskSnapshots?: boolean | Prisma.StudentProfile$riskSnapshotsArgs<ExtArgs>
   gradeFlags?: boolean | Prisma.StudentProfile$gradeFlagsArgs<ExtArgs>
   advisoryModuleSubmissions?: boolean | Prisma.StudentProfile$advisoryModuleSubmissionsArgs<ExtArgs>
+  selfReflections?: boolean | Prisma.StudentProfile$selfReflectionsArgs<ExtArgs>
   _count?: boolean | Prisma.StudentProfileCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["studentProfile"]>
 
@@ -3329,6 +3560,7 @@ export type StudentProfileInclude<ExtArgs extends runtime.Types.Extensions.Inter
   riskSnapshots?: boolean | Prisma.StudentProfile$riskSnapshotsArgs<ExtArgs>
   gradeFlags?: boolean | Prisma.StudentProfile$gradeFlagsArgs<ExtArgs>
   advisoryModuleSubmissions?: boolean | Prisma.StudentProfile$advisoryModuleSubmissionsArgs<ExtArgs>
+  selfReflections?: boolean | Prisma.StudentProfile$selfReflectionsArgs<ExtArgs>
   _count?: boolean | Prisma.StudentProfileCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type StudentProfileIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3358,6 +3590,7 @@ export type $StudentProfilePayload<ExtArgs extends runtime.Types.Extensions.Inte
     riskSnapshots: Prisma.$RiskSnapshotPayload<ExtArgs>[]
     gradeFlags: Prisma.$GradeFlagPayload<ExtArgs>[]
     advisoryModuleSubmissions: Prisma.$AdvisoryModuleSubmissionPayload<ExtArgs>[]
+    selfReflections: Prisma.$SelfReflectionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     userId: string
@@ -3784,6 +4017,7 @@ export interface Prisma__StudentProfileClient<T, Null = never, ExtArgs extends r
   riskSnapshots<T extends Prisma.StudentProfile$riskSnapshotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StudentProfile$riskSnapshotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RiskSnapshotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   gradeFlags<T extends Prisma.StudentProfile$gradeFlagsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StudentProfile$gradeFlagsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GradeFlagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   advisoryModuleSubmissions<T extends Prisma.StudentProfile$advisoryModuleSubmissionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StudentProfile$advisoryModuleSubmissionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AdvisoryModuleSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  selfReflections<T extends Prisma.StudentProfile$selfReflectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.StudentProfile$selfReflectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SelfReflectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4557,6 +4791,30 @@ export type StudentProfile$advisoryModuleSubmissionsArgs<ExtArgs extends runtime
   take?: number
   skip?: number
   distinct?: Prisma.AdvisoryModuleSubmissionScalarFieldEnum | Prisma.AdvisoryModuleSubmissionScalarFieldEnum[]
+}
+
+/**
+ * StudentProfile.selfReflections
+ */
+export type StudentProfile$selfReflectionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SelfReflection
+   */
+  select?: Prisma.SelfReflectionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SelfReflection
+   */
+  omit?: Prisma.SelfReflectionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SelfReflectionInclude<ExtArgs> | null
+  where?: Prisma.SelfReflectionWhereInput
+  orderBy?: Prisma.SelfReflectionOrderByWithRelationInput | Prisma.SelfReflectionOrderByWithRelationInput[]
+  cursor?: Prisma.SelfReflectionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SelfReflectionScalarFieldEnum | Prisma.SelfReflectionScalarFieldEnum[]
 }
 
 /**

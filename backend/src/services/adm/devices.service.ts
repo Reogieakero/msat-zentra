@@ -2,7 +2,7 @@ import { prisma } from "../../lib/prisma.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { AppError } from "../../lib/errors.js";
 import { writeAudit } from "../../lib/audit.js";
-import { fanoutNotification, fanoutToRole } from "../../lib/notify.js";
+import { fanoutNotification, fanoutToRole, notifyLearnerAudience } from "../../lib/notify.js";
 import { actorName, GRADE_LABEL } from "../../modules/adm/adm.repository.js";
 import { manilaKey } from "../attendance.date.utils.js";
 import type { AdmContext } from "./adm.types.js";
@@ -82,6 +82,15 @@ export async function issueDevice(ctx: AdmContext, input: IssueDeviceInput) {
     message: `You issued learning device ${serial} to ${studentName} — devices.`,
     sourceId: device.id,
   });
+  await notifyLearnerAudience({
+    studentId: profile.studentId,
+    sourceTable: "adm_devices",
+    action: "learner_update",
+    studentMessage: () =>
+      `A learning device (${device.deviceType}, serial ${serial}) was issued to you.`,
+    guardianMessage: (learnerName) =>
+      `A learning device (${device.deviceType}, serial ${serial}) was issued to ${learnerName}.`,
+  });
   return device;
 }
 
@@ -91,6 +100,7 @@ export async function returnDevice(ctx: AdmContext, deviceId: string, returnedDa
     include: {
       admLearnerProfile: {
         select: {
+          studentId: true,
           referral: { select: { id: true, referredBy: true } },
           student: { select: { user: { select: { fullName: true } } } },
         },
@@ -130,6 +140,17 @@ export async function returnDevice(ctx: AdmContext, deviceId: string, returnedDa
     message: `You marked learning device ${device.deviceSerial} returned for ${studentName} — devices.`,
     sourceId: device.id,
   });
+  if (device.admLearnerProfile?.studentId) {
+    void notifyLearnerAudience({
+      studentId: device.admLearnerProfile.studentId,
+      sourceTable: "adm_devices",
+      action: "learner_update",
+      studentMessage: () =>
+        `Your learning device (${device.deviceType}, serial ${device.deviceSerial}) was marked returned.`,
+      guardianMessage: (learnerName) =>
+        `The learning device (${device.deviceType}, serial ${device.deviceSerial}) for ${learnerName} was marked returned.`,
+    });
+  }
   return updated;
 }
 

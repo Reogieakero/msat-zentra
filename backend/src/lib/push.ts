@@ -119,6 +119,7 @@ export function pushTitle(type: string, sourceTable?: string | null): string {
     score_saved_self: "Score saved",
     module_released: "New module released",
     module_submitted: "Module submitted",
+    self_reflection_submitted: "Self reflection submitted",
     device_issued: "Device issued",
     device_issued_self: "Device issued",
     device_returned: "Device returned",
@@ -138,6 +139,14 @@ export function pushTitle(type: string, sourceTable?: string | null): string {
     roster_restored: "Learner restored",
     session_cancelled: "Session cancelled",
     session_cancelled_self: "Session cancelled",
+    learner_grade_locked: "Grades finalized",
+    learner_adm_opened: "ADM case opened",
+    learner_adm_update: "ADM case update",
+    learner_adm_meeting: "Parent meeting update",
+    learner_adm_device: "Learning device update",
+    learner_intervention_opened: "Guidance follow-up",
+    learner_intervention_session: "Guidance session update",
+    learner_intervention_outcome: "Guidance follow-up update",
   };
   if (map[type]) return map[type];
   if (type.startsWith("new_")) return "Zentra update";
@@ -178,6 +187,14 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
       sourceId: payload.sourceId ?? "",
       route: "",
     };
+    // Learner rows deliberately reuse the learner id as sourceId so the portal
+    // can preselect the child; Android tags must still be unique per event, or
+    // two subject grades for the same learner would overwrite each other.
+    const tag = payload.type.startsWith("learner_")
+      ? `${payload.type}:${payload.notificationId}`
+      : payload.sourceTable
+        ? `${payload.sourceTable}:${payload.sourceId ?? ""}`
+        : payload.notificationId;
     const dead: string[] = [];
 
     for (let i = 0; i < tokens.length; i += BATCH_SIZE) {
@@ -194,7 +211,7 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
             channelId: CHANNEL_ID,
             icon: "ic_stat_zentra",
             color: "#2563EB",
-            tag: payload.sourceTable ? `${payload.sourceTable}:${payload.sourceId ?? ""}` : payload.notificationId,
+            tag,
           },
         },
         apns: {

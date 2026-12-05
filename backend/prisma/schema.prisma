@@ -375,6 +375,7 @@ model StudentProfile {
   riskSnapshots     RiskSnapshot[]
   gradeFlags        GradeFlag[]
   advisoryModuleSubmissions AdvisoryModuleSubmission[]
+  selfReflections   SelfReflection[]
 }
 
 model ParentProfile {
@@ -472,6 +473,7 @@ model Term {
   rosterEnlistments StudentRoster[] @relation("RosterEnlistTerm")
   rosterConfirmations TermRosterConfirmation[]
   advisoryModules AdvisoryModule[]
+  selfReflections SelfReflection[]
   @@unique([schoolYearId, termNumber])
 }
 
@@ -1439,6 +1441,34 @@ model AdvisoryModuleSubmission {
   @@index([moduleId])
   @@index([studentId])
   @@index([rosterId])
+}
+
+// A learner-authored reflection entry. Reflections are not released by the
+// adviser, so unlike an ADM module answer there is no module row: the learner
+// may add several entries per term (link, file/photo, or in-person hand-in).
+model SelfReflection {
+  id             String  @id @default(uuid())
+  studentId      String
+  termId         String
+  // Section the learner belonged to when the entry was written. Kept for the
+  // record; the adviser board itself follows the section's roster.
+  sectionId      String?
+  submissionKind AdvisorySubmissionKind @default(link)
+  submissionUrl  String?
+  fileUrl        String?
+  fileName       String?
+  fileMimeType   String?
+  fileSize       Int?
+  // Optional learner note attached to the entry.
+  remarks        String?
+  submittedAt    DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  student        StudentProfile @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+  term           Term           @relation(fields: [termId], references: [id], onDelete: Cascade)
+  @@index([studentId, termId])
+  @@index([termId])
+  @@index([sectionId])
 }
 
 
