@@ -3,7 +3,6 @@ import { AppError } from "../../lib/errors.js";
 import { writeAudit } from "../../lib/audit.js";
 import { fanoutNotification } from "../../lib/notify.js";
 import { findTeacherTermGrant } from "../../lib/teacherGrant.js";
-import { adviserSectionsOr404 } from "../../modules/teacher/advisory.repository.js";
 import type { TeacherContext } from "./teacher.types.js";
 
 export async function getMyLink(ctx: TeacherContext) {
@@ -36,6 +35,15 @@ export async function getMyLink(ctx: TeacherContext) {
   };
 }
 
+/**
+ * Mobile auto-entry for a linked teacher account.
+ *
+ * The teacher's login is already tied to a teacher-list entry (`TeacherName`),
+ * so entering a term never asks for the same code again: the selected term's
+ * grant is written with attendance unlocked, which opens classes, grading and
+ * attendance together. New terms follow automatically because the mobile gate
+ * calls this whenever the term has no grant yet.
+ */
 export async function enterTermGrant(ctx: TeacherContext) {
   const teacherId = ctx.userId;
   const termId = ctx.termId;
@@ -43,19 +51,30 @@ export async function enterTermGrant(ctx: TeacherContext) {
     throw new AppError(400, "NO_ACTIVE_TERM", "No active term selected");
   }
 
-  await adviserSectionsOr404(teacherId, ctx.schoolYearId);
   const mine = await prisma.teacherName.findUnique({
     where: { userId: teacherId },
     select: { id: true },
   });
+  if (!mine) {
+    throw new AppError(
+      409,
+      "NOT_LINKED",
+      "Link your teacher code once to open your classes and attendance"
+    );
+  }
   const grant = await prisma.teacherTermGrant.upsert({
     where: { userId_termId: { userId: teacherId, termId } },
-    update: { via: "adviser" },
+    update: {
+      via: "auto",
+      teacherNameId: mine.id,
+      attendanceVerifiedAt: new Date(),
+    },
     create: {
       userId: teacherId,
       termId,
-      via: "adviser",
-      teacherNameId: mine?.id ?? null,
+      via: "auto",
+      teacherNameId: mine.id,
+      attendanceVerifiedAt: new Date(),
     },
     select: { via: true, attendanceVerifiedAt: true },
   });
@@ -64,7 +83,7 @@ export async function enterTermGrant(ctx: TeacherContext) {
     actionType: "update",
     sourceTable: "teacher_term_grants",
     sourceId: `${teacherId}|${termId}`,
-    reason: "Teacher entered term workspace as adviser",
+    reason: "Teacher opened term automatically with a linked account",
   });
   return {
     termGrant: { via: grant.via, attendanceVerified: grant.attendanceVerifiedAt !== null },

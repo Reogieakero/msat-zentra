@@ -17,6 +17,9 @@ import {
   applyPreset,
   createAssessment,
   deleteAssessment,
+  getClassAssessmentRoster,
+  getClassAssessments,
+  getClassRoster,
   getClassWorkspace,
   patchAssessment,
   upsertComponent,
@@ -46,6 +49,60 @@ router.get(
   async (req, res, next) => {
     try {
       res.json(await getClassWorkspace(await gradingCtxOf(req), String(req.params.assignmentId)));
+    } catch (e) {
+      next(e);
+    }
+  }
+);
+
+// Light reads for the mobile class list and assessment screens: each screen
+// asks for exactly what it renders instead of the whole workspace. The full
+// `/classes/:assignmentId` route above stays the gradebook's source of truth.
+router.get(
+  "/classes/:assignmentId/roster",
+  requireAuth,
+  requireRole(...TEACHER_ROLES),
+  cache({ ttl: CACHE_TTLS.dashboard, tags: [CACHE_TAGS.teacher, CACHE_TAGS.grades] }),
+  etag(),
+  async (req, res, next) => {
+    try {
+      res.json(await getClassRoster(await gradingCtxOf(req), String(req.params.assignmentId)));
+    } catch (e) {
+      next(e);
+    }
+  }
+);
+
+router.get(
+  "/classes/:assignmentId/assessments",
+  requireAuth,
+  requireRole(...TEACHER_ROLES),
+  cache({ ttl: CACHE_TTLS.dashboard, tags: [CACHE_TAGS.teacher, CACHE_TAGS.grades] }),
+  etag(),
+  async (req, res, next) => {
+    try {
+      res.json(await getClassAssessments(await gradingCtxOf(req), String(req.params.assignmentId)));
+    } catch (e) {
+      next(e);
+    }
+  }
+);
+
+router.get(
+  "/classes/:assignmentId/assessments/:assessmentId",
+  requireAuth,
+  requireRole(...TEACHER_ROLES),
+  cache({ ttl: CACHE_TTLS.dashboard, tags: [CACHE_TAGS.teacher, CACHE_TAGS.grades] }),
+  etag(),
+  async (req, res, next) => {
+    try {
+      res.json(
+        await getClassAssessmentRoster(
+          await gradingCtxOf(req),
+          String(req.params.assignmentId),
+          String(req.params.assessmentId),
+        ),
+      );
     } catch (e) {
       next(e);
     }

@@ -75,7 +75,13 @@ router.get(
   async (req, res, next) => {
     try {
       const scopeTermId = req.termScope?.termId ?? null;
-      res.json(await getFlagOptions(ctxOf(req), { termId: scopeTermId }));
+      const { scope } = req.query as { scope?: string };
+      res.json(
+        await getFlagOptions(ctxOf(req), {
+          termId: scopeTermId,
+          scope: scope === "advisory" ? "advisory" : undefined,
+        }),
+      );
     } catch (e) {
       next(e);
     }

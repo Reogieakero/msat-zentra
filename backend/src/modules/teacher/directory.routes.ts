@@ -45,7 +45,7 @@ router.post(
   async (req, res, next) => {
     try {
       const result = await enterTermGrant(ctxOf(req));
-      await invalidateTags(["teacher", "schedule"]);
+      await invalidateTags(["teacher", "schedule", "overview", "attendance", "grades", "academics", "risk", "directory"]);
       res.json(result);
     } catch (e) {
       next(e);

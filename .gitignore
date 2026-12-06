@@ -25,6 +25,12 @@ frontend/.tmp-*
 frontend/sf10-*.png
 frontend/tmp-*.png
 
+# Flutter app local env (device-specific backend URLs, never commit)
+mobileapp/.env
+
+# Scratch debug scripts (never commit)
+**/*.tmp.mjs
+
 # Local env dump (contains live credentials, never commit)
 frontend/public/sounds/env.md
 **/.env.*.local

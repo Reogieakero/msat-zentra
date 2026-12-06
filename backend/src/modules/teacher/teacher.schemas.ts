@@ -83,7 +83,7 @@ export const subjectSchema = z.object({
 
 /** Teacher overview + attendance-sheet query validation (sub-lists capped at 15). */
 export const teacherOverviewQuerySchema = z.object({
-  scope: z.enum(["critical", "secondary", "gradebook", "full"]).optional(),
+  scope: z.enum(["critical", "attention", "secondary", "gradebook", "full"]).optional(),
   atRiskOnly: z.enum(["0", "1", "true", "false"]).optional(),
   classPage: z.coerce.number().int().min(1).optional(),
   classLimit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).optional(),

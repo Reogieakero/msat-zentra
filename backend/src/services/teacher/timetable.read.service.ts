@@ -104,6 +104,7 @@ export async function getTeacherLoad(
 ) {
   const termId = ctx.termId;
   const empty = {
+    linked: true,
     classes: [],
     meetupDays: {} as Record<string, number[]>,
     slots: [],
@@ -113,7 +114,7 @@ export async function getTeacherLoad(
   if (!termId) return empty;
 
   const loadTermId = opts.strictTerm ? termId : await resolveLoadTermId(ctx.userId, termId);
-  const [classes, slots, configRow, noClass] = await Promise.all([
+  const [classes, slots, configRow, noClass, teacherName] = await Promise.all([
     resolveTeacherClassPairs(ctx.userId, termId, { strictTerm: opts.strictTerm }),
     prisma.sectionTimetableEntry.findMany({
       where: {
@@ -137,6 +138,13 @@ export async function getTeacherLoad(
     // no-class declarations for the loaded term, so the Class desk can show a
     // cancelled date instead of a normal timetable.
     noClassContextForTerm(loadTermId),
+    // Link state rides along with the load so the Class desk does not need a
+    // second request to decide between "link your teacher name" and an empty
+    // published grid.
+    prisma.teacherName.findUnique({
+      where: { userId: ctx.userId },
+      select: { id: true },
+    }),
   ]);
 
   const meetupDays: Record<string, number[]> = {};
@@ -151,6 +159,7 @@ export async function getTeacherLoad(
   }
 
   return {
+    linked: teacherName != null,
     classes: classes.map((c) => ({
       subjectId: c.subjectId,
       subjectName: c.subject.name,

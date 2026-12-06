@@ -1798,6 +1798,7 @@ function TemplateInner({ initialView }: { initialView?: TemplateView }) {
                     <ConflictsDock
                       key={conflicts.data.conflicts.map((c) => `${c.teacherNameId}:${c.day}:${c.period}`).join("|")}
                       conflicts={conflicts.data.conflicts}
+                      dayConfig={activeConfig}
                     />
                   ) : null}
 

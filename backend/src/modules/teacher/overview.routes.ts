@@ -25,7 +25,10 @@ router.get(
       const q = req.query as Record<string, unknown>;
       const scopeParam = q.scope;
       const scope =
-        scopeParam === "critical" || scopeParam === "secondary" || scopeParam === "gradebook"
+        scopeParam === "critical" ||
+        scopeParam === "attention" ||
+        scopeParam === "secondary" ||
+        scopeParam === "gradebook"
           ? scopeParam
           : "full";
       const termId = await resolveActiveTermId(req);

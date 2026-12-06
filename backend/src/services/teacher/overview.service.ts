@@ -88,7 +88,7 @@ async function attachSnapshotDates<T extends { studentId: string }>(
 
 export async function getOverview(
   ctx: TeacherContext,
-  scopeParam: "critical" | "secondary" | "gradebook" | "full",
+  scopeParam: "critical" | "attention" | "secondary" | "gradebook" | "full",
   opts?: OverviewListOpts,
 ) {
   const teacherId = ctx.userId;
@@ -96,6 +96,7 @@ export async function getOverview(
 
   const scope = scopeParam;
   const isCriticalOnly = scope === "critical";
+  const isAttentionOnly = scope === "attention";
   const isSecondaryOnly = scope === "secondary";
   const isGradebookOnly = scope === "gradebook";
   const termId = ctx.termId;
@@ -260,6 +261,80 @@ export async function getOverview(
         section: s.section.name,
       });
     }
+  }
+
+  // Attention scope (mobile overview header): the two counts only.
+  // The `secondary` payload exists for the gradebook dashboard and also loads
+  // finals, standings and recent activity; the overview used to pay for all of
+  // that just to read `pendingAssessments`. This walks the same per-section
+  // scoring rule the gradebook uses, without building the payload.
+  if (isAttentionOnly) {
+    const attentionSubjectIds = Array.from(
+      new Set([
+        ...assignments.map((a) => a.subject.id),
+        ...linkedPairs.map((s) => s.subjectId),
+      ]),
+    );
+    const [attentionAssessments, rosterSections] = await Promise.all([
+      prisma.assessment.findMany({
+        where: {
+          gradeComponent: { subjectId: { in: attentionSubjectIds }, termId },
+          OR: [{ sectionId: { in: handledSectionIds } }, { sectionId: null }],
+        },
+        select: {
+          id: true,
+          sectionId: true,
+          gradeComponent: { select: { subjectId: true } },
+          studentGrades: { select: { studentId: true, rosterId: true } },
+        },
+      }),
+      prisma.studentRoster.findMany({
+        where: {
+          sectionId: { in: sectionIds },
+          ...excludeArchivedRosters(archivedLearners),
+        },
+        select: { id: true, sectionId: true },
+      }),
+    ]);
+    const rosterSecById = new Map(
+      rosterSections.map((s) => [`roster:${s.id}`, s.sectionId]),
+    );
+    let attentionPending = 0;
+    for (const as of attentionAssessments) {
+      const subjectId = as.gradeComponent.subjectId;
+      const sectionsForSubject =
+        subjectSectionIds.get(subjectId) ?? new Set<string>();
+      // Scoped rows are only visible in their own section; legacy NULL rows
+      // stay visible in every section teaching the subject.
+      const visibleSections = as.sectionId
+        ? sectionsForSubject.has(as.sectionId)
+          ? [as.sectionId]
+          : []
+        : [...sectionsForSubject];
+      if (visibleSections.length === 0) continue;
+      const scoredBySection = new Map<string, number>();
+      for (const g of as.studentGrades) {
+        const key =
+          g.studentId ?? (g.rosterId ? `roster:${g.rosterId}` : null);
+        const sec = key
+          ? key.startsWith("roster:")
+            ? rosterSecById.get(key)
+            : studentSecById.get(key)
+          : undefined;
+        if (!sec || !sectionsForSubject.has(sec)) continue;
+        if (as.sectionId && sec !== as.sectionId) continue;
+        scoredBySection.set(sec, (scoredBySection.get(sec) ?? 0) + 1);
+      }
+      // One row per visible section; any row that is not fully scored makes
+      // the assessment pending (the same rule as the gradebook status).
+      const pending = visibleSections.some((sectionId) => {
+        const students = countBySection.get(sectionId) ?? 0;
+        const scored = scoredBySection.get(sectionId) ?? 0;
+        return scored === 0 || !(students > 0 && scored >= students);
+      });
+      if (pending) attentionPending += 1;
+    }
+    return { pendingAssessments: attentionPending, openFlags };
   }
 
   // Every teacher (master included) is restricted to timetable-linked

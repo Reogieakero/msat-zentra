@@ -127,12 +127,22 @@ export async function listFlags(ctx: TeacherContext, query: FlagListQuery) {
 
 export interface FlagOptionsQuery {
   termId: string | null;
+  /**
+   * `advisory` narrows the payload to the sections this teacher advises.
+   * Bama anecdotal filing is adviser-only (`createRecord` rejects any other
+   * section), so the picker must never offer learners from sections the
+   * teacher merely teaches a subject in.
+   */
+  scope?: "advisory";
 }
 
 export async function getFlagOptions(ctx: TeacherContext, query: FlagOptionsQuery) {
   const teacherId = ctx.userId;
   const { assignedSectionIds, advisedSectionIds } = await teacherScope(teacherId);
-  const sectionIds = Array.from(new Set([...assignedSectionIds, ...advisedSectionIds]));
+  const advisoryOnly = query.scope === "advisory";
+  const sectionIds = advisoryOnly
+    ? advisedSectionIds
+    : Array.from(new Set([...assignedSectionIds, ...advisedSectionIds]));
 
   const scopeTermId = query.termId;
   const termFilter = scopeTermId ? { termId: scopeTermId } : {};
@@ -157,7 +167,11 @@ export async function getFlagOptions(ctx: TeacherContext, query: FlagOptionsQuer
       orderBy: { fullName: "asc" },
     }),
     prisma.teacherSubjectAssignment.findMany({
-      where: { teacherId, ...termFilter },
+      where: {
+        teacherId,
+        ...termFilter,
+        ...(advisoryOnly ? { sectionId: { in: advisedSectionIds } } : {}),
+      },
       include: {
         subject: { select: { id: true, name: true } },
         section: { select: { id: true, name: true } },
@@ -165,8 +179,13 @@ export async function getFlagOptions(ctx: TeacherContext, query: FlagOptionsQuer
       },
     }),
 
+    // Section-wide class list, across the whole school year: the picker must
+    // offer every subject the section actually has in its timetable, so both
+    // the assignment rows and the timetable rows ignore the term filter here
+    // (dedup is by section+subject below). A report's term is resolved by the
+    // server; the picked row only needs to identify the class.
     prisma.teacherSubjectAssignment.findMany({
-      where: { sectionId: { in: sectionIds }, ...termFilter },
+      where: { sectionId: { in: sectionIds } },
       include: {
         subject: { select: { id: true, name: true } },
         section: { select: { id: true, name: true } },
@@ -176,12 +195,12 @@ export async function getFlagOptions(ctx: TeacherContext, query: FlagOptionsQuer
       orderBy: [{ sectionId: "asc" }, { subject: { name: "asc" } }],
     }),
 
-    // Timetable fallback: sections whose subjects live only as approved
-    // timetable entries (no assignment rows) still need class options, or
-    // pickers like Bama chat block every student in that section with
-    // "No classes found". Same union pattern as attendance offerings.
+    // Every subject placed in a section's timetable is a class option, even
+    // before the grid is published (DRAFT/SUBMITTED): the admin grid shows it
+    // and the teacher reports against it, so filtering by status hid subjects
+    // like English that were added after the last publish.
     prisma.sectionTimetableEntry.findMany({
-      where: { sectionId: { in: sectionIds }, status: { in: ["APPROVED", "SUBMITTED"] }, ...termFilter },
+      where: { sectionId: { in: sectionIds } },
       select: {
         subjectId: true,
         sectionId: true,
@@ -195,18 +214,41 @@ export async function getFlagOptions(ctx: TeacherContext, query: FlagOptionsQuer
   ]);
 
   const registeredLrns = new Set(profiles.map((s) => s.lrn));
-  // Assignment rows keep priority: timetable entries only fill sections
-  // with zero assignment rows, so existing data never dupes or changes.
-  const sectionsWithAssignments = new Set(sectionClasses.map((a) => a.section.id));
-  const seenPairs = new Set(sectionClasses.map((a) => `${a.section.id}|${a.subject.id}`));
-  const timetableFallback = [];
+  // The class picker offers every subject that is actually in the section —
+  // assignment rows first, then timetable entries for pairs the section has
+  // no assignment row for. Dedup is by section+subject (a subject taught in
+  // several terms is still one class in the picker), so a section with
+  // assignments for some subjects still surfaces the timetable-only ones.
+  const seenPairs = new Set<string>();
+  const sectionClassRows: {
+    subjectId: string;
+    subjectName: string;
+    sectionId: string;
+    sectionName: string;
+    termId: string;
+    termNumber: number;
+    ownerName: string;
+  }[] = [];
+  for (const a of sectionClasses) {
+    const pair = `${a.section.id}|${a.subject.id}`;
+    if (seenPairs.has(pair)) continue;
+    seenPairs.add(pair);
+    sectionClassRows.push({
+      subjectId: a.subject.id,
+      subjectName: a.subject.name,
+      sectionId: a.section.id,
+      sectionName: a.section.name,
+      termId: a.term.id,
+      termNumber: a.term.termNumber,
+      ownerName: a.teacher.fullName,
+    });
+  }
   for (const t of timetableEntries) {
     if (!t.subject || !t.section || !t.term) continue;
-    if (sectionsWithAssignments.has(t.sectionId)) continue;
     const pair = `${t.sectionId}|${t.subjectId}`;
     if (seenPairs.has(pair)) continue;
     seenPairs.add(pair);
-    timetableFallback.push({
+    sectionClassRows.push({
       subjectId: t.subject.id,
       subjectName: t.subject.name,
       sectionId: t.section.id,
@@ -245,18 +287,7 @@ export async function getFlagOptions(ctx: TeacherContext, query: FlagOptionsQuer
       termId: a.term.id,
       termNumber: a.term.termNumber,
     })),
-    sectionClasses: [
-      ...sectionClasses.map((a) => ({
-        subjectId: a.subject.id,
-        subjectName: a.subject.name,
-        sectionId: a.section.id,
-        sectionName: a.section.name,
-        termId: a.term.id,
-        termNumber: a.term.termNumber,
-        ownerName: a.teacher.fullName,
-      })),
-      ...timetableFallback,
-    ],
+    sectionClasses: sectionClassRows,
   };
 }
 

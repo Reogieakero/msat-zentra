@@ -54,6 +54,17 @@ export async function createRecord(ctx: AnecdotalContext, input: CreateRecordInp
     if (!entry || entry.sectionId !== String(input.sectionId)) {
       throw new AppError(404, "STUDENT_NOT_FOUND", "Student not found in this section");
     }
+  } else {
+    // The account learner must actually belong to the section being filed
+    // against — otherwise an adviser could file for a learner in another
+    // adviser's section by sending that section's id.
+    const profile = await prisma.studentProfile.findUnique({
+      where: { userId: rawStudentId },
+      select: { sectionId: true },
+    });
+    if (!profile || profile.sectionId !== String(input.sectionId)) {
+      throw new AppError(404, "STUDENT_NOT_FOUND", "Student not found in this section");
+    }
   }
 
   // The filing term is the caller's resolved scope only — a client-supplied

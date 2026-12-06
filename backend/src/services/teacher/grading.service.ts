@@ -19,6 +19,7 @@ import {
   refreshFinals,
 } from "../../modules/teacher/grading.repository.js";
 import type { TeacherContext } from "./teacher.types.js";
+import type { ArchivedLearnerIds } from "../../lib/learnerVisibility.js";
 import { admCaseSnapshot } from "../adm/attendancePolicy.js";
 
 export interface GradingContext extends TeacherContext {
@@ -189,6 +190,257 @@ export async function getClassWorkspace(ctx: GradingContext, assignmentId: strin
         ),
       })),
     })),
+  };
+}
+
+type ClassAssignment = Awaited<ReturnType<typeof assertAssignment>>;
+
+function classAssignmentView(a: ClassAssignment) {
+  return {
+    id: a.id,
+    subjectId: a.subject.id,
+    subjectCode: a.subject.code,
+    subjectName: a.subject.name,
+    subjectCategory: a.subject.category,
+    sectionId: a.section.id,
+    sectionName: a.section.name,
+    gradeLevel: a.section.gradeLevel,
+    termId: a.term.id,
+    termNumber: a.term.termNumber,
+    schoolYear: a.term.schoolYear.name,
+  };
+}
+
+/** Shared gate for the light class reads: term grant + assignment scope. */
+async function resolveClassScope(ctx: GradingContext, assignmentId: string) {
+  const termId = ctx.resolvedTermId;
+  if (!termId) {
+    throw new AppError(400, "NO_ACTIVE_TERM", "No active term selected");
+  }
+  const termGrant = await findTeacherTermGrant(ctx.userId, termId);
+  if (!termGrant) {
+    throw new AppError(403, "TERM_NOT_VERIFIED", "Enter this term on the classes page first");
+  }
+  const a = await assertAssignment(ctx.userId, assignmentId, termId);
+  const archivedLearners = await archivedAdvisoryLearnerIds();
+  return { a, archivedLearners };
+}
+
+/**
+ * Roster-only read for the class list: identity + ADM flag, no components,
+ * assessments, scores or finals. Keeps that screen's 20s poll cheap.
+ */
+export async function getClassRoster(ctx: GradingContext, assignmentId: string) {
+  const { a, archivedLearners } = await resolveClassScope(ctx, assignmentId);
+  const [profiles, rosterEntries] = await Promise.all([
+    prisma.studentProfile.findMany({
+      where: { sectionId: a.section.id, ...excludeArchivedProfiles(archivedLearners) },
+      select: {
+        userId: true,
+        lrn: true,
+        user: { select: { fullName: true } },
+      },
+      orderBy: { user: { fullName: "asc" } },
+    }),
+    prisma.studentRoster.findMany({
+      where: { sectionId: a.section.id, ...excludeArchivedRosters(archivedLearners) },
+      select: { id: true, lrn: true, fullName: true },
+      orderBy: { fullName: "asc" },
+    }),
+  ]);
+  const registeredLrns = new Set(profiles.map((p) => p.lrn));
+  const rosterOnly = rosterEntries.filter((r) => !registeredLrns.has(r.lrn));
+  const admByStudent = profiles.length
+    ? await admCaseSnapshot(a.termId, profiles.map((p) => p.userId))
+    : new Map<string, { exempt: boolean; stage: string }>();
+
+  const students = [
+    ...profiles.map((p) => ({
+      id: p.userId,
+      name: p.user.fullName,
+      lrn: p.lrn,
+      hasAccount: true as const,
+      isAdm: admByStudent.get(p.userId)?.exempt ?? false,
+      admStage: admByStudent.get(p.userId)?.stage ?? null,
+      final: null,
+    })),
+    ...rosterOnly.map((r) => ({
+      id: `roster:${r.id}`,
+      name: r.fullName,
+      lrn: r.lrn,
+      hasAccount: false as const,
+      isAdm: false,
+      admStage: null,
+      final: null,
+    })),
+  ].sort((x, y) => x.name.localeCompare(y.name));
+
+  return { assignment: classAssignmentView(a), students };
+}
+
+/**
+ * Assessment catalog only (no scores, no learner rows) for the Assessments
+ * screen. Same `components` shape as the full workspace so the shared
+ * `ClassRecord` parser stays unchanged.
+ */
+export async function getClassAssessments(ctx: GradingContext, assignmentId: string) {
+  const { a } = await resolveClassScope(ctx, assignmentId);
+  const components = await prisma.gradeComponent.findMany({
+    where: { subjectId: a.subjectId, termId: a.termId },
+    select: {
+      id: true,
+      componentType: true,
+      weightPercentage: true,
+      assessments: {
+        where: { OR: [{ sectionId: a.section.id }, { sectionId: null }] },
+        select: {
+          id: true,
+          title: true,
+          maxScore: true,
+          dateGiven: true,
+          audience: true,
+        },
+        orderBy: { dateGiven: "asc" },
+      },
+    },
+    orderBy: { componentType: "asc" },
+  });
+
+  return {
+    assignment: classAssignmentView(a),
+    students: [],
+    components: components.map((c) => ({
+      id: c.id,
+      type: c.componentType,
+      label: COMPONENT_LABELS[c.componentType] ?? c.componentType,
+      weight: c.weightPercentage,
+      assessments: c.assessments.map((as) => ({
+        id: as.id,
+        title: as.title,
+        maxScore: as.maxScore,
+        dateGiven: as.dateGiven.toISOString().slice(0, 10),
+        audience: as.audience,
+        scores: {},
+      })),
+    })),
+  };
+}
+
+/**
+ * One assessment + its scores only, for the score-entry screen (the full
+ * workspace would ship every other assessment's scores too).
+ */
+export async function getClassAssessmentRoster(
+  ctx: GradingContext,
+  assignmentId: string,
+  assessmentId: string,
+) {
+  const { a, archivedLearners } = await resolveClassScope(ctx, assignmentId);
+  const [profiles, rosterEntries, assessment] = await Promise.all([
+    prisma.studentProfile.findMany({
+      where: { sectionId: a.section.id, ...excludeArchivedProfiles(archivedLearners) },
+      select: {
+        userId: true,
+        lrn: true,
+        user: { select: { fullName: true } },
+      },
+      orderBy: { user: { fullName: "asc" } },
+    }),
+    prisma.studentRoster.findMany({
+      where: { sectionId: a.section.id, ...excludeArchivedRosters(archivedLearners) },
+      select: { id: true, lrn: true, fullName: true },
+      orderBy: { fullName: "asc" },
+    }),
+    prisma.assessment.findFirst({
+      where: {
+        id: assessmentId,
+        gradeComponent: { subjectId: a.subjectId, termId: a.termId },
+      },
+      select: {
+        id: true,
+        title: true,
+        maxScore: true,
+        dateGiven: true,
+        audience: true,
+        sectionId: true,
+        gradeComponent: {
+          select: { id: true, componentType: true, weightPercentage: true },
+        },
+        studentGrades: {
+          select: { studentId: true, rosterId: true, rawScore: true },
+        },
+      },
+    }),
+  ]);
+
+  if (!assessment || (assessment.sectionId && assessment.sectionId !== a.section.id)) {
+    throw new AppError(404, "ASSESSMENT_NOT_FOUND", "Assessment not found");
+  }
+
+  const registeredLrns = new Set(profiles.map((p) => p.lrn));
+  const rosterOnly = rosterEntries.filter((r) => !registeredLrns.has(r.lrn));
+  const sectionStudentKeys = new Set<string>([
+    ...profiles.map((p) => p.userId),
+    ...rosterOnly.map((r) => `roster:${r.id}`),
+  ]);
+  const admByStudent = profiles.length
+    ? await admCaseSnapshot(a.termId, profiles.map((p) => p.userId))
+    : new Map<string, { exempt: boolean; stage: string }>();
+
+  const students = [
+    ...profiles.map((p) => ({
+      id: p.userId,
+      name: p.user.fullName,
+      lrn: p.lrn,
+      hasAccount: true as const,
+      isAdm: admByStudent.get(p.userId)?.exempt ?? false,
+      admStage: admByStudent.get(p.userId)?.stage ?? null,
+      final: null,
+    })),
+    ...rosterOnly.map((r) => ({
+      id: `roster:${r.id}`,
+      name: r.fullName,
+      lrn: r.lrn,
+      hasAccount: false as const,
+      isAdm: false,
+      admStage: null,
+      final: null,
+    })),
+  ].sort((x, y) => x.name.localeCompare(y.name));
+
+  return {
+    assignment: classAssignmentView(a),
+    students,
+    components: [
+      {
+        id: assessment.gradeComponent.id,
+        type: assessment.gradeComponent.componentType,
+        label:
+          COMPONENT_LABELS[assessment.gradeComponent.componentType] ??
+          assessment.gradeComponent.componentType,
+        weight: assessment.gradeComponent.weightPercentage,
+        assessments: [
+          {
+            id: assessment.id,
+            title: assessment.title,
+            maxScore: assessment.maxScore,
+            dateGiven: assessment.dateGiven.toISOString().slice(0, 10),
+            audience: assessment.audience,
+            scores: Object.fromEntries(
+              assessment.studentGrades
+                .filter((g) => {
+                  const key = g.rosterId ? `roster:${g.rosterId}` : (g.studentId as string);
+                  return sectionStudentKeys.has(key);
+                })
+                .map((g) => [
+                  g.rosterId ? `roster:${g.rosterId}` : (g.studentId as string),
+                  g.rawScore,
+                ]),
+            ),
+          },
+        ],
+      },
+    ],
   };
 }
 
