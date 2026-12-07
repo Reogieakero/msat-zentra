@@ -53,6 +53,7 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   User: 'User',
   LoginEvent: 'LoginEvent',
+  EmailVerification: 'EmailVerification',
   StudentProfile: 'StudentProfile',
   ParentProfile: 'ParentProfile',
   ParentStudentLink: 'ParentStudentLink',
@@ -156,6 +157,20 @@ export const LoginEventScalarFieldEnum = {
 } as const
 
 export type LoginEventScalarFieldEnum = (typeof LoginEventScalarFieldEnum)[keyof typeof LoginEventScalarFieldEnum]
+
+
+export const EmailVerificationScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
+  purpose: 'purpose',
+  codeHash: 'codeHash',
+  attempts: 'attempts',
+  expiresAt: 'expiresAt',
+  consumedAt: 'consumedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type EmailVerificationScalarFieldEnum = (typeof EmailVerificationScalarFieldEnum)[keyof typeof EmailVerificationScalarFieldEnum]
 
 
 export const StudentProfileScalarFieldEnum = {

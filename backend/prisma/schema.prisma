@@ -343,6 +343,25 @@ model LoginEvent {
   @@index([kind, occurredAt])
 }
 
+/// Short-lived email codes. Teacher sign-up proves ownership of the email before
+/// the account row exists, so the code lives here rather than on `User` (which
+/// starts its life as "pending admin approval", a different state). Codes are
+/// stored as argon2 hashes, expire after 10 minutes, and are single-use.
+model EmailVerification {
+  id         String    @id @default(uuid())
+  email      String
+  /// "teacher_signup" today; kept as text so other flows can reuse the table.
+  purpose    String
+  codeHash   String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([email, purpose, createdAt])
+  @@index([expiresAt])
+}
+
 model StudentProfile {
   userId       String     @id
   lrn          String     @unique

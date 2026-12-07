@@ -97,7 +97,7 @@ function versionFileName(v: Sf10Version, lrn: string): string {
 /** Save a stored file under an explicit name (asks the browser to download it). */
 async function saveUrlAs(url: string, nameBase: string): Promise<void> {
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Download failed (${res.status})`);
+  if (!res.ok) throw new Error("The file could not be downloaded. Try again in a moment.");
   const blob = await res.blob();
   const pathname = (() => {
     try {

@@ -2,11 +2,21 @@ import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
 import { writeAudit } from "../../lib/audit.js";
 import { fanoutNotification, fanoutToRole, notifyLearnerAudience } from "../../lib/notify.js";
-import { canTransition, evaluateAdmEligibility, type AdmStage } from "../adm.js";
+import {
+  ADM_STAGE_FLOW,
+  canTransition,
+  evaluateAdmEligibility,
+  type AdmStage,
+} from "../adm.js";
 import { actorName, ensureAdmForm } from "../../modules/adm/adm.repository.js";
 import type { AdmContext } from "./adm.types.js";
 import { recomputeRisk } from "../risk.js";
 import { logger } from "../../lib/pino.js";
+
+const STAGE_LABEL = new Map(
+  ADM_STAGE_FLOW.map((stage) => [stage.stage, stage.label]),
+);
+const stageLabelOf = (stage: AdmStage) => STAGE_LABEL.get(stage) ?? stage;
 
 const ROLE_FOR_STAGE: Record<AdmStage, string[]> = {
   anecdotal: ["adviser"],
@@ -39,7 +49,12 @@ export async function advanceStage(ctx: AdmContext, profileId: string, target: A
   const profile = await prisma.admLearnerProfile.findUnique({
     where: { id: profileId },
     include: {
-      student: { select: { user: { select: { fullName: true } } } },
+      student: {
+        select: {
+          sectionId: true,
+          user: { select: { fullName: true } },
+        },
+      },
       referral: { select: { id: true, referredBy: true, consultReviewer: true } },
       forms: { select: { formType: true, status: true } },
       parentMeetings: { select: { attended: true } },
@@ -70,14 +85,42 @@ export async function advanceStage(ctx: AdmContext, profileId: string, target: A
   // A case can only be completed once every released module is submitted —
   // the coordinator must not close enrollment monitoring early. Enforced
   // here so the rule holds for any caller, not just the board button.
+  //
+  // The count must match what the desk shows: the case's own AdmModule rows
+  // PLUS the section-wide ADM modules the adviser released from the Modules
+  // desk (`kind: "adm"`). Counting only `profile.modules` refused completion
+  // for a learner whose answers all live on the section board, even though
+  // the monitoring view listed every one of them as submitted.
   if (target === "completion") {
-    const totalModules = profile.modules.length;
-    const submittedModules = profile.modules.filter((m) => m.submitted).length;
+    const sectionModules = profile.student.sectionId
+      ? await prisma.advisoryModule.findMany({
+          where: {
+            sectionId: profile.student.sectionId,
+            kind: "adm",
+            ...(profile.termId ? { termId: profile.termId } : {}),
+          },
+          select: { id: true },
+        })
+      : [];
+    const sectionSubmitted = sectionModules.length
+      ? await prisma.advisoryModuleSubmission.count({
+          where: {
+            moduleId: { in: sectionModules.map((m) => m.id) },
+            studentId: profile.studentId,
+            submitted: true,
+          },
+        })
+      : 0;
+    const totalModules = profile.modules.length + sectionModules.length;
+    const submittedModules =
+      profile.modules.filter((m) => m.submitted).length + sectionSubmitted;
     if (totalModules === 0 || submittedModules < totalModules) {
       throw new AppError(
         409,
         "ADM_MODULES_INCOMPLETE",
-        "All modules must be submitted before this case can be completed"
+        totalModules === 0
+          ? "This case cannot be completed yet — no modules have been released to the learner."
+          : `All released modules must be submitted first — ${submittedModules} of ${totalModules} are in.`,
       );
     }
   }
@@ -136,13 +179,13 @@ export async function advanceStage(ctx: AdmContext, profileId: string, target: A
     actionType: "adm_edit",
     sourceTable: "adm_learner_profiles",
     sourceId: profile.id,
-    reason: `ADM stage advanced to ${target}`,
+    reason: `ADM stage advanced to ${stageLabelOf(target)}`,
     oldValue: { stage: profile.stage },
     newValue: { stage: target },
   });
 
   const studentName = profile.student?.user?.fullName ?? "your student";
-  const stageWords = target.replace(/_/g, " ");
+  const stageWords = stageLabelOf(target);
   const actor = await actorName(ctx.userId);
   if (profile.referral && profile.referral.referredBy !== ctx.userId) {
     void fanoutNotification({

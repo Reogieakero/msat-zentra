@@ -1,0 +1,191 @@
+/* Product film player — same paper material as the rest of the landing: one
+   amber accent, 1px hairline frame, 16px radius, micro-motion 120–180ms. */
+
+.frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(ellipse 70% 70% at 50% 0%, #1f1a15, #0c0a09 70%);
+  box-shadow: var(--shadow-card);
+  isolation: isolate;
+}
+
+.frame::after {
+  /* Inner hairline so the dark frame still reads on a warm page. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #0c0a09;
+}
+
+.topBar {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.status,
+.duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 24px;
+  padding: 0 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(12, 10, 9, 0.55);
+  backdrop-filter: blur(8px);
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+
+.status[data-live="true"] .pulse {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.24);
+}
+
+.bigPlay {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: rgba(12, 10, 9, 0.45);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 160ms ease-out;
+}
+
+.bigPlay:hover {
+  background: rgba(12, 10, 9, 0.6);
+}
+
+.controls {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.soundHint {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 0.6rem;
+  margin-right: 0.15rem;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  backdrop-filter: blur(8px);
+  color: #fde68a;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  animation: hintIn 180ms ease-out both;
+}
+
+@keyframes hintIn {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(12, 10, 9, 0.55);
+  backdrop-filter: blur(8px);
+  color: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out,
+    color 140ms ease-out;
+}
+
+.control:hover {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(12, 10, 9, 0.72);
+  color: var(--accent-line);
+}
+
+.control:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .frame {
+    border-radius: var(--radius);
+  }
+
+  .topBar {
+    top: 0.55rem;
+    left: 0.55rem;
+    right: 0.55rem;
+  }
+
+  .controls {
+    right: 0.55rem;
+    bottom: 0.55rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .control,
+  .bigPlay {
+    transition: none;
+  }
+
+  .soundHint {
+    animation: none;
+  }
+}

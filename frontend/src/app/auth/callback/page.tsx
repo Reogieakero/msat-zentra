@@ -87,7 +87,9 @@ export default function GoogleCallbackPage() {
 
         if (!res.ok) {
           throw new Error(
-            payload.error?.message ?? payload.message ?? `Sign-in failed (${res.status}).`,
+            payload.error?.message ??
+              payload.message ??
+              "We could not finish signing you in. Go back and try again.",
           );
         }
 

@@ -1,4 +1,5 @@
-import axios, { type AxiosInstance } from "axios";
+import axios, { isAxiosError, type AxiosInstance } from "axios";
+import { friendlyErrorMessage } from "@/lib/api/errorText";
 import { decodeTokenIdentity, canSteerTermRole } from "@/lib/auth/roles";
 import { clearTermStorage, readStoredTerm, type StoredTerm } from "@/lib/term/termStorage";
 import { isRealtimeFresh } from "@/lib/api/fresh";
@@ -58,6 +59,12 @@ apiClient.interceptors.response.use(
         refreshPromise = null;
         surfaceSessionExpired();
       }
+    }
+    // Rewrite Axios's transport text once, here: every desk reads
+    // `err.message`, so "Request failed with status code 409" would otherwise
+    // reach the user. The server's own explanation wins when it sent one.
+    if (isAxiosError(error)) {
+      (error as { message: string }).message = friendlyErrorMessage(error);
     }
     return Promise.reject(error);
   },

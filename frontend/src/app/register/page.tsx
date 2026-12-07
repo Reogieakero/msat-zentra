@@ -5,13 +5,14 @@ import Link from "next/link";
 import { BadgeCheck, Briefcase, MailCheck, UserRoundCheck } from "lucide-react";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { GoogleButton } from "@/components/auth/GoogleButton";
+import { Button } from "@/components/ui/button";
 import styles from "./register.module.css";
 
 const STEPS = [
   {
     icon: MailCheck,
-    title: "Pick your Google account",
-    text: "Zentra reads the verified email and name from it — no password to remember.",
+    title: "Choose how to sign up",
+    text: "Use a Google account, or an email and password with a code to confirm the address.",
   },
   {
     icon: UserRoundCheck,
@@ -53,8 +54,8 @@ export default function RegisterPage() {
           <div>
             <h1 className={styles.title}>Teacher sign up</h1>
             <p className={styles.subtitle}>
-              Teacher accounts are created with a Google account and verified by the school
-              administrator.
+              Sign up with a Google account or an email and password. The school administrator
+              verifies every teacher account.
             </p>
           </div>
         </header>
@@ -72,6 +73,16 @@ export default function RegisterPage() {
           className={styles.google}
           onError={(message) => message && setNotice(message)}
         />
+
+        <div className={styles.divider} aria-hidden="true">
+          <span className={styles.dividerLine} />
+          <span className={styles.dividerText}>or</span>
+          <span className={styles.dividerLine} />
+        </div>
+
+        <Button asChild variant="outline" size="lg" className={styles.manual}>
+          <Link href="/register/teacher/email">Sign up with email &amp; password</Link>
+        </Button>
 
         <ol className={styles.steps}>
           {STEPS.map((step, index) => {

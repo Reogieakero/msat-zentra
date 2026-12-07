@@ -25,7 +25,24 @@ export interface JwtSignupPayload {
   type: "signup";
 }
 
+/**
+ * Proof that a teacher sign-up's email was verified by a code. It carries the
+ * email (there is no `User` row yet) and only authorises the details step that
+ * creates the pending account. Single-use in practice: once the account exists
+ * the email is taken, so a replay cannot create a second one.
+ */
+export type EmailProofPurpose = "teacher_signup" | "password_reset";
+
+export interface JwtEmailProofPayload {
+  sub: string;
+  email: string;
+  purpose: EmailProofPurpose;
+  type: "email_proof";
+}
+
 export const SIGNUP_TOKEN_TTL_SECONDS = 30 * 60;
+
+export const EMAIL_PROOF_TTL_SECONDS = 30 * 60;
 
 export function signAccess(payload: Omit<JwtAccessPayload, "type">): string {
   const env = getEnv();
@@ -90,5 +107,28 @@ export function verifySignupToken(token: string): JwtSignupPayload {
   const env = getEnv();
   const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET) as JwtSignupPayload;
   if (decoded.type !== "signup") throw new Error("Invalid token type");
+  return decoded;
+}
+
+export function signEmailProofToken(email: string, purpose: EmailProofPurpose): string {
+  const env = getEnv();
+  return jwt.sign({ sub: email, email, purpose, type: "email_proof" }, env.JWT_ACCESS_SECRET, {
+    expiresIn: EMAIL_PROOF_TTL_SECONDS,
+  } as jwt.SignOptions);
+}
+
+export function verifyEmailProofToken(
+  token: string,
+  expectedPurpose: EmailProofPurpose,
+): JwtEmailProofPayload {
+  const env = getEnv();
+  const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET) as JwtEmailProofPayload;
+  if (
+    decoded.type !== "email_proof" ||
+    !decoded.email ||
+    decoded.purpose !== expectedPurpose
+  ) {
+    throw new Error("Invalid token type");
+  }
   return decoded;
 }

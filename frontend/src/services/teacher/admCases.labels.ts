@@ -68,8 +68,8 @@ export const ADM_STAGES: {
   {
     stage: "enrollment_monitoring",
     order: 7,
-    label: "Modules Completed & Returned",
-    journey: "Live monitoring",
+    label: "Monitoring",
+    journey: "Monitoring",
     owner: "Student",
     principalAction: false,
     description: "Student completes the modules; Coordinator / Teacher track progress.",

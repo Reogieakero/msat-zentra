@@ -32,6 +32,51 @@ export const registerSchema = z.object({
   department: z.string().trim().max(80).optional(),
 });
 
+/**
+ * Teacher self sign-up in three requests: prove the email with a code, then
+ * submit the personal details. The account is only created by the last step, so
+ * nothing half-built reaches the administrator's approval queue.
+ */
+export const teacherSignupStartSchema = z.object({
+  email: z.string().email(),
+});
+
+export const teacherSignupVerifySchema = z.object({
+  email: z.string().email(),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code from the email."),
+});
+
+export const teacherSignupCompleteSchema = z.object({
+  proofToken: z.string().min(1),
+  password: z.string().min(8),
+  fullName: z.string().trim().min(1).max(120),
+  suffix: suffixField,
+  contactNumber: contactNumberField,
+  employeeId: z.string().trim().max(40).optional(),
+  department: z.string().trim().max(80).optional(),
+});
+
+/** Forgot password: the code proves the email before a new password is set. */
+export const forgotPasswordSchema = z.object({
+  email: z.string().email(),
+});
+
+export const passwordResetVerifySchema = z.object({
+  email: z.string().email(),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code from the email."),
+});
+
+export const passwordResetSchema = z.object({
+  proofToken: z.string().min(1),
+  password: z.string().min(8),
+});
+
 export const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),

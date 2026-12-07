@@ -14,40 +14,6 @@ import styles from "./LandingPage.module.css";
 export function LandingPage() {
   const fillRef = React.useRef<HTMLSpanElement | null>(null);
 
-  // Landing ambience. Browsers block audio before a gesture, so this tries to
-  // autoplay straight away and otherwise plays on the visitor's first
-  // interaction. Unmounting (signing in / leaving `/`) stops it.
-  React.useEffect(() => {
-    const audio = new Audio("/sounds/landing.mp3");
-    audio.loop = true;
-    audio.volume = 0.45;
-
-    const removeGestureListeners = () => {
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
-      window.removeEventListener("touchstart", unlock);
-    };
-    const unlock = () => {
-      void audio.play().then(removeGestureListeners).catch(() => {});
-    };
-
-    void audio
-      .play()
-      .then(removeGestureListeners)
-      .catch(() => {
-        window.addEventListener("pointerdown", unlock);
-        window.addEventListener("keydown", unlock);
-        window.addEventListener("touchstart", unlock);
-      });
-
-    return () => {
-      removeGestureListeners();
-      audio.pause();
-      audio.removeAttribute("src");
-      audio.load();
-    };
-  }, []);
-
   React.useEffect(() => {
     let raf = 0;
     // The rail is written straight to the DOM: a state update per scroll frame

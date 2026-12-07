@@ -19,7 +19,7 @@ export const ADM_STAGE_OPTIONS: { value: GuidanceAdmStageFilter; label: string }
   { value: "home_visitation", label: "Home visitation" },
   { value: "certification", label: "Recommendation & certification" },
   { value: "principal_approval", label: "Principal approval" },
-  { value: "enrollment_monitoring", label: "Enrollment monitoring" },
+  { value: "enrollment_monitoring", label: "Monitoring" },
   { value: "completion", label: "Completed" },
 ];
 

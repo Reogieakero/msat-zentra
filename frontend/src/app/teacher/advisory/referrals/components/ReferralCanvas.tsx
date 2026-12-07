@@ -123,7 +123,7 @@ const ADM_PIPELINE_META: {
   {
     stage: "enrollment_monitoring",
     order: 7,
-    label: "Modules Completed & Returned",
+    label: "Monitoring",
     owner: "Student",
     principalAction: false,
     description: "Student completes the modules; Coordinator / Teacher track progress.",

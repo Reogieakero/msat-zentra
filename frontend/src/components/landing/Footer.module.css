@@ -29,6 +29,13 @@
   color: var(--accent-deep);
 }
 
+.logo {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+}
+
 .copy {
   margin: 0;
   font-size: 0.75rem;

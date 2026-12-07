@@ -51,7 +51,9 @@ export default function CompleteGoogleSignupPage() {
 
       if (!res.ok) {
         throw new Error(
-          payload.error?.message ?? payload.message ?? `Sign up failed (${res.status}).`,
+          payload.error?.message ??
+            payload.message ??
+            "We could not submit your details. Try again in a moment.",
         );
       }
 

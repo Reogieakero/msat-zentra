@@ -1,4 +1,10 @@
 import { prisma } from "../../lib/prisma.js";
+import { ADM_STAGE_FLOW } from "../../services/adm.js";
+
+/** Stage keys → the same plain-language label the case header shows. */
+const ADM_STAGE_LABEL = new Map(
+  ADM_STAGE_FLOW.map((stage) => [stage.stage as string, stage.label]),
+);
 
 export const TIMELINE_DESK_LABELS: Record<string, string> = {
   adm_coordinator: "ADM Coordinator",
@@ -34,6 +40,17 @@ export function friendlyTimelineStep(
     if (note.includes("re-submitted")) {
       return { label: "Re-submitted — the case is pending again.", detail };
     }
+  }
+  // Stage changes are written as "ADM stage advanced to <key>" (older rows hold
+  // the raw key, newer ones the label). Always read back the friendly label so
+  // the case journey never prints "enrollment_monitoring".
+  const advanced = note.match(/^ADM stage advanced to ([a-z_]+)$/i);
+  if (advanced) {
+    const label = ADM_STAGE_LABEL.get(advanced[1].toLowerCase());
+    return {
+      label: `ADM stage advanced to ${label ?? advanced[1].replace(/_/g, " ")}.`,
+      detail: null,
+    };
   }
   if (note !== "") {
     const sentence = note.charAt(0).toUpperCase() + note.slice(1);

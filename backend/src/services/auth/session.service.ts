@@ -182,7 +182,12 @@ export interface LoginInput {
 
 export async function login(input: LoginInput) {
   const { email, password, role, ip } = input;
-  const user = await prisma.user.findUnique({ where: { email } });
+  // Case-insensitive so an address typed with a capital first letter still
+  // reaches the account (Google already lowercases its emails; teacher sign-up
+  // normalises too, but the login field is free text).
+  const user = await prisma.user.findFirst({
+    where: { email: { equals: email, mode: "insensitive" } },
+  });
   if (!user) throw new AppError(401, "INVALID_CREDENTIALS", "Invalid credentials");
 
   // Web portals still enforce their requested role. Unified sign-in accepts

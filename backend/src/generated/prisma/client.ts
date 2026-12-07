@@ -53,6 +53,14 @@ export type User = Prisma.UserModel
  */
 export type LoginEvent = Prisma.LoginEventModel
 /**
+ * Model EmailVerification
+ * Short-lived email codes. Teacher sign-up proves ownership of the email before
+ * the account row exists, so the code lives here rather than on `User` (which
+ * starts its life as "pending admin approval", a different state). Codes are
+ * stored as argon2 hashes, expire after 10 minutes, and are single-use.
+ */
+export type EmailVerification = Prisma.EmailVerificationModel
+/**
  * Model StudentProfile
  * 
  */

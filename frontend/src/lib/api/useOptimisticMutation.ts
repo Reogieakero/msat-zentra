@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/components/ui/sonner";
+import { friendlyErrorMessage } from "@/lib/api/errorText";
 
 interface OptimisticOptions<TRecord, TVars> {
   /** Exact query key(s) to patch, e.g. [module, resource, ...]. */
@@ -53,7 +54,7 @@ export function useOptimisticMutation<TRecord, TVars = void>({
       context?.snapshots.forEach((snap, i) => {
         queryClient.setQueryData(invalidateKeys[i], snap);
       });
-      toast.error({ title: errorMessage, description: err.message });
+      toast.error({ title: errorMessage, description: friendlyErrorMessage(err) });
     },
   });
 }

@@ -1,8 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import { StatusOverlay } from "./StatusOverlay";
-import { subscribeStatus, type StatusRequest } from "@/lib/errors/status";
+import {
+  isPublicStatusRoute,
+  subscribeStatus,
+  type StatusRequest,
+} from "@/lib/errors/status";
 import { getAccessToken } from "@/lib/api/client";
 import { decodeTokenIdentity } from "@/lib/auth/roles";
 import { homeForRole } from "@/lib/auth/home";
@@ -22,6 +27,7 @@ export function StatusOverlayProvider({
 }) {
   const [request, setRequest] = React.useState<StatusRequest | null>(null);
   const lastKey = React.useRef({ key: "", at: 0 });
+  const pathname = usePathname();
 
   React.useEffect(
     () =>
@@ -71,7 +77,7 @@ export function StatusOverlayProvider({
   return (
     <>
       {children}
-      {request ? (
+      {request && !isPublicStatusRoute(pathname) ? (
         <StatusOverlay
           request={request}
           role={identity?.role ?? null}

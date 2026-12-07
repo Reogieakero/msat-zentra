@@ -36,6 +36,12 @@ const envSchema = z.object({
   TRUST_PROXY: z.string().min(1).optional(),
   // Base64 32-byte key for AES-256-GCM contact-number encryption.
   CONTACT_ENCRYPTION_KEY: z.string().min(1).optional(),
+  // Gmail SMTP for sign-up verification codes. APP_PASSWORD is a Google
+  // "App password" (16 chars, no spaces) — never the account password. When
+  // unset, the code is logged instead of mailed in development, and the
+  // sign-up endpoint answers 503 in production.
+  GMAIL_USER: z.string().email().optional(),
+  APP_PASSWORD: z.string().min(1).optional(),
   // Firebase service-account JSON (raw or base64). Absent => push is a no-op,
   // so local development and CI need no Firebase project.
   FIREBASE_SERVICE_ACCOUNT_JSON: z.string().min(1).optional(),

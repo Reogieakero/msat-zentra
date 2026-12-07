@@ -76,12 +76,15 @@ export function RegisterForm({ role, title, description }: Props) {
           }),
         },
       );
-      let data: { message?: string } = {};
+      let data: { error?: { message?: string }; message?: string } = {};
       const contentType = res.headers.get("content-type") ?? "";
       if (contentType.includes("application/json")) data = await res.json();
 
       if (!res.ok) {
-        const message = data?.message ?? `Sign up failed (${res.status}).`;
+        const message =
+          data.error?.message ??
+          data.message ??
+          "We could not create your account. Check the details and try again.";
         setError(message);
         toast.error({ title: "Sign up failed", description: message });
         return;

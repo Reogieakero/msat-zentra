@@ -74,6 +74,38 @@
   box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3);
 }
 
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.1rem 0;
+}
+
+.dividerLine {
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.dividerText {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.manual {
+  width: 100%;
+  border-color: var(--brand-line, #fde68a);
+  background: var(--brand-soft, #fffbeb);
+  color: var(--brand-deep, #b45309);
+  font-weight: 600;
+}
+
+.manual:hover {
+  border-color: var(--brand, #f59e0b);
+  background: #fef3c7;
+  color: #7c2d12;
+}
+
 .steps {
   display: flex;
   flex-direction: column;

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Asterisk } from "lucide-react";
 import styles from "./Footer.module.css";
 
 export function Footer() {
@@ -9,7 +8,13 @@ export function Footer() {
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <Link href="#overview" className={styles.brand}>
-          <Asterisk size={16} aria-hidden="true" />
+          <img
+            src="/zentra-icon-black.png"
+            alt=""
+            width={18}
+            height={18}
+            className={styles.logo}
+          />
           <span>Zentra</span>
         </Link>
 

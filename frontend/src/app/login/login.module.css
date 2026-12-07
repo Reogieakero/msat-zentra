@@ -184,6 +184,24 @@
   box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
 }
 
+.passwordHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.forgot {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--accent-deep, #b45309);
+  text-decoration: none;
+}
+
+.forgot:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .passwordWrap {
   position: relative;
 }
@@ -317,6 +335,17 @@
   font-size: 0.75rem;
   line-height: 1.5;
   color: var(--faint);
+}
+
+.supportLink {
+  font-weight: 500;
+  color: var(--accent-deep, #b45309);
+  text-decoration: none;
+}
+
+.supportLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .legal {

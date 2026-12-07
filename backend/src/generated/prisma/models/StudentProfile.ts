@@ -727,14 +727,6 @@ export type EnumGradeLevelFieldUpdateOperationsInput = {
   set?: $Enums.GradeLevel
 }
 
-export type IntFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type EnumRiskLevelFieldUpdateOperationsInput = {
   set?: $Enums.RiskLevel
 }

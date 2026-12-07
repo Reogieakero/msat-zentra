@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { GoogleButton } from "@/components/auth/GoogleButton";
 import { setAccessToken } from "@/lib/api/client";
 import { isTeacherRole } from "@/lib/auth/roles";
+import { loginErrorMessage } from "@/lib/auth/loginError";
 import { homeForRole } from "@/lib/auth/home";
 import { useTerm } from "@/lib/term/TermContext";
 import { toast } from "@/components/ui/sonner";
@@ -74,17 +75,18 @@ export function LoginView() {
           body: JSON.stringify({ email, password }),
         },
       );
-      let data: { message?: string; role?: string; accessToken?: string } = {};
+      let data: {
+        error?: { message?: string };
+        message?: string;
+        role?: string;
+        accessToken?: string;
+      } = {};
       const contentType = res.headers.get("content-type") ?? "";
       if (contentType.includes("application/json")) {
         data = await res.json();
       }
       if (!res.ok) {
-        const message =
-          data?.message ??
-          (res.status === 0
-            ? "Cannot reach the server. Check your connection."
-            : `Sign in failed (${res.status}). Check your credentials.`);
+        const message = loginErrorMessage(res.status, data);
         setError(message);
         toast.error({ title: "Sign in failed", description: message });
         return;
@@ -138,7 +140,12 @@ export function LoginView() {
               </div>
 
               <div className={styles.field}>
-                <Label htmlFor="password">Password</Label>
+                <div className={styles.passwordHead}>
+                  <Label htmlFor="password">Password</Label>
+                  <Link href="/login/reset" className={styles.forgot}>
+                    Forgot password?
+                  </Link>
+                </div>
                 <div className={styles.passwordWrap}>
                   <Input
                     id="password"
@@ -230,7 +237,11 @@ export function LoginView() {
           </div>
 
           <p className={styles.support}>
-            Forgot your password? Ask the school ICT office to reset it for you.
+            Forgot your password?{" "}
+            <Link href="/login/reset" className={styles.supportLink}>
+              Reset it with an emailed code
+            </Link>
+            .
           </p>
         </section>
 

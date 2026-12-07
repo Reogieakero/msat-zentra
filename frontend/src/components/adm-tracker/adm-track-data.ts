@@ -65,7 +65,7 @@ export const ADM_TRACK_PIPELINE: AdmTrackPipelineMeta[] = [
   {
     stage: "enrollment_monitoring",
     order: 7,
-    label: "Enrollment Monitoring",
+    label: "Monitoring",
     owner: "ADM Coordinator",
     description: "Coordinator and teacher track attendance and module submissions.",
   },

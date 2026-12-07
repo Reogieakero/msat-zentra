@@ -57,7 +57,7 @@ export const ADM_STAGES: {
   {
     stage: "enrollment_monitoring",
     order: 7,
-    label: "Modules Completed & Returned",
+    label: "Monitoring",
     owner: "Student",
     principalAction: false,
     description: "Student completes the modules; Coordinator / Teacher track progress.",
@@ -78,7 +78,7 @@ export const STAGE_LABELS: Record<string, string> = {
   home_visitation: "Home visitation",
   certification: "Recommendation & certification",
   principal_approval: "Principal approval",
-  enrollment_monitoring: "Enrollment monitoring",
+  enrollment_monitoring: "Monitoring",
   completion: "Completion",
 };
 export const ADM_ORDER = [
@@ -150,7 +150,7 @@ export const ADM_PIPELINE_META: {
   {
     stage: "enrollment_monitoring",
     order: 7,
-    label: "Modules Completed & Returned",
+    label: "Monitoring",
     owner: "Student",
     principalAction: false,
     description: "Student completes the modules; Coordinator / Teacher track progress.",

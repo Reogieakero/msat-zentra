@@ -153,7 +153,7 @@ export const STAGE_LABELS: Record<string, string> = {
   home_visitation: "Home visitation",
   certification: "Recommendation & certification",
   principal_approval: "Principal approval",
-  enrollment_monitoring: "Enrollment monitoring",
+  enrollment_monitoring: "Monitoring",
   completion: "Completion",
 };
 

@@ -14,8 +14,14 @@ import {
   googleCompleteSchema,
   googleCompleteStaffSchema,
   googleExchangeSchema,
+  forgotPasswordSchema,
   loginSchema,
+  passwordResetSchema,
+  passwordResetVerifySchema,
   registerSchema,
+  teacherSignupCompleteSchema,
+  teacherSignupStartSchema,
+  teacherSignupVerifySchema,
 } from "./auth.schemas.js";
 import {
   changePassword,
@@ -29,6 +35,14 @@ import {
   exchangeGoogleSession,
   type GooglePortalRole,
 } from "../../services/auth/google.service.js";
+import {
+  readEmailProofToken,
+  startPasswordReset,
+  startTeacherSignup,
+  verifyPasswordResetCode,
+  verifyTeacherSignup,
+} from "../../services/auth/emailVerification.service.js";
+import { resetPasswordWithProof } from "../../services/auth/passwordReset.service.js";
 import { clearPresence, clientIp, recordLogout } from "../../services/presence.service.js";
 
 const router = Router();
@@ -59,6 +73,107 @@ router.post("/register/:kind", validate("body", registerSchema), async (req, res
       department,
     });
     res.status(201).json(user);
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Teacher sign-up with email + password (the Google flow stays available).
+// Step 1 mails a 6-digit code; step 2 proves the email; step 3 creates the
+// pending account for the administrator to approve.
+router.post(
+  "/register/teacher/start",
+  validate("body", teacherSignupStartSchema),
+  async (req, res, next) => {
+    try {
+      const { email } = req.body as { email: string };
+      const result = await startTeacherSignup(email);
+      res.status(202).json(result);
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+router.post(
+  "/register/teacher/verify",
+  validate("body", teacherSignupVerifySchema),
+  async (req, res, next) => {
+    try {
+      const { email, code } = req.body as { email: string; code: string };
+      const result = await verifyTeacherSignup(email, code);
+      res.json(result);
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+router.post(
+  "/register/teacher/complete",
+  validate("body", teacherSignupCompleteSchema),
+  async (req, res, next) => {
+    try {
+      const { proofToken, password, fullName, suffix, contactNumber, employeeId, department } =
+        req.body as {
+          proofToken: string;
+          password: string;
+          fullName: string;
+          suffix?: string;
+          contactNumber?: string;
+          employeeId?: string;
+          department?: string;
+        };
+      const email = readEmailProofToken(proofToken, "teacher_signup");
+      const user = await register({
+        email,
+        password,
+        fullName,
+        suffix,
+        role: "subject_teacher",
+        contactNumber,
+        employeeId,
+        department,
+      });
+      res.status(201).json(user);
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+// Forgot password, in three requests: mail a code, prove the email, then set a
+// new password. The first step answers the same way whether or not the address
+// has an account, so it cannot be used to probe for registered emails.
+router.post("/password/forgot", validate("body", forgotPasswordSchema), async (req, res, next) => {
+  try {
+    const { email } = req.body as { email: string };
+    const result = await startPasswordReset(email);
+    res.status(202).json(result);
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post(
+  "/password/verify",
+  validate("body", passwordResetVerifySchema),
+  async (req, res, next) => {
+    try {
+      const { email, code } = req.body as { email: string; code: string };
+      const result = await verifyPasswordResetCode(email, code);
+      res.json(result);
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+router.post("/password/reset", validate("body", passwordResetSchema), async (req, res, next) => {
+  try {
+    const { proofToken, password } = req.body as { proofToken: string; password: string };
+    await resetPasswordWithProof(proofToken, password);
+    res.json({ ok: true });
   } catch (e) {
     next(e);
   }

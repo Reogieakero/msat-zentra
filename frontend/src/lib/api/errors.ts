@@ -1,18 +1,11 @@
+import { friendlyErrorMessage } from "./errorText";
+
+/**
+ * Kept for the many call sites that already import it; the logic lives in
+ * `errorText.ts` so raw Axios text ("Request failed with status code 409")
+ * can never reach a toast. `fallback` is only used when the API sent no
+ * explanation of its own.
+ */
 export function apiErrorMessage(err: unknown, fallback?: string): string {
-  if (fallback !== undefined) {
-    if (typeof err === "object" && err !== null && "response" in err) {
-      const data = (
-        err as { response?: { data?: { error?: { message?: string } } } }
-      ).response?.data;
-      if (data?.error?.message) return data.error.message;
-    }
-    return fallback;
-  }
-  if (typeof err === "object" && err !== null) {
-    const data = (err as { response?: { data?: { message?: string } } })
-      .response?.data;
-    if (data?.message) return data.message;
-    if (err instanceof Error) return err.message;
-  }
-  return "Something went wrong. Please try again.";
+  return friendlyErrorMessage(err, fallback);
 }

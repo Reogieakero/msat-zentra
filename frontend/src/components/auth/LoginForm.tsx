@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { setAccessToken } from "@/lib/api/client";
 import { isTeacherRole } from "@/lib/auth/roles";
+import { loginErrorMessage } from "@/lib/auth/loginError";
 import { homeForRole } from "@/lib/auth/home";
 import { GoogleButton } from "./GoogleButton";
 import { useTerm } from "@/lib/term/TermContext";
@@ -69,17 +70,18 @@ export function LoginForm({
           body: JSON.stringify({ email: identifier, password, role }),
         },
       );
-      let data: { message?: string; role?: string; accessToken?: string } = {};
+      let data: {
+        error?: { message?: string };
+        message?: string;
+        role?: string;
+        accessToken?: string;
+      } = {};
       const contentType = res.headers.get("content-type") ?? "";
       if (contentType.includes("application/json")) {
         data = await res.json();
       }
       if (!res.ok) {
-        const message =
-          data?.message ??
-          (res.status === 0
-            ? "Cannot reach the server. Check your connection."
-            : `Sign in failed (${res.status}). Check your credentials.`);
+        const message = loginErrorMessage(res.status, data);
         setError(message);
         toast.error({ title: "Sign in failed", description: message });
         return;

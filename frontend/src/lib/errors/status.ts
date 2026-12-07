@@ -105,11 +105,29 @@ export function subscribeStatus(listener: StatusListener): () => void {
 }
 
 /**
+ * Routes that own their own surface and have no desk to protect: the public
+ * landing page, the auth funnels and the standalone error pages. A page-level
+ * status overlay never belongs there — a dropped backend must not cover the
+ * marketing page or the sign-in form, which work without the API anyway.
+ */
+const PUBLIC_STATUS_ROUTE_PREFIXES = ["/login", "/register", "/errors", "/auth"];
+
+export function isPublicStatusRoute(pathname: string): boolean {
+  if (pathname === "/") return true;
+  return PUBLIC_STATUS_ROUTE_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+/**
  * Ask the shell to show the unified status overlay. Safe to call from
- * non-React code (the API client, route guards).
+ * non-React code (the API client, route guards). Dropped silently on public
+ * routes, so an unreachable API can never open the overlay over the landing
+ * page or an auth screen.
  */
 export function emitStatus(request: StatusRequest): void {
   if (typeof window === "undefined") return;
+  if (isPublicStatusRoute(window.location.pathname)) return;
   for (const listener of listeners) listener(request);
 }
 

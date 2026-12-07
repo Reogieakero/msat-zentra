@@ -100,7 +100,7 @@ export const ADM_STAGE_FLOW: AdmStageMeta[] = [
   {
     stage: "enrollment_monitoring",
     order: 7,
-    label: "Enrollment monitoring",
+    label: "Monitoring",
     owner: "adm_coordinator",
     principalAction: false,
     description: "Coordinator and teacher track attendance and module submissions.",

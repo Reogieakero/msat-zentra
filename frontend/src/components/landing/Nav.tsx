@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Asterisk, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import styles from "./Nav.module.css";
 
 const links = [
@@ -36,7 +36,13 @@ export function Nav() {
       <div className={styles.inner}>
         <Link href="#overview" className={styles.brand} aria-label="Zentra home">
           <span className={styles.mark} aria-hidden="true">
-            <Asterisk size={15} strokeWidth={2.4} />
+            <img
+              src="/zentra-icon-black.png"
+              alt=""
+              width={26}
+              height={26}
+              className={styles.markImg}
+            />
           </span>
           <span className={styles.wordmark}>Zentra</span>
           <span className={styles.brandMeta} aria-hidden="true">
