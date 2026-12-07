@@ -502,6 +502,329 @@
   color: var(--muted-foreground);
 }
 
+/* ── Academics tab ───────────────────────────────────────────────────────── */
+
+.academics {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.academicsHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.academicsTitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+
+/* ── Attendance composition card ─────────────────────────────────────────── */
+
+.attendanceCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
+  border-radius: 0.75rem;
+  background-color: color-mix(in oklch, var(--card) 55%, transparent);
+}
+
+.attendanceCardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.academicsSectionTitle {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.attendanceOverall {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.attendanceBar {
+  display: flex;
+  height: 0.5rem;
+  gap: 1.5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: color-mix(in oklch, var(--muted) 70%, transparent);
+}
+
+.attendanceBarSegment {
+  height: 100%;
+  min-width: 2px;
+  transition: width 300ms ease;
+}
+
+.attendanceBarSegment[data-tone="present"] {
+  background-color: #22c55e;
+}
+
+.attendanceBarSegment[data-tone="late"] {
+  background-color: #f59e0b;
+}
+
+.attendanceBarSegment[data-tone="excused"] {
+  background-color: #3b82f6;
+}
+
+.attendanceBarSegment[data-tone="absent"] {
+  background-color: #ef4444;
+}
+
+.attendanceLegend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.attendanceChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.1875rem 0.5rem;
+  border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
+  border-radius: 999px;
+  background-color: color-mix(in oklch, var(--card) 80%, transparent);
+  font-size: 0.75rem;
+  font-weight: 550;
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.attendanceChipDot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 999px;
+  background-color: var(--muted-foreground);
+}
+
+.attendanceChip[data-tone="present"] .attendanceChipDot {
+  background-color: #22c55e;
+}
+
+.attendanceChip[data-tone="late"] .attendanceChipDot {
+  background-color: #f59e0b;
+}
+
+.attendanceChip[data-tone="excused"] .attendanceChipDot {
+  background-color: #3b82f6;
+}
+
+.attendanceChip[data-tone="absent"] .attendanceChipDot {
+  background-color: #ef4444;
+}
+
+.academicNote {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+/* ── Per-subject ledgers ─────────────────────────────────────────────────── */
+
+.academicTableWrap {
+  overflow-x: auto;
+  border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
+  border-radius: 0.75rem;
+}
+
+.academicTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.academicTable th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
+  background-color: color-mix(in oklch, var(--muted) 55%, var(--card));
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: left;
+  color: var(--muted-foreground);
+}
+
+.academicTable td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
+  vertical-align: middle;
+  color: var(--foreground);
+}
+
+.academicTable tbody tr {
+  transition: background-color 140ms ease-out;
+}
+
+.academicTable tbody tr:hover {
+  background-color: color-mix(in oklch, var(--muted) 35%, transparent);
+}
+
+.academicTable tbody tr[data-risk="true"] {
+  background-color: color-mix(in oklch, #ef4444 5%, transparent);
+}
+
+.academicTable tbody tr[data-risk="true"] td:first-child {
+  box-shadow: inset 3px 0 0 color-mix(in oklch, #ef4444 70%, transparent);
+}
+
+.academicTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.academicSubject {
+  display: block;
+  font-weight: 550;
+}
+
+.academicSubjectCode {
+  display: block;
+  margin-top: 0.0625rem;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.gradeCell {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.academicGrade {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.academicGrade[data-tone="good"] {
+  color: #15803d;
+}
+
+.academicGrade[data-tone="warn"] {
+  color: #b45309;
+}
+
+.academicGrade[data-tone="bad"] {
+  color: #b91c1c;
+}
+
+:global(.dark) .academicGrade[data-tone="good"] {
+  color: #4ade80;
+}
+
+:global(.dark) .academicGrade[data-tone="warn"] {
+  color: #fbbf24;
+}
+
+:global(.dark) .academicGrade[data-tone="bad"] {
+  color: #f87171;
+}
+
+.academicMuted {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.attendanceCell {
+  display: flex;
+  min-width: 7rem;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.attendanceCellTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.375rem;
+}
+
+.academicAttendanceRate {
+  font-weight: 650;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.academicAttendanceRate[data-tone="good"] {
+  color: #15803d;
+}
+
+.academicAttendanceRate[data-tone="warn"] {
+  color: #b45309;
+}
+
+.academicAttendanceRate[data-tone="bad"] {
+  color: #b91c1c;
+}
+
+:global(.dark) .academicAttendanceRate[data-tone="good"] {
+  color: #4ade80;
+}
+
+:global(.dark) .academicAttendanceRate[data-tone="warn"] {
+  color: #fbbf24;
+}
+
+:global(.dark) .academicAttendanceRate[data-tone="bad"] {
+  color: #f87171;
+}
+
+.academicCounts {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+.miniTrack {
+  display: block;
+  height: 0.3125rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background-color: color-mix(in oklch, var(--muted) 70%, transparent);
+}
+
+.miniTrackFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background-color: #22c55e;
+  transition: width 300ms ease;
+}
+
+.miniTrackFill[data-tone="warn"] {
+  background-color: #f59e0b;
+}
+
+.miniTrackFill[data-tone="bad"] {
+  background-color: #ef4444;
+}
+
 /* ── Footer ──────────────────────────────────────────────────────────────── */
 
 .actions {

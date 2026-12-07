@@ -218,6 +218,43 @@ export interface CoordinatorCaseAnecdotal {
   section: string;
 }
 
+export interface CoordinatorCaseAttendanceCounts {
+  present: number;
+  absent: number;
+  late: number;
+  excused: number;
+  total: number;
+}
+
+export interface CoordinatorCaseAcademicSubject {
+  subjectId: string;
+  subjectName: string;
+  subjectCode: string;
+  computedAverage: number | null;
+  transmutedGrade: number | null;
+  remarks: string | null;
+  lockStatus: string;
+  isFinal: boolean;
+  attendance: CoordinatorCaseAttendanceCounts;
+  attendanceRate: number | null;
+}
+
+export interface CoordinatorCaseAcademics {
+  term: {
+    id: string | null;
+    termNumber: number;
+    schoolYear: string;
+  } | null;
+  average: number | null;
+  hasGrades: boolean;
+  attendance: CoordinatorCaseAttendanceCounts & {
+    rate: number | null;
+    legacy: CoordinatorCaseAttendanceCounts;
+    hasMarks: boolean;
+  };
+  subjects: CoordinatorCaseAcademicSubject[];
+}
+
 export interface CoordinatorCaseDetail {
   id: string;
   kind: "profile" | "referral";
@@ -226,6 +263,7 @@ export interface CoordinatorCaseDetail {
   student: string;
   lrn: string;
   grade: string;
+  section: string;
   stage: string;
   eligibilityStatus: AdmEligibility;
   preparedBy: string;
@@ -270,4 +308,5 @@ export interface CoordinatorCaseDetail {
     sessionNotes: string | null;
     outcome: string | null;
   }[];
+  academics: CoordinatorCaseAcademics;
 }

@@ -50,6 +50,7 @@ import { EvidenceDetailsDialog } from "../case-view/evidence-details-dialog";
 import { EvidencePanel } from "../case-view/components/evidence-panel";
 import { MeetingsPanel } from "../case-view/components/meetings-panel";
 import { CertifyPanel } from "../case-view/components/certify-panel";
+import { CoordinatorCaseAcademicsPanel } from "./coordinator-case-academics";
 import {
   EligibilityChecklistCard,
   deriveChecklist,
@@ -77,12 +78,13 @@ const ACCENT: Record<ReturnType<typeof admCaseStatusVariant>, string> = {
   red: "red",
 };
 
-type DetailTab = "forms" | "meetings" | "evidence" | "certify";
+type DetailTab = "forms" | "academics" | "meetings" | "evidence" | "certify";
 
 type TabTone = "amber" | "blue" | "green" | "neutral";
 
 const DETAIL_TABS: { value: DetailTab; label: string; tone: TabTone }[] = [
   { value: "forms", label: "Forms", tone: "amber" },
+  { value: "academics", label: "Academics", tone: "blue" },
   { value: "meetings", label: "Parent meeting", tone: "neutral" },
   { value: "evidence", label: "Evidence", tone: "neutral" },
   { value: "certify", label: "Certification", tone: "green" },
@@ -485,6 +487,18 @@ function CoordinatorReferralDetailDrawer({
             <p className={styles.formEmpty}>No referral form on file.</p>
           )}
         </div>
+      );
+    }
+
+    if (tab === "academics") {
+      return (
+        <CoordinatorCaseAcademicsPanel
+          academics={detail.academics ?? null}
+          student={detail.student}
+          lrn={detail.lrn}
+          section={detail.section}
+          grade={detail.grade}
+        />
       );
     }
 

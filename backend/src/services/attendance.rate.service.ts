@@ -375,3 +375,97 @@ export async function learnerSubjectAverageAttendance(
   if (ratedSubjects === 0) return null;
   return { average: sum / ratedSubjects, hasSubjectData: touched };
 }
+
+export interface SubjectMeetupTotals {
+  present: number;
+  late: number;
+  excused: number;
+  absent: number;
+  total: number;
+}
+
+/**
+ * One learner's per-subject attendance against the **elapsed meetups** of the
+ * term (published timetable, term start → today or term end, no-class days and
+ * transferee enlistment windows honoured) — not just the number of rows a
+ * teacher happened to record. This is the same denominator the risk engine and
+ * the learner portal use, so a learner cannot read 0/10 while the term has held
+ * far more classes.
+ *
+ * Returns an empty map when the section has no published timetable in the term;
+ * callers fall back to the raw recorded rows then (legacy AM/PM sections).
+ */
+export async function learnerSubjectMeetupTotals(
+  who: { studentId: string } | { rosterId: string },
+  sectionId: string,
+  termId: string,
+): Promise<Map<string, SubjectMeetupTotals>> {
+  const [elapsed, grouped, roster] = await Promise.all([
+    elapsedSubjectMeetupDates([sectionId], termId),
+    prisma.attendanceRecord.groupBy({
+      by: ["subjectId", "status", "date"],
+      where: { ...who, sectionId, termId, NOT: { subjectId: null } },
+      _count: { _all: true },
+    }),
+    "rosterId" in who
+      ? prisma.studentRoster.findUnique({
+          where: { id: who.rosterId },
+          select: { learnerType: true, createdAt: true },
+        })
+      : Promise.resolve(null),
+  ]);
+  if (elapsed.size === 0) return new Map();
+
+  // Transferees are rated from the day after enlistment (same rule as
+  // subjectAverageAttendance / learnerSubjectAverageAttendance).
+  const startStr =
+    roster?.learnerType === "transferee"
+      ? roster.createdAt.toISOString().slice(0, 10)
+      : null;
+
+  // subject → date → the statuses marked that day (a double period can record
+  // two rows; the day counts once, present winning over late/excused/absent).
+  const marked = new Map<string, Map<string, Set<string>>>();
+  for (const row of grouped) {
+    if (!row.subjectId) continue;
+    const dateKey = row.date.toISOString().slice(0, 10);
+    let byDate = marked.get(row.subjectId);
+    if (!byDate) {
+      byDate = new Map();
+      marked.set(row.subjectId, byDate);
+    }
+    let statuses = byDate.get(dateKey);
+    if (!statuses) {
+      statuses = new Set();
+      byDate.set(dateKey, statuses);
+    }
+    statuses.add(row.status);
+  }
+
+  const result = new Map<string, SubjectMeetupTotals>();
+  for (const [key, dates] of elapsed) {
+    if (!key.startsWith(`${sectionId}|`)) continue;
+    const subjectId = key.slice(sectionId.length + 1);
+    const windowDates = startStr
+      ? [...dates].filter((d) => d > startStr)
+      : [...dates];
+    if (windowDates.length === 0) continue;
+    const statusesByDate = marked.get(subjectId);
+    const cell: SubjectMeetupTotals = {
+      present: 0,
+      late: 0,
+      excused: 0,
+      absent: 0,
+      total: windowDates.length,
+    };
+    for (const dateKey of windowDates) {
+      const statuses = statusesByDate?.get(dateKey);
+      if (statuses?.has("present")) cell.present += 1;
+      else if (statuses?.has("late")) cell.late += 1;
+      else if (statuses?.has("excused")) cell.excused += 1;
+      else cell.absent += 1;
+    }
+    result.set(subjectId, cell);
+  }
+  return result;
+}

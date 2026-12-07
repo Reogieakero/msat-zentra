@@ -1,16 +1,9 @@
 "use client";
 
-import { Fragment } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { fetchInterventionEngine } from "@/services/guidance/interventions.service";
 import { liveQueryOptions } from "@/lib/api/live";
@@ -24,58 +17,20 @@ export function levelVariant(level: string): "red" | "amber" | "green" {
 
 type Level = "high" | "medium" | "low";
 
-function normalizeLevel(level: string): Level {
-  const v = level.toLowerCase();
-  if (v === "high") return "high";
-  if (v === "moderate" || v === "medium") return "medium";
-  return "low";
-}
-
 const LEVEL = {
   high: {
     label: "High",
-    pill: "bg-red-500/15 text-red-700 dark:text-red-400",
-    dot: "bg-red-600 dark:bg-red-400",
     value: "text-red-700 dark:text-red-400",
   },
   medium: {
     label: "Moderate",
-    pill: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
-    dot: "bg-amber-500 dark:bg-amber-400",
     value: "text-amber-700 dark:text-amber-400",
   },
   low: {
     label: "Low",
-    pill: "bg-green-500/15 text-green-700 dark:text-green-400",
-    dot: "bg-green-600 dark:bg-green-400",
     value: "text-green-700 dark:text-green-400",
   },
 } as const;
-
-function LevelPill({ level }: { level: Level }) {
-  const label = LEVEL[level].label;
-  return (
-    <TooltipProvider delayDuration={100}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span
-            className={cn("rounded-md px-2 py-0.5 text-xs font-medium", LEVEL[level].pill)}
-            tabIndex={0}
-            aria-label="Risk level"
-          >
-            {label}
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side="top" sideOffset={6}>
-          <span className="font-medium">Risk level</span>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-}
-
-const eyebrow =
-  "text-[12px] font-medium uppercase leading-[14px] tracking-[0.06em] text-slate-500 dark:text-slate-400";
 
 export function useInterventionEngine(studentKey: string, enabled = true) {
   return useQuery({
@@ -99,24 +54,6 @@ function EngineSkeleton() {
   return (
     <ShimmerGroup>
       <div aria-busy="true" aria-label="Loading risk breakdown" className="space-y-3">
-        {/* Same risk trail strip as the loaded engine: eyebrow + level pill per
-            step, separated by the chevron. */}
-        <div className="flex items-center rounded-xl border border-slate-200 px-4 py-3 dark:border-white/10">
-          {[0, 1, 2].map((i) => (
-            <Fragment key={i}>
-              {i > 0 && (
-                <ChevronRight
-                  className="size-[18px] shrink-0 text-slate-300 dark:text-slate-600"
-                  aria-hidden
-                />
-              )}
-              <div className={cn("flex min-w-0 flex-1 flex-col items-start gap-1.5", i > 0 && "pl-4")}>
-                <Skeleton style={{ width: "3.5rem", height: "0.7rem" }} />
-                <Skeleton style={{ width: "4rem", height: "1.25rem" }} className="rounded-md" />
-              </div>
-            </Fragment>
-          ))}
-        </div>
         {/* Same three factor cards: title, big value, detail lines. */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {[0, 1, 2].map((i) => (
@@ -189,48 +126,6 @@ function ReferralContextLine({
         <p className="text-[13px] leading-[18px] text-slate-600 dark:text-slate-400">High priority</p>
       ) : null}
     </div>
-  );
-}
-
-function EngineStrip({ data }: { data: EngineBreakdownData }) {
-  const steps: { label: string; level: Level }[] = [
-    { label: "Flagged", level: normalizeLevel(data.flagged?.level ?? "—") },
-    { label: "Stored now", level: normalizeLevel(data.stored?.level ?? "—") },
-    { label: "Live engine", level: normalizeLevel(data.live.level) },
-  ];
-  return (
-    <div className="flex items-center rounded-xl border border-slate-200 px-4 py-3 dark:border-white/10" aria-label="Risk level trail">
-      {steps.map((s, i) => (
-        <Fragment key={s.label}>
-          {i > 0 && (
-            <ChevronRight className="size-[18px] shrink-0 text-slate-400 dark:text-slate-500" aria-hidden />
-          )}
-          <div
-            className={cn("flex min-w-0 flex-1 flex-col items-start gap-1.5", i > 0 && "pl-4")}>
-            <span className={eyebrow}>{s.label}</span>
-            <LevelPill level={s.level} />
-          </div>
-        </Fragment>
-      ))}
-    </div>
-  );
-}
-
-function DivergenceNote({ data }: { data: EngineBreakdownData }) {
-  const storedLevel = data.stored?.level;
-  if (!storedLevel || storedLevel === data.live.level) return null;
-  if (data.live.level === "Low") {
-    return (
-      <p className="text-[13px] leading-[18px] text-slate-500 dark:text-slate-400">
-        Risk cleared since detection (was {storedLevel}) — the case can be discontinued once the
-        follow-up closes out.
-      </p>
-    );
-  }
-  return (
-    <p className="text-[13px] leading-[18px] text-slate-500 dark:text-slate-400">
-      Engine now says {data.live.level} (stored snapshot says {storedLevel}).
-    </p>
   );
 }
 
@@ -330,8 +225,6 @@ export function EngineBreakdown({
 
   return (
     <div className="space-y-3">
-      <EngineStrip data={data} />
-      <DivergenceNote data={data} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {cards.map((c) => (
           <div key={c.id} className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-slate-200 p-3.5 dark:border-white/10">

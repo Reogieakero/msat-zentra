@@ -146,7 +146,7 @@ router.get(
   "/case/:id",
   requireAuth,
   requireRole("adm_coordinator", "principal"),
-  cache({ tags: ["adm", "adm-case", "adm-referrals"] }),
+  cache({ tags: ["adm", "adm-case", "adm-referrals", "academics", "attendance"] }),
   async (req, res, next) => {
     try {
       res.json(await getCaseFile(String(req.params.id), await scopedYearId(req)));

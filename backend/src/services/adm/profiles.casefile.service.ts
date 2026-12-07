@@ -1,10 +1,37 @@
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
+import { isFinalLock } from "../../lib/grades.js";
+import { learnerSectionForTerm } from "../../lib/portalAccess.js";
+import { learnerSubjectMeetupTotals } from "../attendance.rate.service.js";
 import { GRADE_LABEL, formatMeetingAttachment, meetingInviteeInclude, meetingInviteeList } from "../../modules/adm/adm.repository.js";
 import { ADM_STAGES } from "../adm.js";
 import { caseSlug } from "./monitoring.service.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface AttendanceCounts {
+  present: number;
+  absent: number;
+  late: number;
+  excused: number;
+  total: number;
+}
+
+function emptyCounts(): AttendanceCounts {
+  return { present: 0, absent: 0, late: 0, excused: 0, total: 0 };
+}
+
+function tally(cell: AttendanceCounts, status: string, count: number) {
+  if (status === "present") cell.present += count;
+  else if (status === "late") cell.late += count;
+  else if (status === "excused") cell.excused += count;
+  else cell.absent += count;
+  cell.total += count;
+}
+
+function rate(cell: AttendanceCounts): number | null {
+  return cell.total > 0 ? cell.present / cell.total : null;
+}
 
 /**
  * The coordinator desk addresses a case by the learner's name
@@ -82,6 +109,7 @@ export async function getCaseFile(id: string, schoolYearId: string | null = null
     approvedAt: Date | null;
     certificationDetails: unknown;
     student: {
+      userId: string;
       lrn: string;
       gradeLevel: string;
       user: { fullName: string };
@@ -148,7 +176,7 @@ export async function getCaseFile(id: string, schoolYearId: string | null = null
             },
           },
           roster: {
-            select: { lrn: true, fullName: true, gradeLevel: true },
+            select: { lrn: true, fullName: true, gradeLevel: true, sectionId: true },
           },
           counselingSessions: {
             orderBy: { scheduledAt: "asc" },
@@ -264,6 +292,208 @@ export async function getCaseFile(id: string, schoolYearId: string | null = null
     "";
   const rowId = profile ? profile.id : `referral:${referralId}`;
 
+  // The coordinator's case drawer shows the learner's academic record for the
+  // term the case was filed in — final grades per subject plus the attendance
+  // marks behind them. Dual identity: a profile case reads by studentId, an
+  // enlisted (roster-only) learner reads by rosterId.
+  const caseTermId = profile?.termId ?? referral?.termId ?? null;
+  const academicStudentId = profile?.student.userId ?? referral?.studentId ?? null;
+  const academicRosterId =
+    !profile && !academicStudentId ? (referral?.rosterId ?? null) : null;
+  const hasAcademicSubject =
+    !!caseTermId && (!!academicStudentId || !!academicRosterId);
+
+  const [termInfo, finalGrades, attendanceGroups] = await Promise.all([
+    caseTermId
+      ? prisma.term.findUnique({
+          where: { id: caseTermId },
+          select: {
+            termNumber: true,
+            schoolYearId: true,
+            schoolYear: { select: { name: true } },
+          },
+        })
+      : Promise.resolve(null),
+    hasAcademicSubject
+      ? prisma.finalGrade.findMany({
+          where: {
+            termId: caseTermId as string,
+            ...(academicStudentId
+              ? { studentId: academicStudentId }
+              : { rosterId: academicRosterId }),
+          },
+          select: {
+            subjectId: true,
+            computedAverage: true,
+            transmutedGrade: true,
+            remarks: true,
+            lockStatus: true,
+            subject: { select: { name: true, code: true } },
+          },
+          orderBy: { subject: { name: "asc" } },
+        })
+      : Promise.resolve([]),
+    hasAcademicSubject
+      ? prisma.attendanceRecord.groupBy({
+          by: ["subjectId", "status"],
+          where: {
+            termId: caseTermId as string,
+            ...(academicStudentId
+              ? { studentId: academicStudentId }
+              : { rosterId: academicRosterId }),
+          },
+          _count: { _all: true },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const attendanceBySubject = new Map<string, AttendanceCounts>();
+  const recordedOverall = emptyCounts();
+  const legacyAttendance = emptyCounts();
+  for (const row of attendanceGroups) {
+    const count = row._count._all;
+    tally(recordedOverall, row.status, count);
+    if (!row.subjectId) {
+      // Legacy AM/PM marks carry no subject — kept apart so per-subject totals
+      // stay honest while the overall rate still reflects every recorded mark.
+      tally(legacyAttendance, row.status, count);
+      continue;
+    }
+    const cell = attendanceBySubject.get(row.subjectId) ?? emptyCounts();
+    tally(cell, row.status, count);
+    attendanceBySubject.set(row.subjectId, cell);
+  }
+
+  // Attendance is read term-to-date against the elapsed meetups (term start →
+  // today, no-class days honoured), not against however many rows a teacher
+  // happened to record. Sections without a published timetable fall back to
+  // the recorded rows below.
+  const academicSectionId = caseTermId
+    ? academicStudentId
+      ? termInfo
+        ? await learnerSectionForTerm(academicStudentId, {
+            id: caseTermId,
+            schoolYearId: termInfo.schoolYearId,
+          })
+        : null
+      : (referral?.roster?.sectionId ?? null)
+    : null;
+  const academicWho = academicStudentId
+    ? { studentId: academicStudentId }
+    : academicRosterId
+      ? { rosterId: academicRosterId }
+      : null;
+  const meetupTotals =
+    academicSectionId && academicWho && caseTermId
+      ? await learnerSubjectMeetupTotals(
+          academicWho,
+          academicSectionId,
+          caseTermId,
+        )
+      : new Map();
+
+  const subjectIds = [
+    ...new Set([
+      ...finalGrades.map((g) => g.subjectId),
+      ...attendanceBySubject.keys(),
+      ...meetupTotals.keys(),
+    ]),
+  ];
+  const subjectMeta = subjectIds.length
+    ? await prisma.subject.findMany({
+        where: { id: { in: subjectIds } },
+        select: { id: true, name: true, code: true },
+      })
+    : [];
+  const subjectById = new Map(subjectMeta.map((s) => [s.id, s]));
+
+  const academicRows = new Map<
+    string,
+    {
+      subjectId: string;
+      subjectName: string;
+      subjectCode: string;
+      computedAverage: number | null;
+      transmutedGrade: number | null;
+      remarks: string | null;
+      lockStatus: string;
+      isFinal: boolean;
+      attendance: AttendanceCounts;
+      attendanceRate: number | null;
+    }
+  >();
+  const academicRow = (subjectId: string) => {
+    const existing = academicRows.get(subjectId);
+    if (existing) return existing;
+    // Meetup totals win: the term's elapsed classes are the denominator. Only
+    // a subject with no published meetups falls back to the recorded rows.
+    const meetup = meetupTotals.get(subjectId);
+    const attendance = meetup
+      ? { ...meetup }
+      : (attendanceBySubject.get(subjectId) ?? emptyCounts());
+    const created = {
+      subjectId,
+      subjectName: subjectById.get(subjectId)?.name ?? "Subject",
+      subjectCode: subjectById.get(subjectId)?.code ?? "",
+      computedAverage: null as number | null,
+      transmutedGrade: null as number | null,
+      remarks: null as string | null,
+      lockStatus: "unlocked",
+      isFinal: false,
+      attendance,
+      attendanceRate: rate(attendance),
+    };
+    academicRows.set(subjectId, created);
+    return created;
+  };
+  for (const subjectId of subjectIds) academicRow(subjectId);
+  for (const g of finalGrades) {
+    const row = academicRow(g.subjectId);
+    row.computedAverage = g.computedAverage;
+    row.transmutedGrade = g.transmutedGrade;
+    row.remarks = g.remarks;
+    row.lockStatus = g.lockStatus;
+    row.isFinal = isFinalLock(g.lockStatus);
+  }
+
+  const gradedRows = [...academicRows.values()].filter(
+    (r) => r.transmutedGrade != null || r.computedAverage != null,
+  );
+  const gradeAverage = gradedRows.length > 0
+      ? Math.round(
+          (gradedRows.reduce(
+            (sum, r) => sum + (r.transmutedGrade ?? r.computedAverage ?? 0),
+            0,
+          ) /
+            gradedRows.length) *
+            100,
+        ) / 100
+      : null;
+
+  // Overall attendance: the mean of the subjects' term-to-date rates (the same
+  // figure the risk engine reads). Rows without a published timetable keep the
+  // recorded-marks rate so legacy sections are not blank.
+  const meetupRatedRows = [...academicRows.values()].filter(
+    (r) => meetupTotals.has(r.subjectId) && r.attendance.total > 0,
+  );
+  const overallAttendance = emptyCounts();
+  let attendanceRate: number | null;
+  if (meetupRatedRows.length > 0) {
+    let sum = 0;
+    for (const row of meetupRatedRows) {
+      overallAttendance.present += row.attendance.present;
+      overallAttendance.late += row.attendance.late;
+      overallAttendance.excused += row.attendance.excused;
+      overallAttendance.absent += row.attendance.absent;
+      overallAttendance.total += row.attendance.total;
+      sum += row.attendance.present / row.attendance.total;
+    }
+    attendanceRate = sum / meetupRatedRows.length;
+  } else {
+    Object.assign(overallAttendance, recordedOverall);
+    attendanceRate = rate(recordedOverall);
+  }
+
   return {
     id: rowId,
     kind: profile ? ("profile" as const) : ("referral" as const),
@@ -350,5 +580,25 @@ export async function getCaseFile(id: string, schoolYearId: string | null = null
       sessionNotes: s.sessionNotes,
       outcome: s.outcome,
     })),
+    academics: {
+      term: termInfo
+        ? {
+            id: caseTermId,
+            termNumber: termInfo.termNumber,
+            schoolYear: termInfo.schoolYear.name,
+          }
+        : null,
+      average: gradeAverage,
+      hasGrades: gradedRows.length > 0,
+      attendance: {
+        ...overallAttendance,
+        rate: attendanceRate,
+        legacy: legacyAttendance,
+        hasMarks: overallAttendance.total > 0,
+      },
+      subjects: [...academicRows.values()].sort((a, b) =>
+        a.subjectName.localeCompare(b.subjectName),
+      ),
+    },
   };
 }

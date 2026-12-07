@@ -307,7 +307,7 @@ export function InterventionDetailSheet({
             </section>
           )}
 
-          {/* why at risk */}
+          {/* why at risk — factor cards only, no engine trail strip */}
           <section className="space-y-3">
             <h3 className="text-[15px] font-semibold leading-5 dark:text-slate-100">Why at risk</h3>
             <EngineBreakdown
