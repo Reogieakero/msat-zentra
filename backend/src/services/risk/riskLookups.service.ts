@@ -237,7 +237,17 @@ export async function getSingleStudentLevel(
   const isSelf = userId === id;
   const isPrincipal = role === "principal";
   const isStaff = ["adviser", "guidance_counselor", "nurse", "adm_coordinator"].includes(role);
-  if (!isSelf && !isPrincipal && !isStaff) {
+  // A guardian may read the risk level of a child they are linked to; the
+  // student portal Overview and the parent Overview show the same banner.
+  let isLinkedParent = false;
+  if (role === "parent" && !isSelf) {
+    const link = await prisma.parentStudentLink.findUnique({
+      where: { parentId_studentId: { parentId: userId, studentId: id } },
+      select: { approvedBy: true },
+    });
+    isLinkedParent = Boolean(link?.approvedBy);
+  }
+  if (!isSelf && !isPrincipal && !isStaff && !isLinkedParent) {
     const err = { status: 403, code: "FORBIDDEN", message: "Limited view only" };
     throw err;
   }
