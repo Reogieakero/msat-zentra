@@ -83,6 +83,9 @@ export const loginSchema = z.object({
   // Optional: the unified /login form has no portal picker, so the account's
   // own role decides which desk it enters. The per-portal pages still send it.
   role: z.enum(["student", "staff", "parent", "admin"]).optional(),
+  // "Remember me": persist the refresh cookie across browser restarts. Omitting
+  // it keeps the pre-existing behaviour (persistent).
+  remember: z.boolean().optional().default(true),
 });
 
 export const changePasswordSchema = z.object({

@@ -30,6 +30,7 @@
     "prisma:seed:adm-coordinator": "tsx prisma/seed-adm-coordinator-data.ts",
     "prisma:seed:reogie-adm": "tsx prisma/seed-reogie-adm-3.ts",
     "prisma:seed:reogie-grades": "tsx prisma/seed-reogie-gradebook-5.ts",
+    "prisma:seed:adviser-grade7": "tsx prisma/seed-adviser-grade7.ts",
     "prisma:seed:newton-adm": "tsx prisma/seed-adm-newton-5.ts",
     "prisma:seed:honor-roll-5": "tsx prisma/seed-honor-roll-5.ts",
     "prisma:seed:pending-students-5": "tsx prisma/seed-pending-student-accounts-5.ts",

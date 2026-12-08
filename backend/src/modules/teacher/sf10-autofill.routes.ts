@@ -71,6 +71,12 @@ router.post(
   validate("body", runSchema),
   async (req, res, next) => {
     try {
+      // Each learner's SF10 is rendered through LibreOffice (one conversion at
+      // a time, ~3–6s each), so a 5-student run easily outlives the global 25s
+      // socket timeout and Node kills the connection mid-render — the browser
+      // then reports a network error even though the API is healthy. Give the
+      // batch render its own idle budget.
+      res.setTimeout(10 * 60_000);
       const body = req.body as { sectionId: string; studentLrns: string[] };
       const result = await runAutofill(
         { userId: req.user!.id, role: req.user!.role },
@@ -101,6 +107,9 @@ router.get(
   requireRole(...TEACHER_ROLES),
   async (req, res, next) => {
     try {
+      // Rendering one form can run a LibreOffice conversion; keep the socket
+      // alive past the global 25s idle boundary while it works.
+      res.setTimeout(5 * 60_000);
       const sectionId =
         typeof req.query.sectionId === "string" ? req.query.sectionId.trim() : "";
       if (!sectionId) {

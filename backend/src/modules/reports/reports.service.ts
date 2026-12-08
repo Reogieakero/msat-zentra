@@ -303,9 +303,8 @@ export async function getReports(params: {
     }
   }
 
-  // Keep the honor roll identical to /principal/honor-roll: reuse the live
-  // service (StudentGrade-based) instead of recomputing from FinalGrade rows,
-  // which only exist once finals are locked and therefore undercounted.
+  // Keep the honor roll identical to /principal/honor-roll: reuse the shared
+  // service, which ranks learners on their locked term FinalGrade averages.
   const liveHonorRoll = await getLiveHonorRoll({
     schoolYearId,
     termId,

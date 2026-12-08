@@ -17,12 +17,24 @@ describe("refresh cookie transport", () => {
       { secure: false },
     );
     const value = String(headers["Set-Cookie"]);
-    expect(value).toContain(`${REFRESH_COOKIE_NAME}=tok.123`);
+    expect(value).toContain(`${REFRESH_COOKIE_NAME}=p.tok.123`);
     expect(value).toContain("HttpOnly");
     expect(value).toContain("SameSite=Lax");
     expect(value).toContain("Path=/api/auth");
     expect(value).toContain(`Max-Age=${REFRESH_COOKIE_MAX_AGE}`);
     expect(value).not.toContain("Secure");
+  });
+
+  it("omits the max age for a session-only cookie", () => {
+    const headers: Record<string, string | string[]> = {};
+    setRefreshCookie(
+      { setHeader: (k, v) => void (headers[k] = v) },
+      "tok.123",
+      { secure: false, persistent: false },
+    );
+    const value = String(headers["Set-Cookie"]);
+    expect(value).toContain(`${REFRESH_COOKIE_NAME}=s.tok.123`);
+    expect(value).not.toContain("Max-Age");
   });
 
   it("marks Secure in production", () => {
@@ -53,7 +65,13 @@ describe("refresh cookie transport", () => {
     const sent = String(headers["Set-Cookie"]).split(";")[0];
     expect(
       getRefreshCookie({ headers: { cookie: `other=1; ${sent}` } }),
-    ).toBe("tok.123");
+    ).toEqual({ token: "tok.123", persistent: true });
+  });
+
+  it("reads a legacy unprefixed cookie as persistent", () => {
+    expect(
+      getRefreshCookie({ headers: { cookie: `${REFRESH_COOKIE_NAME}=tok.legacy` } }),
+    ).toEqual({ token: "tok.legacy", persistent: true });
   });
 
   it("returns null when the cookie is absent", () => {

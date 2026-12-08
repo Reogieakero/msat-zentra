@@ -59,10 +59,16 @@ export function LoginView() {
   const [showPassword, setShowPassword] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
+  const [agreed, setAgreed] = React.useState(false);
+  const [remember, setRemember] = React.useState(true);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    if (!agreed) {
+      setError("Please agree to the Terms of Use and Privacy Policy to sign in.");
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch(
@@ -72,7 +78,7 @@ export function LoginView() {
           headers: { "Content-Type": "application/json" },
           credentials: "include",
           // No portal: the account's own role decides which desk it enters.
-          body: JSON.stringify({ email, password }),
+          body: JSON.stringify({ email, password, remember }),
         },
       );
       let data: {
@@ -91,7 +97,7 @@ export function LoginView() {
         toast.error({ title: "Sign in failed", description: message });
         return;
       }
-      if (data.accessToken) setAccessToken(data.accessToken);
+      if (data.accessToken) setAccessToken(data.accessToken, { persist: remember });
 
       queryClient.clear();
       setPromptRequired(isTeacherRole(data.role));
@@ -171,13 +177,54 @@ export function LoginView() {
                 </div>
               </div>
 
+              <label className={styles.remember}>
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(event) => setRemember(event.target.checked)}
+                  className={styles.legalCheckBox}
+                />
+                <span>Remember me on this device</span>
+              </label>
+
               {error ? (
                 <p role="alert" className={styles.error}>
                   {error}
                 </p>
               ) : null}
 
-              <Button type="submit" disabled={loading} className={styles.submit}>
+              <label className={styles.legalCheck}>
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(event) => setAgreed(event.target.checked)}
+                  className={styles.legalCheckBox}
+                  required
+                />
+                <span>
+                  I agree to the{" "}
+                  <a
+                    href="/terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.legalLink}
+                  >
+                    Terms of Use
+                  </a>{" "}
+                  and{" "}
+                  <a
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.legalLink}
+                  >
+                    Privacy Policy
+                  </a>
+                  .
+                </span>
+              </label>
+
+              <Button type="submit" disabled={loading || !agreed} className={styles.submit}>
                 {loading ? (
                   <>
                     <Loader2 size={15} className={styles.spinner} />
@@ -199,7 +246,7 @@ export function LoginView() {
 
               <GoogleButton
                 intent="login"
-                disabled={loading}
+                disabled={loading || !agreed}
                 onError={setError}
                 className={styles.google}
                 label="Continue with Google"
@@ -212,28 +259,6 @@ export function LoginView() {
                 </Link>
               </p>
             </form>
-
-            <p className={styles.legal}>
-              By signing in you agree to the{" "}
-              <a
-                href="/terms"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.legalLink}
-              >
-                Terms of Use
-              </a>{" "}
-              and{" "}
-              <a
-                href="/privacy"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.legalLink}
-              >
-                Privacy Policy
-              </a>
-              .
-            </p>
           </div>
 
           <p className={styles.support}>

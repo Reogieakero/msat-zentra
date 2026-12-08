@@ -40,6 +40,7 @@ export default function TeacherEmailSignupPage() {
   const [notice, setNotice] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
+  const [agreed, setAgreed] = React.useState(false);
 
   async function post<T>(path: string, body: unknown): Promise<T> {
     const base = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
@@ -67,6 +68,10 @@ export default function TeacherEmailSignupPage() {
     event.preventDefault();
     setError(null);
     setNotice(null);
+    if (!agreed) {
+      setError("Please agree to the Terms of Use and Privacy Policy to continue.");
+      return;
+    }
     if (password.length < 8) {
       setError("Use at least 8 characters for your password.");
       return;
@@ -251,13 +256,39 @@ export default function TeacherEmailSignupPage() {
             </div>
           </div>
 
+          <label className={styles.legalCheck}>
+            <input
+              type="checkbox"
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+              className={styles.legalCheckBox}
+              required
+            />
+            <span>
+              I agree to the{" "}
+              <Link href="/terms" target="_blank" rel="noopener noreferrer" className={styles.legalLink}>
+                Terms of Use
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" target="_blank" rel="noopener noreferrer" className={styles.legalLink}>
+                Privacy Policy
+              </Link>
+              .
+            </span>
+          </label>
+
           {error ? (
             <p role="alert" className={styles.error}>
               {error}
             </p>
           ) : null}
 
-          <Button type="submit" size="lg" disabled={loading} className={styles.submit}>
+          <Button
+            type="submit"
+            size="lg"
+            disabled={loading || !agreed}
+            className={styles.submit}
+          >
             {loading ? (
               <>
                 <Loader2 size={16} className={styles.spinner} />

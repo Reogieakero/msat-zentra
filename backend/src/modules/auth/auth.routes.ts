@@ -181,10 +181,11 @@ router.post("/password/reset", validate("body", passwordResetSchema), async (req
 
 router.post("/login", validate("body", loginSchema), async (req, res, next) => {
   try {
-    const { email, password, role } = req.body as {
+    const { email, password, role, remember } = req.body as {
       email: string;
       password: string;
       role?: "student" | "staff" | "parent" | "admin";
+      remember: boolean;
     };
     const { accessToken, refreshToken, role: userRole } = await login({
       email,
@@ -193,7 +194,10 @@ router.post("/login", validate("body", loginSchema), async (req, res, next) => {
       ip: clientIp(req),
     });
 
-    setRefreshCookie(res, refreshToken, { secure: isSecureContext() });
+    setRefreshCookie(res, refreshToken, {
+      secure: isSecureContext(),
+      persistent: remember,
+    });
     res.json({ accessToken, role: userRole });
   } catch (e) {
     next(e);
@@ -287,11 +291,16 @@ router.post(
 
 router.post("/refresh", async (req, res, next) => {
   try {
-    const token = getRefreshCookie(req);
-    if (!token) throw new AppError(401, "INVALID_REFRESH", "Invalid refresh token");
-    const { accessToken, refreshToken } = await refreshTokens(token, clientIp(req));
+    const stored = getRefreshCookie(req);
+    if (!stored) throw new AppError(401, "INVALID_REFRESH", "Invalid refresh token");
+    const { accessToken, refreshToken } = await refreshTokens(stored.token, clientIp(req));
 
-    setRefreshCookie(res, refreshToken, { secure: isSecureContext() });
+    // Keep the lifetime the person chose: a session-only cookie must not turn
+    // persistent just because the tab rotated its token.
+    setRefreshCookie(res, refreshToken, {
+      secure: isSecureContext(),
+      persistent: stored.persistent,
+    });
     res.json({ accessToken });
   } catch (e) {
     next(e);
@@ -308,7 +317,7 @@ router.post("/logout", async (req, res, next) => {
     const refresh = getRefreshCookie(req);
     if (refresh) {
       try {
-        userId = verifyRefresh(refresh).sub;
+        userId = verifyRefresh(refresh.token).sub;
       } catch {
         // Expired/invalid refresh cookie — try the access token below.
       }

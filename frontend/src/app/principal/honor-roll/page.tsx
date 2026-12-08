@@ -43,11 +43,7 @@ export default function PrincipalHonorRollPage() {
     [summary]
   );
 
-  const filtered = React.useMemo(() => {
-    const all: HonorRollCandidate[] = derived?.candidates ?? [];
-    if (grade === "all") return all;
-    return all.filter((c) => c.gradeLevel === Number(grade));
-  }, [derived, grade]);
+  const allCandidates: HonorRollCandidate[] = derived?.candidates ?? [];
 
   const handleGradeChange = (value: string) => setGrade(value);
 
@@ -72,14 +68,14 @@ export default function PrincipalHonorRollPage() {
     );
   }
 
-  const isEmpty = !loading && (derived?.candidates ?? []).length === 0;
+  const isEmpty = !loading && allCandidates.length === 0;
   if (isEmpty) {
     return (
       <section className={styles.page}>
         <PageEmptyCallout>
-          No awardees this term yet. Students from adviser-shared sections with
-          a live general average of 90+ and no subject below 80 will appear here
-          as scores are recorded.
+          No awardees this term yet. Students from adviser-shared sections whose
+          term grades are locked by their subject teachers — a locked general
+          average of 90+ and no subject below 80 — will appear here.
         </PageEmptyCallout>
       </section>
     );
@@ -87,7 +83,7 @@ export default function PrincipalHonorRollPage() {
   return (
     <section className={styles.page}>
       <CandidateTable
-        candidates={filtered}
+        candidates={allCandidates}
         grades={HONOR_ROLL_GRADES}
         activeGrade={grade}
         onGradeChange={handleGradeChange}

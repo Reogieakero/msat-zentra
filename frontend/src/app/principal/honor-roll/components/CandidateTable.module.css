@@ -177,11 +177,15 @@
   color: var(--primary);
 }
 
-/* Compact LRN chip for the grid — truncates instead of overflowing. */
-.lrnPill {
+/* Compact LRN line for the grid — truncates instead of overflowing. */
+.lrnText {
+  margin: 0;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
 }
 
 .rank {
@@ -193,12 +197,15 @@
   color: var(--muted-foreground);
 }
 
-.boardPills {
+/* Section · grade line — plain text, no chips. */
+.boardMeta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
   min-width: 0;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
 }
 
 .boardFoot {
@@ -233,9 +240,36 @@
   color: var(--foreground);
 }
 
-.bandPill {
+/* Coloured descriptor accent — plain text, no chip. */
+.bandText {
   flex-shrink: 0;
+  font-size: 0.8125rem;
   font-weight: 600;
+}
+
+.bandText[data-tone="green"],
+.hoverAvg[data-tone="green"] {
+  color: var(--green-600, #16a34a);
+}
+
+.bandText[data-tone="blue"],
+.hoverAvg[data-tone="blue"] {
+  color: var(--blue-600, #2563eb);
+}
+
+.bandText[data-tone="amber"],
+.hoverAvg[data-tone="amber"] {
+  color: var(--amber-600, #d97706);
+}
+
+.bandText[data-tone="red"],
+.hoverAvg[data-tone="red"] {
+  color: var(--destructive, #dc2626);
+}
+
+.bandText[data-tone="neutral"],
+.hoverAvg[data-tone="neutral"] {
+  color: var(--foreground);
 }
 
 .empty {
@@ -351,6 +385,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.3125rem;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.hoverAvg {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 
 .subjectList {
@@ -382,6 +424,24 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.75rem;
+  color: var(--foreground);
+}
+
+.subjectValue {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.subjectValue[data-tone="green"] {
+  color: var(--green-600, #16a34a);
+}
+
+.subjectValue[data-tone="blue"] {
+  color: var(--blue-600, #2563eb);
+}
+
+.subjectValue[data-tone="neutral"] {
   color: var(--foreground);
 }
 

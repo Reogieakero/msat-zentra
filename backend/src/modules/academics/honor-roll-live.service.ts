@@ -16,6 +16,14 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
+/**
+ * A term grade only counts once its subject teacher has locked it — the same
+ * `isFinalLock` rule every downstream surface (SF10, registry finals) uses.
+ */
+function isLockedFinal(lockStatus: string, finalizedAt: Date | null): boolean {
+  return lockStatus === "locked" || lockStatus === "adviser_approved" || finalizedAt != null;
+}
+
 export interface LiveHonorSubjectDTO {
   subject: string;
   code: string;
@@ -136,11 +144,11 @@ export async function getLiveHonorRoll(scope?: {
     s.rosterEntries.filter((r) => !registeredLrns.has(r.lrn)).map((r) => r.id),
   );
 
-  const [gradeRows, attendanceRows, anecdotalRows, headcounts, sectionTotals, subjectAvgs] = await Promise.all([
+  const [finalGradeRows, attendanceRows, anecdotalRows, headcounts, sectionTotals, subjectAvgs] = await Promise.all([
     profileIds.length + rosterIds.length > 0
-      ? prisma.studentGrade.findMany({
+      ? prisma.finalGrade.findMany({
           where: {
-            assessment: { gradeComponent: { termId } },
+            termId,
             OR: [
               ...(profileIds.length > 0 ? [{ studentId: { in: profileIds } }] : []),
               ...(rosterIds.length > 0 ? [{ rosterId: { in: rosterIds } }] : []),
@@ -149,14 +157,10 @@ export async function getLiveHonorRoll(scope?: {
           select: {
             studentId: true,
             rosterId: true,
-            percentageScore: true,
-            assessment: {
-              select: {
-                gradeComponent: {
-                  select: { subject: { select: { id: true, name: true, code: true } } },
-                },
-              },
-            },
+            transmutedGrade: true,
+            lockStatus: true,
+            finalizedAt: true,
+            subject: { select: { id: true, name: true, code: true } },
           },
         })
       : Promise.resolve([]),
@@ -186,24 +190,30 @@ export async function getLiveHonorRoll(scope?: {
     subjectAverageAttendance(sectionIds, termId),
   ]);
 
-  const liveByKey = new Map<
+  // Honor-roll standings are the locked term grades: a subject's average is its
+  // transmuted FinalGrade and a learner only qualifies when every subject they
+  // were graded in for the term has been locked by the subject teacher.
+  const finalByKey = new Map<
     string,
-    Map<string, { sum: number; count: number; name: string; code: string }>
+    {
+      allLocked: boolean;
+      subjects: Map<string, { name: string; code: string; average: number }>;
+    }
   >();
-  for (const row of gradeRows) {
+  for (const row of finalGradeRows) {
     const key = row.studentId ?? `roster:${row.rosterId}`;
-    const subject = row.assessment.gradeComponent.subject;
-    if (!liveByKey.has(key)) liveByKey.set(key, new Map());
-    const perSubject = liveByKey.get(key)!;
-    const cell = perSubject.get(subject.id) ?? {
-      sum: 0,
-      count: 0,
-      name: subject.name,
-      code: subject.code,
-    };
-    cell.sum += row.percentageScore;
-    cell.count += 1;
-    perSubject.set(subject.id, cell);
+    const entry = finalByKey.get(key) ?? { allLocked: true, subjects: new Map() };
+    if (!isLockedFinal(row.lockStatus, row.finalizedAt) || row.transmutedGrade == null) {
+      entry.allLocked = false;
+      finalByKey.set(key, entry);
+      continue;
+    }
+    entry.subjects.set(row.subject.id, {
+      name: row.subject.name,
+      code: row.subject.code,
+      average: round1(row.transmutedGrade),
+    });
+    finalByKey.set(key, entry);
   }
 
   const attendanceByKey = new Map<string, { status: string }[]>();
@@ -246,18 +256,11 @@ export async function getLiveHonorRoll(scope?: {
   }
 
   const candidates: LiveHonorCandidateDTO[] = [];
-  for (const [key, perSubject] of liveByKey) {
-    const subjects: LiveHonorSubjectDTO[] = [];
-    for (const cell of perSubject.values()) {
-      if (cell.count === 0) continue;
-      subjects.push({
-        subject: cell.name,
-        code: cell.code,
-        average: round1(cell.sum / cell.count),
-      });
-    }
-    if (subjects.length === 0) continue;
-    subjects.sort((a, b) => a.subject.localeCompare(b.subject));
+  for (const [key, entry] of finalByKey) {
+    if (!entry.allLocked || entry.subjects.size === 0) continue;
+    const subjects: LiveHonorSubjectDTO[] = [...entry.subjects.values()]
+      .map((s) => ({ subject: s.name, code: s.code, average: s.average }))
+      .sort((a, b) => a.subject.localeCompare(b.subject));
 
     const generalAverage = round1(
       subjects.reduce((a, s) => a + s.average, 0) / subjects.length,
@@ -271,8 +274,10 @@ export async function getLiveHonorRoll(scope?: {
     const rosterId = key.startsWith("roster:") ? key.slice("roster:".length) : null;
     const liveLevel = levelFromFlags(
       computeRiskFactors({
-        finalGrades: [],
-        rawAverages: subjects.map((s) => s.average),
+        finalGrades: subjects.map((s) => ({
+          computedAverage: s.average,
+          transmutedGrade: s.average,
+        })),
         attendance: attendanceByKey.get(key) ?? [],
         attendanceRate: (() => {
           const subjAvg = subjectAvgs.get(key);

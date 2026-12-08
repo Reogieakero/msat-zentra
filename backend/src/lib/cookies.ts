@@ -2,9 +2,28 @@ export const REFRESH_COOKIE_NAME = "zentra.refresh";
 
 export const REFRESH_COOKIE_MAX_AGE = 7 * 24 * 60 * 60;
 
+// Value prefix records whether the person asked to be remembered. A remembered
+// cookie carries `Max-Age`; a session-only cookie omits it so the browser drops
+// it on close. `/refresh` re-issues the same shape, so an open tab rotating its
+// token can't silently upgrade a session-only login to a persistent one. The
+// refresh JWT itself never starts with these markers, so legacy unprefixed
+// cookies are read as remembered.
+const PERSISTENT_PREFIX = "p.";
+const SESSION_ONLY_PREFIX = "s.";
+
 export interface CookieOptions {
   secure: boolean;
   maxAge?: number;
+}
+
+export interface RefreshCookieOptions extends CookieOptions {
+  /** Persist across browser restarts (`remember me`). Default: true. */
+  persistent?: boolean;
+}
+
+export interface RefreshCookie {
+  token: string;
+  persistent: boolean;
 }
 
 // `SameSite=Lax` is the default and is correct whenever the web app and this
@@ -44,14 +63,19 @@ function serialize(
 export function setRefreshCookie(
   res: { setHeader: (name: string, value: string | string[]) => void },
   token: string,
-  opts: CookieOptions,
+  opts: RefreshCookieOptions,
 ): void {
+  const persistent = opts.persistent ?? true;
   res.setHeader(
     "Set-Cookie",
-    serialize(REFRESH_COOKIE_NAME, token, {
-      ...opts,
-      maxAge: REFRESH_COOKIE_MAX_AGE,
-    }),
+    serialize(
+      REFRESH_COOKIE_NAME,
+      `${persistent ? PERSISTENT_PREFIX : SESSION_ONLY_PREFIX}${token}`,
+      {
+        secure: opts.secure,
+        maxAge: persistent ? REFRESH_COOKIE_MAX_AGE : undefined,
+      },
+    ),
   );
 }
 
@@ -84,9 +108,17 @@ export function parseCookies(header: string | undefined): Record<string, string>
 
 export function getRefreshCookie(req: {
   headers: { cookie?: string };
-}): string | null {
-  const value = parseCookies(req.headers.cookie)[REFRESH_COOKIE_NAME];
-  return value ? value : null;
+}): RefreshCookie | null {
+  const raw = parseCookies(req.headers.cookie)[REFRESH_COOKIE_NAME];
+  if (!raw) return null;
+  if (raw.startsWith(SESSION_ONLY_PREFIX)) {
+    return { token: raw.slice(SESSION_ONLY_PREFIX.length), persistent: false };
+  }
+  if (raw.startsWith(PERSISTENT_PREFIX)) {
+    return { token: raw.slice(PERSISTENT_PREFIX.length), persistent: true };
+  }
+  // Cookie minted before remember-me existed: keep it persistent.
+  return { token: raw, persistent: true };
 }
 
 export function isSecureContext(): boolean {

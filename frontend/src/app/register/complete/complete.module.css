@@ -89,6 +89,36 @@
   margin-top: 0.25rem;
 }
 
+/* Terms + Privacy consent gate on sign up. */
+.legalCheck {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+.legalCheckBox {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.1rem;
+  accent-color: var(--accent-deep, #b45309);
+  cursor: pointer;
+}
+
+.legalLink {
+  color: var(--accent-deep, #b45309);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.legalLink:hover {
+  text-decoration: underline;
+}
+
 .spinner {
   animation: spin 0.8s linear infinite;
 }

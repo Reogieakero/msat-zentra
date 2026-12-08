@@ -4,7 +4,7 @@ import * as React from "react";
 import { Download, SearchIcon, Trophy } from "lucide-react";
 import { PrincipalEmptyState } from "../../components/PrincipalEmptyCard";
 import { FilterTabs } from "@/components/ui/filter-tabs";
-import { Pill, type PillTone } from "@/components/ui/pill";
+import type { PillTone } from "@/components/ui/pill";
 import { Button } from "@/components/ui/button";
 import {
   InputGroup,
@@ -34,8 +34,8 @@ interface Props {
   termLabel?: string;
 }
 
-/** Grade-tab chips: 24px tall, blue when active (inactive stays neutral). */
-const BAND_VARIANT: Record<string, PillTone> = {
+/** Descriptor-band tone, used as the coloured text accent (no chip). */
+const BAND_TONE: Record<string, PillTone> = {
   Advancing: "green",
   Benchmarking: "blue",
   Connecting: "amber",
@@ -72,18 +72,32 @@ export function CandidateTable({
     onGradeChange(value);
   };
 
+  const gradeScoped = React.useMemo(() => {
+    if (activeGrade === "all") return candidates;
+    const gradeLevel = Number(activeGrade);
+    return candidates.filter((c) => c.gradeLevel === gradeLevel);
+  }, [candidates, activeGrade]);
+
+  const gradeCounts = React.useMemo(() => {
+    const byGrade = new Map<number, number>();
+    for (const c of candidates) {
+      byGrade.set(c.gradeLevel, (byGrade.get(c.gradeLevel) ?? 0) + 1);
+    }
+    return byGrade;
+  }, [candidates]);
+
   const filtered = React.useMemo(() => {
     const needle = query.trim().toLowerCase();
     const base = needle
-      ? candidates.filter(
+      ? gradeScoped.filter(
           (c) =>
             c.name.toLowerCase().includes(needle) ||
             c.lrn.toLowerCase().includes(needle) ||
             c.section.toLowerCase().includes(needle),
         )
-      : candidates;
+      : gradeScoped;
     return [...base].sort((a, b) => b.overallAverage - a.overallAverage);
-  }, [candidates, query]);
+  }, [gradeScoped, query]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
@@ -94,8 +108,8 @@ export function CandidateTable({
   const rankOffset = (safePage - 1) * PAGE_SIZE;
 
   const handleExport = async () => {
-    if (candidates.length === 0) return;
-    const ranked = candidates
+    if (gradeScoped.length === 0) return;
+    const ranked = gradeScoped
       .slice()
       .sort((a, b) => b.overallAverage - a.overallAverage);
 
@@ -210,19 +224,27 @@ export function CandidateTable({
             {title}
           </h2>
           <p className={styles.panelDesc}>
-            {candidates.length === 0
-              ? "No adviser-shared awardees this term."
-              : `${candidates.length} awardee${candidates.length === 1 ? "" : "s"} — live general average ≥ 90, no subject below 80. Counts only sections where the adviser shares student data.`}
+            {gradeScoped.length === 0
+              ? "No adviser-shared awardees with locked term grades."
+              : `${gradeScoped.length} awardee${gradeScoped.length === 1 ? "" : "s"} — locked term general average ≥ 90, no subject below 80. Counts only sections where the adviser shares student data.`}
           </p>
         </div>
         <div className={styles.panelTools}>
           <FilterTabs
             label="Filter by grade level"
+            variant="tags"
             options={[
-              { value: "all", label: "All grades" },
+              {
+                value: "all",
+                label: "All grades",
+                count: candidates.length,
+                tone: "neutral",
+              },
               ...grades.map((g) => ({
                 value: String(g),
                 label: `Grade ${g}`,
+                count: gradeCounts.get(g) ?? 0,
+                tone: "neutral" as const,
               })),
             ]}
             value={activeGrade}
@@ -243,7 +265,7 @@ export function CandidateTable({
             variant="outline"
             size="sm"
             onClick={handleExport}
-            disabled={candidates.length === 0}
+            disabled={gradeScoped.length === 0}
           >
             <Download className="size-3.5" /> Export
           </Button>
@@ -251,11 +273,11 @@ export function CandidateTable({
       </header>
       {loading ? (
         <HonorRollCardSkeletons />
-      ) : candidates.length === 0 ? (
+      ) : gradeScoped.length === 0 ? (
         <PrincipalEmptyState
           icon={Trophy}
-          title="No awardees this term"
-          hint="Students from adviser-shared sections with a live general average of 90+ and no subject below 80 will appear here as scores are recorded."
+          title={activeGrade === "all" ? "No awardees this term" : `No Grade ${activeGrade} awardees this term`}
+          hint="Students from adviser-shared sections whose term grades are locked — a locked general average of 90+ and no subject below 80 — will appear here."
         />
       ) : filtered.length === 0 ? (
         <div className={styles.noMatch}>
@@ -315,40 +337,30 @@ function CandidateCard({
               <p className={styles.boardName} title={candidate.name}>
                 {candidate.name}
               </p>
-              <Pill
-                tone="neutral"
-                label="LRN"
-                className={`${styles.lrnPill} tabular-nums`}
-              >
-                {candidate.lrn}
-              </Pill>
+              <p className={`${styles.lrnText} tabular-nums`}>{candidate.lrn}</p>
             </div>
             <span className={styles.rank}>#{rank}</span>
           </header>
 
-          <div className={styles.boardPills}>
-            <Pill tone="violet" label="Section">
-              {candidate.section || "No section"}
-            </Pill>
-            <Pill tone="blue" label="Grade level">
-              Grade {candidate.gradeLevel}
-            </Pill>
+          <div className={styles.boardMeta}>
+            <span>{candidate.section || "No section"}</span>
+            <span aria-hidden="true">·</span>
+            <span>Grade {candidate.gradeLevel}</span>
           </div>
 
           <div className={styles.boardFoot}>
             <div className={styles.avgBlock}>
-              <span className={styles.avgLabel}>General average</span>
+              <span className={styles.avgLabel}>Locked term average</span>
               <span className={`${styles.avgValue} tabular-nums`}>
                 {candidate.overallAverage.toFixed(1)}
               </span>
             </div>
-            <Pill
-              tone={BAND_VARIANT[candidate.band] ?? "neutral"}
-              label="Descriptor band"
-              className={styles.bandPill}
+            <span
+              className={styles.bandText}
+              data-tone={BAND_TONE[candidate.band] ?? "neutral"}
             >
               {candidate.band}
-            </Pill>
+            </span>
           </div>
         </article>
       </HoverCardTrigger>
@@ -369,17 +381,18 @@ function CandidateCard({
               <p className={styles.hoverName}>{candidate.name}</p>
               <p className={styles.hoverLrn}>{candidate.lrn}</p>
             </div>
-            <Pill
-              tone={BAND_VARIANT[candidate.band] ?? "neutral"}
-              className="ml-auto tabular-nums"
+            <span
+              className={`${styles.hoverAvg} tabular-nums`}
+              data-tone={BAND_TONE[candidate.band] ?? "neutral"}
             >
               {candidate.overallAverage.toFixed(1)}
-            </Pill>
+            </span>
           </header>
 
           <div className={styles.hoverMeta}>
-            <Pill tone="violet">{candidate.section || "No section"}</Pill>
-            <Pill tone="blue">Grade {candidate.gradeLevel}</Pill>
+            <span>{candidate.section || "No section"}</span>
+            <span aria-hidden="true">·</span>
+            <span>Grade {candidate.gradeLevel}</span>
           </div>
 
           {candidate.subjects.length > 0 ? (
@@ -389,12 +402,12 @@ function CandidateCard({
                   <span className={styles.subjectName} title={subject.subject}>
                     {subject.subject}
                   </span>
-                  <Pill
-                    tone={subjectTone(subject.average)}
-                    className="tabular-nums"
+                  <span
+                    className={`${styles.subjectValue} tabular-nums`}
+                    data-tone={subjectTone(subject.average)}
                   >
                     {subject.average.toFixed(1)}
-                  </Pill>
+                  </span>
                 </li>
               ))}
             </ul>

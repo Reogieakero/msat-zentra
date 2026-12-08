@@ -101,13 +101,45 @@ export const AUTH_CHANGED_EVENT = "zentra:auth-changed";
 
 export function getAccessToken(): string | null {
   if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(ACCESS_KEY);
+  return (
+    window.localStorage.getItem(ACCESS_KEY) ??
+    window.sessionStorage.getItem(ACCESS_KEY)
+  );
 }
 
-export function setAccessToken(token: string | null) {
+/** True when the current token lives only in this browser session. */
+function isSessionOnlyToken(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.sessionStorage.getItem(ACCESS_KEY) !== null &&
+    window.localStorage.getItem(ACCESS_KEY) === null
+  );
+}
+
+/**
+ * Stores the access token. `persist: false` keeps it in `sessionStorage`, so
+ * closing the browser signs the person out ("remember me" unchecked). Omitting
+ * the option keeps the token where it already is, which is what a silent
+ * refresh needs — it must never upgrade a session-only login to persistent.
+ */
+export function setAccessToken(
+  token: string | null,
+  options?: { persist?: boolean },
+) {
   if (typeof window === "undefined") return;
-  if (token) window.localStorage.setItem(ACCESS_KEY, token);
-  else window.localStorage.removeItem(ACCESS_KEY);
+  const persist = options?.persist ?? !isSessionOnlyToken();
+  if (token) {
+    if (persist) {
+      window.localStorage.setItem(ACCESS_KEY, token);
+      window.sessionStorage.removeItem(ACCESS_KEY);
+    } else {
+      window.sessionStorage.setItem(ACCESS_KEY, token);
+      window.localStorage.removeItem(ACCESS_KEY);
+    }
+  } else {
+    window.localStorage.removeItem(ACCESS_KEY);
+    window.sessionStorage.removeItem(ACCESS_KEY);
+  }
   window.dispatchEvent(new CustomEvent(AUTH_CHANGED_EVENT));
 }
 
