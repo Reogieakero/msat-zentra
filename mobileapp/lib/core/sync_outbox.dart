@@ -75,6 +75,13 @@ class Outbox {
   static String assessmentScorePath(String assessmentId) =>
       '/api/grades/assessments/${Uri.encodeComponent(assessmentId)}/score';
 
+  /// One anecdotal record create. Kept as a named path so the flush, the
+  /// anecdotal desks and the Bama chat all agree on what is queued.
+  static const anecdotalCreatePath = '/api/anecdotal';
+
+  static bool _isAnecdotalCreate(String method, String path) =>
+      method.toUpperCase() == 'POST' && path == anecdotalCreatePath;
+
   static final _scorePathPattern = RegExp(
     r'^/api/grades/assessments/([^/]+)/(score|scores)$',
   );
@@ -172,6 +179,64 @@ class Outbox {
       }
     }
     return match;
+  }
+
+  /// Finds the record a lost/5xx anecdotal POST may already have created. The
+  /// create has no idempotency key on the server, so a blind retry after a
+  /// dropped response would file the same confidential record twice. Matching
+  /// the learner, category, incident text and observation instant is enough to
+  /// adopt the existing row.
+  Future<String?> reconcileAnecdotal({
+    required Map<String, dynamic> body,
+    String? schoolYearId,
+    String? termId,
+  }) async {
+    final response = await api.dio.get(
+      '/api/anecdotal/mine',
+      options: Options(
+        headers: {
+          // A read-back must see the server, never a cached pre-create list.
+          'x-zentra-fresh': '1',
+          if (schoolYearId != null && schoolYearId.isNotEmpty)
+            'x-school-year-id': schoolYearId,
+          if (termId != null && termId.isNotEmpty) 'x-term-id': termId,
+        },
+        extra: {'outboxScope': true, 'cache': 'no-store'},
+      ),
+    );
+    final data = response.data;
+    final list = data is List
+        ? data
+        : data is Map && data['records'] is List
+        ? data['records'] as List
+        : null;
+    if (list == null) return null;
+    final studentId = body['studentId']?.toString() ?? '';
+    final category = body['category']?.toString() ?? '';
+    final incident = (body['descriptionOfIncident']?.toString() ?? '').trim();
+    final when = body['observationDatetime']?.toString() ?? '';
+    for (final raw in list) {
+      if (raw is! Map) continue;
+      if (raw['studentId']?.toString() != studentId) continue;
+      if ((raw['category']?.toString() ?? '') != category) continue;
+      if ((raw['incident']?.toString() ?? '').trim() != incident) continue;
+      final rawWhen = raw['observationDatetime']?.toString() ?? '';
+      if (when.isNotEmpty &&
+          rawWhen.isNotEmpty &&
+          !_sameInstant(when, rawWhen)) {
+        continue;
+      }
+      final id = raw['id']?.toString();
+      if (id != null && id.isNotEmpty) return id;
+    }
+    return null;
+  }
+
+  static bool _sameInstant(String a, String b) {
+    final left = DateTime.tryParse(a);
+    final right = DateTime.tryParse(b);
+    if (left == null || right == null) return a == b;
+    return left.toUtc() == right.toUtc();
   }
 
   /// Re-points every score op queued against [temp] at [real]. Used by the
@@ -379,6 +444,25 @@ class Outbox {
           }
           // Persist before the POST: if the app dies after the server created
           // the row, the next run must reconcile, not retry blind.
+          await _markAttempted(key, op);
+        }
+        if (_isAnecdotalCreate(method, path)) {
+          // No server idempotency key: after a lost/5xx response, adopt the row
+          // the server already wrote instead of filing a second confidential
+          // record. The first attempt still just marks and posts.
+          if (meta['attempted'] == true) {
+            final real = await reconcileAnecdotal(
+              body: Map<String, dynamic>.from(op['body'] as Map),
+              schoolYearId: op['schoolYearId']?.toString(),
+              termId: op['termId']?.toString(),
+            );
+            if (real != null && real.isNotEmpty) {
+              await history.put(receiptKey, {'status': 'saved'});
+              await _box.delete(key);
+              done++;
+              continue;
+            }
+          }
           await _markAttempted(key, op);
         }
         final body = Map<String, dynamic>.from(op['body'] as Map)

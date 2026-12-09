@@ -168,7 +168,7 @@ final _policies = <(RegExp, CachePolicy)>[
   (RegExp(r'^/api/anecdotal/signature$'), _detailMemory),
   (RegExp(r'^/api/anecdotal/folders$'), _detailDisk),
   (RegExp(r'^/api/anecdotal/referable$'), _detailMemory),
-  (RegExp(r'^/api/anecdotal/mine$'), _detailMemory),
+  (RegExp(r'^/api/anecdotal/mine$'), _detailDisk),
   (RegExp(r'^/api/anecdotal/[^/]+/detail$'), _detailMemory),
 
   // ---- Staff: referrals / attendance -------------------------------------

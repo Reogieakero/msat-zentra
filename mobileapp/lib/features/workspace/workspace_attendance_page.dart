@@ -2,17 +2,22 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api_client.dart';
+import '../../core/config.dart';
 import '../../core/connectivity.dart';
 import '../../core/save_tasks.dart';
 import '../../core/session.dart';
+import '../../core/sync_outbox.dart';
 import '../../design/status_palette.dart';
 import '../../design/tokens.dart';
 import '../../design/overview_theme.dart';
 import '../../shared/models.dart';
+import '../../shared/queued_banner.dart';
+import '../../shared/success_pill.dart';
 import '../../shared/term_context_bar.dart';
 import '../../shared/widgets.dart';
 import '../../shared/zentra_date_picker.dart';
@@ -41,6 +46,9 @@ class _AttendanceState extends ConsumerState<WorkspaceAttendancePage>
   bool _opening = false;
   int _generation = 0;
   Timer? _timer;
+  /// Attendance marks still sitting in the offline outbox for this desk's
+  /// classes. Auto-sync drains them, so the banner is informational.
+  int _queuedCount = 0;
   // One offline pre-fetch per teacher + term + day, started after the desk
   // has painted. It makes each class card's sheet open with no network.
   String? _warmedScope;
@@ -118,6 +126,7 @@ class _AttendanceState extends ConsumerState<WorkspaceAttendancePage>
       setState(() {
         _access = access;
         _term = term;
+        _queuedCount = _countQueued(term);
         if (term != null) {
           if (!_datePicked) {
             _date = attendanceDay(
@@ -217,16 +226,31 @@ class _AttendanceState extends ConsumerState<WorkspaceAttendancePage>
             ),
           );
       if (!mounted) return;
-      // Saving pops straight back here; wait for the queued write to settle so
-      // the cards reload the acknowledged marks, not the pre-save snapshot.
-      if (task != null) {
-        await task.finished;
-        if (!mounted) return;
-      }
+      // Saving pops straight back here; acknowledge it with the same pill the
+      // gradebook uses (queued work stays silent and auto-syncs) before the
+      // desk reloads its teaching load.
+      await showSaveTaskPill(context, task, success: 'Attendance saved');
+      if (!mounted) return;
       await _load(silent: true);
     } finally {
       _opening = false;
     }
+  }
+
+  /// Queued attendance marks for the selected term. Each outbox op carries the
+  /// term it was written under, so a term switch never shows the previous
+  /// term's pending work.
+  int _countQueued(Term? term) {
+    if (term == null || !Hive.isBoxOpen(AppConfig.outboxBox)) return 0;
+    var queued = 0;
+    for (final op in ref.read(outboxProvider).pending) {
+      if (op['path'] != '/api/attendance/bulk') continue;
+      if (op['termId'] != null && op['termId'] != term.id) continue;
+      final body = op['body'];
+      final records = body is Map ? body['records'] : null;
+      queued += records is List ? records.length : 1;
+    }
+    return queued;
   }
 
   /// A user pull repaints the shimmer twin, the same way the Class desk does,
@@ -256,9 +280,14 @@ class _AttendanceState extends ConsumerState<WorkspaceAttendancePage>
     ref.listen(saveTasksProvider.select((tasks) => tasks.syncRevision), (
       previous,
       next,
-    ) {
+    ) async {
       if (previous == next || !mounted) return;
-      _load(silent: true);
+      // Auto-sync acknowledged queued attendance: same pill as an online save,
+      // then the reload drops the amber banner.
+      final wasQueued = _queuedCount;
+      await _load(silent: true);
+      if (!context.mounted || wasQueued == 0 || _queuedCount > 0) return;
+      showSuccessPill(context, 'Attendance synced');
     });
     final desk = overviewScreenTheme(Theme.of(context));
     return Theme(
@@ -365,6 +394,14 @@ class _AttendanceState extends ConsumerState<WorkspaceAttendancePage>
             ),
           ),
           const SizedBox(height: 8),
+          if (_queuedCount > 0) ...[
+            QueuedBanner(
+              title: 'Queued attendance',
+              message:
+                  '$_queuedCount ${_queuedCount == 1 ? 'mark syncs' : 'marks sync'} automatically once you are online. Records remain server-confirmed.',
+            ),
+            const SizedBox(height: 8),
+          ],
           if (showSkeleton)
             const _AttendanceCardSkeleton()
           else if (pairs.isEmpty)
@@ -380,7 +417,11 @@ class _AttendanceState extends ConsumerState<WorkspaceAttendancePage>
                 : ZEmpty(
                     icon: LucideIcons.bookOpen,
                     title: 'No teaching load',
-                    subtitle: 'Published classes will appear here.',
+                    subtitle:
+                        'Your teacher name is linked, but no published class lists it for '
+                        '${_term == null ? 'this term' : 'Term ${(_term!.termNumber)}'}. '
+                        'Ask the administrator to publish this term\'s schedule and assign '
+                        'your teacher name to its slots.',
                     actionLabel: 'Check again',
                     onAction: _load,
                   )

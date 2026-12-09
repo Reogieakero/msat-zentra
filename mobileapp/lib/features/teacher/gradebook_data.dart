@@ -268,7 +268,21 @@ class GradebookService {
         Map<String, dynamic>.from(response.data as Map),
       );
     } on DioException catch (error) {
-      if (error.response?.statusCode == 404) return load(classId);
+      // 404: the server has no such row (a phone-minted assessment that has not
+      // synced yet). No response: the request never reached the server. 5xx: the
+      // server is down (e.g. a suspended deploy answering 503 on every route),
+      // which is just as unusable as being offline. All three fall back to the
+      // full class record, which the read cache serves offline and which merges
+      // the queued create from the outbox — without this an assessment added
+      // offline opens on "couldn't connect" / "something went wrong on our side"
+      // instead of its score sheet while the row is still queued.
+      final status = error.response?.statusCode;
+      if (status == 404 ||
+          (status != null && status >= 500) ||
+          (error.response == null &&
+              error.type != DioExceptionType.cancel)) {
+        return load(classId);
+      }
       rethrow;
     }
   }

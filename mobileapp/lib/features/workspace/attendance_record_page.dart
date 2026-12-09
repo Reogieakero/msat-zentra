@@ -5,13 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api_client.dart';
+import '../../core/config.dart';
 import '../../core/save_tasks.dart';
 import '../../core/session.dart';
+import '../../core/sync_outbox.dart';
 import '../../design/adviser_navigation.dart';
 import '../../design/overview_theme.dart';
+import '../../shared/queued_banner.dart';
+import '../../shared/success_pill.dart';
 import '../../shared/widgets.dart';
 import '../../shared/floating_add.dart';
 import '../../shared/models.dart';
@@ -125,6 +130,10 @@ class _AttendanceRecordPageState extends ConsumerState<AttendanceRecordPage>
   bool _openingAttendance = false;
   bool _expanded = false;
 
+  /// Attendance marks for this class still sitting in the offline outbox.
+  /// Auto-sync drains them, so the banner that shows this is informational.
+  int _queuedCount = 0;
+
   Future<void> _openAttendance(bool qr) async {
     if (_openingAttendance) return;
     setState(() {
@@ -176,13 +185,12 @@ class _AttendanceRecordPageState extends ConsumerState<AttendanceRecordPage>
             ),
           );
       if (!mounted) return;
-      // Saving pops straight back here; wait for the queued write to settle so
-      // the record reloads the acknowledged marks, not the pre-save snapshot.
-      if (task != null) {
-        await task.finished;
-        if (!mounted) return;
-      }
-      await _load(silent: true, fresh: task != null);
+      // Saving pops straight back here; acknowledge the write with the same
+      // pill the gradebook uses, then force a fresh read (never the cached
+      // pre-save payload) so the record shows the marks that just landed.
+      await showSaveTaskPill(context, task, success: 'Attendance saved');
+      if (!mounted) return;
+      await _load(silent: true, fresh: true);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -197,11 +205,11 @@ class _AttendanceRecordPageState extends ConsumerState<AttendanceRecordPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _load();
+    _load(fresh: true);
     _timer = Timer.periodic(const Duration(seconds: 20), (_) {
       if (ModalRoute.of(context)?.isCurrent == true &&
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-        _load(silent: true);
+        _load(silent: true, fresh: true);
       }
     });
   }
@@ -219,7 +227,7 @@ class _AttendanceRecordPageState extends ConsumerState<AttendanceRecordPage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
         ModalRoute.of(context)?.isCurrent == true) {
-      _load(silent: true);
+      _load(silent: true, fresh: true);
     }
   }
 
@@ -337,9 +345,25 @@ class _AttendanceRecordPageState extends ConsumerState<AttendanceRecordPage>
         );
         rates.add(rate);
       }
+      // Queued attendance writes for this class (auto-sync drains them).
+      var queued = 0;
+      if (Hive.isBoxOpen(AppConfig.outboxBox)) {
+        for (final op in ref.read(outboxProvider).pending) {
+          if (op['path'] != '/api/attendance/bulk') continue;
+          final body = op['body'];
+          if (body is! Map) continue;
+          if (body['sectionId'] != widget.pair.sectionId ||
+              body['subjectId'] != widget.pair.subjectId) {
+            continue;
+          }
+          final records = body['records'];
+          queued += records is List ? records.length : 0;
+        }
+      }
       setState(() {
         _learners = learners;
         _summaries = summaries;
+        _queuedCount = queued;
         _meetings = start == null || end == null
             ? null
             : calendar.values.fold<int>(0, (a, b) => a + b);
@@ -372,9 +396,14 @@ class _AttendanceRecordPageState extends ConsumerState<AttendanceRecordPage>
     ref.listen(saveTasksProvider.select((tasks) => tasks.syncRevision), (
       previous,
       next,
-    ) {
+    ) async {
       if (previous == next || !mounted) return;
-      _load(silent: true);
+      // Auto-sync acknowledged queued attendance: confirm with the same pill an
+      // online save shows, then let the reload drop the amber banner.
+      final wasQueued = _queuedCount;
+      await _load(silent: true, fresh: true);
+      if (!context.mounted || wasQueued == 0 || _queuedCount > 0) return;
+      showSuccessPill(context, 'Attendance synced');
     });
     final term = ref.watch(termProvider);
     final isAdviser = ref.watch(authProvider).role == 'adviser';
@@ -485,6 +514,14 @@ class _AttendanceRecordPageState extends ConsumerState<AttendanceRecordPage>
                                   ),
                                 ],
                               ),
+                              if (_queuedCount > 0) ...[
+                                const SizedBox(height: 10),
+                                QueuedBanner(
+                                  title: 'Queued attendance',
+                                  message:
+                                      '$_queuedCount ${_queuedCount == 1 ? 'mark syncs' : 'marks sync'} automatically once you are online. Records remain server-confirmed.',
+                                ),
+                              ],
                               const SizedBox(height: 4),
                               Row(
                                 children: [

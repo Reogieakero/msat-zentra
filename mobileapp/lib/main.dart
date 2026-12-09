@@ -1,6 +1,7 @@
 // Zentra mobile entry — Adviser + Subject Teacher app.
 // Reuses the SAME Express + Prisma API as the Next.js web app.
-// Run: flutter run --dart-define=API_BASE_URL=http://10.0.2.2:4000
+// Run: flutter run                       (deployed API by default)
+//      flutter run --dart-define=API_BASE_URL=http://10.0.2.2:4000   (local)
 
 import 'dart:async';
 import 'dart:io';

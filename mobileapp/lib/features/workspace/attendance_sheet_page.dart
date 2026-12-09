@@ -549,9 +549,19 @@ class _SheetState extends ConsumerState<AttendanceSheetPage>
     _reviewing = true;
     final records = Map<String, String>.from(_delta);
     final key = _storageKey;
-    final confirmed = await showDialog<bool>(
+    // Same bottom-sheet shell as the gradebook's Add assessment overlay:
+    // drag handle, title header, scrollable body, one amber primary action.
+    final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      builder: (dialog) => _ReviewAttendanceDialog(
+      isScrollControlled: true,
+      useSafeArea: true,
+      useRootNavigator: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheet) => _ReviewAttendanceSheet(
         subject: widget.pair.subjectName,
         section: widget.pair.sectionName,
         gradeLevel: widget.pair.gradeLevel,
@@ -1056,8 +1066,8 @@ class _SheetState extends ConsumerState<AttendanceSheetPage>
   }
 }
 
-class _ReviewAttendanceDialog extends StatelessWidget {
-  const _ReviewAttendanceDialog({
+class _ReviewAttendanceSheet extends StatelessWidget {
+  const _ReviewAttendanceSheet({
     required this.subject,
     required this.section,
     required this.gradeLevel,
@@ -1073,87 +1083,80 @@ class _ReviewAttendanceDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final counts = {
       for (final entry in attendanceLabels.entries)
         entry.key: records.values.where((value) => value == entry.key).length,
     }..removeWhere((_, count) => count == 0);
-    final ink = zInk(context);
-    final muted = zMutedInk(context);
-    final line = zLine(context);
-    final soft = zSoft(context);
-    final blue = zLift(context, Color(0xFF2563EB));
-    final blueSoft = statusColors(
-      StatusTone.blue,
-      Theme.of(context),
-    ).background;
-    final blueLine = zLift(context, Color(0xFFBFDBFE));
+    final ink = colors.onSurface;
+    final muted = colors.onSurfaceVariant;
+    final line = colors.outlineVariant;
+    final soft = colors.surfaceContainerLow;
     final meta = [
       ?gradeLevel,
       section,
     ].where((value) => value.isNotEmpty).toList();
+    final media = MediaQuery.of(context);
+    final maxHeight = (media.size.height - media.viewInsets.bottom) * 0.9;
+    final radius = BorderRadius.circular(8);
 
     Widget metaPill(String text, {bool highlight = false}) => Container(
-      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: highlight ? blueSoft : soft,
+        color: highlight ? colors.primary.withValues(alpha: 0.10) : soft,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: highlight ? blueLine : line),
+        border: Border.all(
+          color: highlight
+              ? colors.primary.withValues(alpha: 0.35)
+              : line,
+        ),
       ),
       child: Text(
         text,
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: highlight ? blue : muted,
+          color: highlight ? colors.primary : muted,
         ),
       ),
     );
 
-    return Dialog(
-      backgroundColor: zCard(context),
-      insetPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    return Padding(
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 420),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(18, 18, 18, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 8),
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: blueSoft,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: blueLine),
-                    ),
-                    child: Icon(
-                      Icons.how_to_reg_outlined,
-                      size: 22,
-                      color: blue,
-                    ),
-                  ),
-                  SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           'Review attendance',
-                          style: TextStyle(
-                            fontSize: 20,
-                            height: 1.2,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.3,
-                            color: ink,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.2,
                           ),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
                           'Check the marks before saving',
                           style: TextStyle(fontSize: 12, color: muted),
@@ -1161,161 +1164,145 @@ class _ReviewAttendanceDialog extends StatelessWidget {
                       ],
                     ),
                   ),
-                  SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: Material(
-                      color: soft,
-                      shape: CircleBorder(),
-                      child: InkWell(
-                        customBorder: CircleBorder(),
-                        onTap: () => Navigator.pop(context, false),
-                        child: Icon(Icons.close, size: 16, color: muted),
-                      ),
-                    ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(context, false),
+                    icon: Icon(Icons.close, size: 20, color: muted),
                   ),
                 ],
               ),
-              SizedBox(height: 16),
-              Container(
-                padding: EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: soft,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: line),
-                ),
+            ),
+            const SizedBox(height: 12),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            subject,
-                            style: TextStyle(
-                              fontSize: 14,
-                              height: 1.3,
-                              fontWeight: FontWeight.w700,
-                              color: ink,
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        metaPill(date, highlight: true),
-                      ],
-                    ),
-                    if (meta.isNotEmpty) ...[
-                      SizedBox(height: 8),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [for (final part in meta) metaPill(part)],
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: soft,
+                        borderRadius: radius,
+                        border: Border.all(color: line),
                       ),
-                    ],
-                  ],
-                ),
-              ),
-              SizedBox(height: 16),
-              Container(
-                decoration: BoxDecoration(
-                  color: soft,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: line),
-                ),
-                child: Column(
-                  children: [
-                    _panelRow(
-                      context,
-                      'Changed learners',
-                      metaPill('${records.length} changed learners'),
-                    ),
-                    Divider(height: 1, color: line),
-                    _panelRow(
-                      context,
-                      'Status breakdown',
-                      counts.isEmpty
-                          ? metaPill('No marks')
-                          : Wrap(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  subject,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    height: 1.3,
+                                    fontWeight: FontWeight.w700,
+                                    color: ink,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              metaPill(date, highlight: true),
+                            ],
+                          ),
+                          if (meta.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Wrap(
                               spacing: 6,
                               runSpacing: 6,
                               children: [
-                                for (final entry in counts.entries)
-                                  _statusPill(context, entry.key, entry.value),
+                                for (final part in meta) metaPill(part),
                               ],
                             ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 12),
-              Container(
-                padding: EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: soft,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: line),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.info_outline, size: 14, color: muted),
-                    SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Unmarked and ADM-exempt learners will not be submitted.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.45,
-                          color: muted,
-                        ),
+                          ],
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: ink,
-                        side: BorderSide(color: line),
-                        minimumSize: Size(48, 48),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
+                    const SizedBox(height: 12),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: soft,
+                        borderRadius: radius,
+                        border: Border.all(color: line),
                       ),
-                      child: Text(
-                        'Keep editing',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                      child: Column(
+                        children: [
+                          _panelRow(
+                            context,
+                            'Changed learners',
+                            metaPill('${records.length} changed learners'),
+                          ),
+                          Divider(height: 1, color: line),
+                          _panelRow(
+                            context,
+                            'Status breakdown',
+                            counts.isEmpty
+                                ? metaPill('No marks')
+                                : Wrap(
+                                    spacing: 6,
+                                    runSpacing: 6,
+                                    children: [
+                                      for (final entry in counts.entries)
+                                        _statusPill(
+                                          context,
+                                          entry.key,
+                                          entry.value,
+                                        ),
+                                    ],
+                                  ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () => Navigator.pop(context, true),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: soft,
+                        borderRadius: radius,
+                        border: Border.all(color: line),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.info_outline, size: 14, color: muted),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Unmarked and ADM-exempt learners will not be submitted.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                height: 1.45,
+                                color: muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: Color(0xFF2563EB),
-                        foregroundColor: Colors.white,
-                        minimumSize: Size(48, 48),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                        backgroundColor: const Color(0xFFF59E0B),
+                        foregroundColor: const Color(0xFF422006),
+                        minimumSize: const Size.fromHeight(46),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(borderRadius: radius),
+                        textStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      child: Text(
-                        'Save',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Save attendance'),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

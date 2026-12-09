@@ -11,6 +11,7 @@ import '../../core/session.dart';
 import '../../design/overview_theme.dart';
 import '../../design/status_palette.dart';
 import '../../shared/models.dart';
+import '../../shared/success_pill.dart';
 import '../../shared/widgets.dart';
 import '../../shared/user_messages.dart';
 import '../adviser/schedule_timing.dart';
@@ -131,11 +132,9 @@ class _HistoryState extends ConsumerState<AttendanceHistoryPage>
             ),
           );
       if (!mounted) return;
-      if (task != null) {
-        await task.finished;
-        if (!mounted) return;
-      }
-      await _load(silent: true, fresh: task != null);
+      await showSaveTaskPill(context, task, success: 'Attendance saved');
+      if (!mounted) return;
+      await _load(silent: true, fresh: true);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context)

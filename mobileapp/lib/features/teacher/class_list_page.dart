@@ -10,6 +10,7 @@ import '../../core/save_tasks.dart';
 import '../../core/session.dart';
 import '../../design/overview_theme.dart';
 import '../../design/tokens.dart';
+import '../../shared/success_pill.dart';
 import '../../shared/user_messages.dart';
 import '../../shared/widgets.dart';
 import '../adviser/schedule_timing.dart';
@@ -175,10 +176,8 @@ class _ClassListState extends ConsumerState<ClassListPage>
             ),
           );
       if (!mounted) return;
-      if (task != null) {
-        await task.finished;
-        if (!mounted) return;
-      }
+      await showSaveTaskPill(context, task, success: 'Attendance saved');
+      if (!mounted) return;
       ref.invalidate(classListProvider(widget.classId));
     } catch (error) {
       if (mounted) {

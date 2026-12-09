@@ -8,7 +8,6 @@
 import 'dart:async';
 import 'dart:math' show Random;
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,19 +17,25 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../shared/user_messages.dart';
+import '../../core/api_client.dart';
 import '../../core/config.dart';
+import '../../core/save_tasks.dart';
 import '../../core/session.dart';
 import '../../core/sync_outbox.dart';
 import '../../design/bama_mascot.dart';
 import '../../design/status_palette.dart';
+import '../../shared/queued_banner.dart';
 import '../../shared/success_pill.dart';
+import '../../shared/models.dart' show ApiException;
 import '../../shared/widgets.dart';
 import '../adviser/advisory_list_page.dart'
     show advisoryProvider, archivedAdvisoryProvider;
 import '../referral/referral_page.dart'
     show referralsProvider, referableProvider;
 import '../anecdotal/anecdotal_data.dart'
-    show anecdotalCategoryColor, anecdotalMineProvider;
+    show anecdotalCategoryColor, anecdotalMineProvider, MyAnecdotalRecord;
+import '../anecdotal/anecdotal_saves.dart';
+import '../anecdotal/record_preview_page.dart';
 import 'bama_conversations.dart';
 import 'bama_flow.dart';
 import 'bama_service.dart';
@@ -102,6 +107,9 @@ class _State extends ConsumerState<BamaChatPage> {
   int? _writingMessageId;
   int _optionsGeneration = 0;
   bool _openingConversation = false;
+  /// Anecdotal records still in the outbox for the selected term. Auto-sync
+  /// drains them; the amber banner explains why the desk is not empty yet.
+  int _queuedAnecdotal = 0;
   StreamSubscription<BoxEvent>? _storeChanges;
   bool _storeRefreshQueued = false;
   bool get _dedicated => widget.conversationId != null;
@@ -110,6 +118,7 @@ class _State extends ConsumerState<BamaChatPage> {
   void initState() {
     super.initState();
     _hydrate();
+    _queuedAnecdotal = _countQueuedAnecdotal();
     if (_dedicated) {
       _activeId = widget.conversationId;
       if (_active == null &&
@@ -329,6 +338,28 @@ class _State extends ConsumerState<BamaChatPage> {
   }
 
   int _mid() => _nextMsgId++;
+
+  int _countQueuedAnecdotal() {
+    final term = ref.read(termProvider);
+    return queuedAnecdotalCount(ref.read(outboxProvider), termId: term?.id);
+  }
+
+  /// A queued file drained: the local chat still says "Queued", so flip its
+  /// title after auto-sync put the record on the server.
+  void _markQueuedConversationsFiled() {
+    const suffix = '· Queued';
+    var changed = false;
+    for (final conversation in _convos) {
+      if (!conversation.title.endsWith(suffix)) continue;
+      conversation.title =
+          '${conversation.title.substring(0, conversation.title.length - suffix.length)}· Filed';
+      changed = true;
+    }
+    if (changed) {
+      _save();
+      setState(() {});
+    }
+  }
 
   // --- options ---
 
@@ -835,73 +866,62 @@ class _State extends ConsumerState<BamaChatPage> {
         _fileStage = filingStageFor(_progressValue);
       });
     });
+    final tasks = ref.read(saveTasksProvider);
+    final api = ref.read(apiClientProvider);
+    final outbox = ref.read(outboxProvider);
+    final term = ref.read(termProvider);
+    final expected = '${term?.schoolYearId}:${term?.id}';
+    String? recordId;
     try {
-      final conn = await Connectivity().checkConnectivity();
+      late final SaveTask task;
+      task = tasks.submit(
+        title: 'Anecdotal record · ${student['name']}',
+        subtitle:
+            '${anecdotalCategoryLabels[f.category] ?? ''} · ${cls['sectionName'] ?? ''}',
+        recovery: {'scope': expected, 'conversationId': active.id},
+        action: () async {
+          final outcome = await runAnecdotalFile(
+            api: api,
+            outbox: outbox,
+            body: body,
+            termIsCurrent: () => tasks.termIsCurrent(expected),
+            onQueued: (id, count) => tasks.trackQueued(task, id, count),
+          );
+          recordId = outcome.recordId;
+          return SaveTaskResult(
+            saved: outcome.saved,
+            queued: outcome.queued,
+            message: outcome.queued > 0
+                ? 'Anecdotal record queued'
+                : 'Anecdotal record filed',
+          );
+        },
+      );
+      await task.finished;
       if (!mounted) return;
-      if (conn.contains(ConnectivityResult.none)) {
-        await ref
-            .read(outboxProvider)
-            .enqueue(method: 'POST', path: '/api/anecdotal', body: body);
-        if (mounted && _activeId == active.id) {
-          _pushAssistant('Saved offline — will file when you reconnect.');
-        }
-        return;
+      if (task.failed) {
+        throw ApiException(
+          'SAVE_FAILED',
+          task.error ?? 'The anecdotal record could not be filed.',
+        );
       }
-      final result = await ref.read(bamaServiceProvider).createRecord(body);
+      final queued = task.queued > 0;
       _progressTimer?.cancel();
-      if (!mounted) return;
       setState(() {
         _fileProgress = 100;
-        _fileStage = 'Done — GCForm-01 ready.';
+        _fileStage = queued
+            ? 'Saved offline — will file when you reconnect.'
+            : 'Done — GCForm-01 ready.';
       });
-      final categoryLabel = anecdotalCategoryLabels[f.category] ?? '';
-      final recordId = result['id']?.toString();
-      final detail = _previewOf(f)
-        ..['recordFiled'] = true
-        ..['recordId'] = recordId;
-      final name = student['name']?.toString() ?? '';
-      active.messages.add(
-        BamaMessage(
-          id: _mid(),
-          fromUser: true,
-          text: '$categoryLabel — $note',
-          at: DateTime.now().millisecondsSinceEpoch,
-          detail: detail,
-        ),
-      );
-      active.messages.add(
-        BamaMessage(
-          id: _mid(),
-          fromUser: false,
-          text: 'Anecdotal record filed.',
-          at: DateTime.now().millisecondsSinceEpoch,
-          detail: detail,
-        ),
-      );
-      active.title = '$name · $categoryLabel · Filed';
-      _touch(
-        BamaConversation(
-          id: active.id,
-          type: 'anecdotal',
-          title: active.title,
-          messages: active.messages,
-          updatedAt: DateTime.now().millisecondsSinceEpoch,
-          filed: true,
-        ),
-      );
-      _flows.remove(active.id);
-      setState(() {});
-      _save();
-      _scrollToBottom();
-      ref.invalidate(advisoryProvider);
-      ref.invalidate(archivedAdvisoryProvider);
-      ref.invalidate(referralsProvider);
-      ref.invalidate(referableProvider);
-      ref.invalidate(anecdotalMineProvider);
-      if (mounted) {
+      _recordFiledLocally(active, f, student, recordId, queued: queued);
+      setState(() => _queuedAnecdotal = _countQueuedAnecdotal());
+      // The amber banner confirms the queued case; only a server-acknowledged
+      // filing gets the same green pill an online save shows.
+      if (!queued && mounted) {
         showSuccessPill(
           context,
-          'Anecdotal record filed · $name · $categoryLabel',
+          'Anecdotal record filed · ${student['name']} · '
+          '${anecdotalCategoryLabels[f.category] ?? ''}',
         );
       }
     } on DioException catch (e) {
@@ -925,11 +945,147 @@ class _State extends ConsumerState<BamaChatPage> {
           error,
           fallback: 'We couldn’t file this record. Please try again.',
         );
+        _fileProgress = 0;
+        _fileStage = '';
       });
     } finally {
       _progressTimer?.cancel();
       if (mounted) setState(() => _filing = false);
     }
+  }
+
+  /// Closes the thread once the record is filed locally. A queued record is
+  /// still "filed" here so a second tap cannot create a duplicate — the amber
+  /// banner and the queued title carry the pending state until auto-sync drains.
+  void _recordFiledLocally(
+    BamaConversation active,
+    FlowSnapshot f,
+    Map<String, dynamic> student,
+    String? recordId, {
+    required bool queued,
+  }) {
+    final categoryLabel = anecdotalCategoryLabels[f.category] ?? '';
+    final detail = _previewOf(f)
+      ..['recordFiled'] = true
+      ..['recordId'] = recordId;
+    final name = student['name']?.toString() ?? '';
+    active.messages.add(
+      BamaMessage(
+        id: _mid(),
+        fromUser: true,
+        text: '$categoryLabel — ${f.incident.trim()}',
+        at: DateTime.now().millisecondsSinceEpoch,
+        detail: detail,
+      ),
+    );
+    active.messages.add(
+      BamaMessage(
+        id: _mid(),
+        fromUser: false,
+        text: queued
+            ? 'Saved offline — will file when you reconnect.'
+            : 'Anecdotal record filed.',
+        at: DateTime.now().millisecondsSinceEpoch,
+        detail: detail,
+      ),
+    );
+    active.title = queued
+        ? '$name · $categoryLabel · Queued'
+        : '$name · $categoryLabel · Filed';
+    _touch(
+      BamaConversation(
+        id: active.id,
+        type: 'anecdotal',
+        title: active.title,
+        messages: active.messages,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+        filed: true,
+      ),
+    );
+    _flows.remove(active.id);
+    setState(() {});
+    _save();
+    _scrollToBottom();
+    ref.invalidate(advisoryProvider);
+    ref.invalidate(archivedAdvisoryProvider);
+    ref.invalidate(referralsProvider);
+    ref.invalidate(referableProvider);
+    ref.invalidate(anecdotalMineProvider);
+  }
+
+  /// Opens the filed record's GCForm-01 in a near-full-height overlay, the
+  /// mobile twin of the web chat's OcForm01PreviewDialog. A record that is
+  /// still queued has no server copy yet, so it gets a plain message instead.
+  Future<void> _openFiledRecord(String? recordId) async {
+    if (recordId == null || recordId.isEmpty) {
+      if (mounted) {
+        showErrorPill(
+          context,
+          'This record is still queued. Open it once it has synced.',
+        );
+      }
+      return;
+    }
+    MyAnecdotalRecord? record;
+    final cached = ref.read(anecdotalMineProvider).asData?.value;
+    if (cached != null) {
+      for (final r in cached) {
+        if (r.id == recordId) {
+          record = r;
+          break;
+        }
+      }
+    }
+    if (record == null) {
+      try {
+        final list = await ref.refresh(anecdotalMineProvider.future);
+        for (final r in list) {
+          if (r.id == recordId) {
+            record = r;
+            break;
+          }
+        }
+      } catch (error) {
+        if (mounted) {
+          showErrorPill(
+            context,
+            userMessage(
+              error,
+              fallback: 'We couldn’t open this record. Please try again.',
+            ),
+          );
+        }
+        return;
+      }
+    }
+    if (record == null) {
+      if (mounted) {
+        showErrorPill(
+          context,
+          'This record is not on this desk anymore. Open Anecdotal records to view it.',
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    final height = MediaQuery.sizeOf(context).height * 0.92;
+    final theme = Theme.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      useRootNavigator: true,
+      // Same material as the gradebook's assessment overlay.
+      backgroundColor: theme.colorScheme.surface,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => SizedBox(
+        height: height,
+        child: RecordPreviewPage(record: record!, overlay: true),
+      ),
+    );
   }
 
   void _handleSend() {
@@ -954,6 +1110,23 @@ class _State extends ConsumerState<BamaChatPage> {
         _loadOptions();
       });
     }
+    // Auto-sync drained a queued anecdotal record: drop the amber banner and
+    // confirm the filing with the same pill an online save shows.
+    ref.listen(saveTasksProvider.select((tasks) => tasks.syncRevision), (
+      previous,
+      next,
+    ) {
+      if (previous == next || !mounted) return;
+      final wasQueued = _queuedAnecdotal;
+      final queued = _countQueuedAnecdotal();
+      if (queued != _queuedAnecdotal) {
+        setState(() => _queuedAnecdotal = queued);
+      }
+      if (wasQueued == 0 || queued > 0) return;
+      ref.invalidate(anecdotalMineProvider);
+      _markQueuedConversationsFiled();
+      if (mounted) showSuccessPill(context, 'Anecdotal record filed');
+    });
     // Adviser gate (mirrors web TeacherChatPage): subject teachers see notice.
     final overview = ref.watch(overviewProvider);
     final notAdviser = overview.maybeWhen(
@@ -1039,9 +1212,19 @@ class _State extends ConsumerState<BamaChatPage> {
                         onDatetimeConfirm: _handleDatetimeConfirm,
                         onFileRequest: _askConfirmFile,
                         onEditStep: _resetToStep,
+                        onOpenRecord: _openFiledRecord,
                         scroll: _scroll,
                       ),
               ),
+              if (_queuedAnecdotal > 0 && !_filing)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                  child: QueuedBanner(
+                    title: 'Queued anecdotal records',
+                    message:
+                        '$_queuedAnecdotal ${_queuedAnecdotal == 1 ? 'record files' : 'records file'} automatically once you are online.',
+                  ),
+                ),
               if (active != null && active.filed)
                 _EndedBar(onNew: _startAnecdotalChat)
               else if (active != null)
@@ -1345,6 +1528,7 @@ class _ThreadView extends StatelessWidget {
   final VoidCallback onDatetimeConfirm;
   final VoidCallback onFileRequest;
   final ValueChanged<String> onEditStep;
+  final ValueChanged<String?> onOpenRecord;
   final ScrollController scroll;
   const _ThreadView({
     super.key,
@@ -1374,6 +1558,7 @@ class _ThreadView extends StatelessWidget {
     required this.onDatetimeConfirm,
     required this.onFileRequest,
     required this.onEditStep,
+    required this.onOpenRecord,
     required this.scroll,
   });
 
@@ -1416,6 +1601,7 @@ class _ThreadView extends StatelessWidget {
                         message: messages[i],
                         firstInGroup: !_continuesGroup(i - 1, i),
                         lastInGroup: !_continuesGroup(i, i + 1),
+                        onOpenRecord: onOpenRecord,
                       ),
                     ],
                   if (sending || filing) const BamaWritingIndicator(),
@@ -1559,10 +1745,12 @@ class _Bubble extends StatelessWidget {
   final BamaMessage message;
   final bool firstInGroup;
   final bool lastInGroup;
+  final ValueChanged<String?> onOpenRecord;
   const _Bubble({
     required this.message,
     required this.firstInGroup,
     required this.lastInGroup,
+    required this.onOpenRecord,
   });
 
   @override
@@ -1599,7 +1787,11 @@ class _Bubble extends StatelessWidget {
           ),
           if (message.preview != null)
             _InlinePreview(preview: message.preview!, onAccent: user),
-          if (message.detail != null) _FiledTag(onAccent: user),
+          if (message.detail != null && !user)
+            _FiledFolderCard(
+              detail: message.detail!,
+              onOpen: onOpenRecord,
+            ),
         ],
       ),
     );
@@ -1703,28 +1895,254 @@ class _InlinePreview extends StatelessWidget {
   }
 }
 
-class _FiledTag extends StatelessWidget {
-  final bool onAccent;
-  const _FiledTag({required this.onAccent});
+/// The filed-record folder card in the thread — a small twin of the web
+/// `FolderCard`: a category-coloured folder with the GCForm-01 slip peeking out
+/// and a one-file counter. Tapping it opens the record overlay.
+class _FiledFolderCard extends StatelessWidget {
+  final Map<String, dynamic> detail;
+  final ValueChanged<String?> onOpen;
+  const _FiledFolderCard({required this.detail, required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
-    final ink = onAccent ? _amberInk : zSuccessText(Theme.of(context));
+    final theme = Theme.of(context);
+    final category = detail['category']?.toString() ?? '';
+    final color = anecdotalCategoryColor(category);
+    final student = detail['studentName']?.toString() ?? '';
+    final observed = detail['observationDateTime']?.toString() ?? '';
+    final recordId = detail['recordId']?.toString();
+    final filed = recordId != null && recordId.isNotEmpty;
+    final slip = theme.colorScheme.surface;
+
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.check_circle_rounded, size: 14, color: ink),
-          const SizedBox(width: 4),
-          Text(
-            'Record filed',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: ink,
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => onOpen(recordId),
+              child: SizedBox(
+                width: 228,
+                height: 116,
+                child: Stack(
+                  children: [
+                    // Folder back + tab.
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      child: Container(
+                        width: 88,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: Color.alphaBlend(
+                            Colors.black.withValues(alpha: 0.08),
+                            color,
+                          ),
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 16,
+                      bottom: 0,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Color.alphaBlend(
+                            Colors.white.withValues(alpha: 0.10),
+                            color,
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                    // GCForm-01 slip.
+                    Positioned(
+                      left: 14,
+                      right: 14,
+                      top: 24,
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                        decoration: BoxDecoration(
+                          color: slip,
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(color: zLine(context)),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x22000000),
+                              blurRadius: 6,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.description_outlined,
+                              size: 18,
+                              color: color,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'GCForm-01',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: theme.colorScheme.onSurface,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    category,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: color,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    // Folder front panel.
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: 58,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border(
+                            top: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.25),
+                            ),
+                          ),
+                        ),
+                        child: Stack(
+                          children: [
+                            Positioned(
+                              left: 12,
+                              top: 10,
+                              child: Container(
+                                width: 46,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.35),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              left: 12,
+                              bottom: 10,
+                              child: Text(
+                                filed ? '1 file' : 'Queued',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white.withValues(alpha: 0.92),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              right: 12,
+                              bottom: 10,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  '01',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white.withValues(alpha: 0.92),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
+          const SizedBox(height: 7),
+          Row(
+            children: [
+              Icon(
+                filed
+                    ? Icons.check_circle_rounded
+                    : Icons.cloud_upload_outlined,
+                size: 13,
+                color: filed ? zSuccessText(theme) : _amber,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                filed ? 'Filed' : 'Queued',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: filed ? zSuccessText(theme) : _amberInk,
+                ),
+              ),
+              if (student.isNotEmpty) ...[
+                Text(
+                  ' · ',
+                  style: TextStyle(fontSize: 11, color: zMutedInk(context)),
+                ),
+                Flexible(
+                  child: Text(
+                    student,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: zInk(context),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (observed.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                category.isEmpty ? observed : '$category · $observed',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 10.5, color: zMutedInk(context)),
+              ),
+            ),
         ],
       ),
     );

@@ -49,6 +49,8 @@
     "prisma:seed:wipe": "tsx prisma/seed/wipe.ts",
     "prisma:wipe:keep-accounts": "tsx prisma/wipe-keep-accounts.ts",
     "prisma:wipe:keep-one-per-role": "tsx prisma/wipe-keep-one-per-role.ts",
+    "prisma:wipe:keep-desk-roles": "tsx prisma/wipe-keep-desk-roles.ts",
+    "prisma:seed:deped-sections": "tsx prisma/seed-deped-sections-timetable.ts",
     "prisma:backfill:subject-categories": "tsx prisma/backfill-subject-categories.ts",
     "prisma:seed:roles": "tsx prisma/seed-roles-only.ts",
     "prisma:seed:subjects-deped": "tsx prisma/seed-subjects-deped.ts",

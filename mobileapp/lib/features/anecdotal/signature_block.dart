@@ -218,14 +218,19 @@ class _SignatureBlockState extends ConsumerState<SignatureBlock> {
     }
   }
 
-  /// Blue primary action shared by Save / Apply / Create, matching the other
-  /// record screens (lifted in dark mode for contrast).
+  /// Amber primary action shared by Save / Apply / Create, matching the
+  /// gradebook's add-assessment button (8px radius, 46px) so every overlay
+  /// agrees on its primary action.
   ButtonStyle _blueAction(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return FilledButton.styleFrom(
-      backgroundColor: zLift(context, const Color(0xFF2563EB)),
-      foregroundColor: dark ? const Color(0xFF06101F) : Colors.white,
-      minimumSize: const Size(48, 48),
+      backgroundColor: const Color(0xFFF59E0B),
+      foregroundColor: const Color(0xFF422006),
+      disabledBackgroundColor: const Color(0xFFF59E0B).withValues(alpha: 0.45),
+      disabledForegroundColor: const Color(0xFF422006).withValues(alpha: 0.6),
+      elevation: 0,
+      minimumSize: const Size(48, 46),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
     );
   }
 

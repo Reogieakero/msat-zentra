@@ -564,6 +564,25 @@ class _ScoreState extends ConsumerState<AssessmentScorePage> {
       ref.invalidate(overviewSecondaryProvider);
       ref.invalidate(overviewAttentionCountProvider);
     }
+    // Everything reached the server in this save: the acknowledgement is the
+    // same transient pill the weights editor and Add assessment use, and the
+    // save-history row is dropped so the Drive-style panel never stacks behind
+    // it. Queued (offline/5xx) work keeps its history row and confirms itself
+    // through the gradebook's auto-sync pill instead. The overlay entry lives
+    // on the root overlay, so it survives the pop below.
+    final savedOnline =
+        !task.failed &&
+        outcome != null &&
+        outcome.queued == 0 &&
+        outcome.errors.isEmpty &&
+        task.status == SaveTaskStatus.done;
+    if (savedOnline) {
+      ref.read(saveTasksProvider).dismiss(task.id);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        showSuccessPill(context, 'Scores saved');
+      });
+    }
     // Acknowledged rows have a server baseline now; rewriting the delta drops
     // them (and removes the key entirely when nothing is left).
     unawaited(_persistDraft());

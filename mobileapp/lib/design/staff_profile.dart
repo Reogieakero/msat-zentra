@@ -1,9 +1,13 @@
 // Shared full-screen account panel for every staff workspace.
 //
 // The teacher/adviser shell and the ADM coordinator shell both push this same
-// screen, so the profile header, notification previews, preferences and logout
-// stay pixel-identical across desks. Each desk supplies its own profile and
-// inbox sources through [StaffProfileData]; the presentation is shared.
+// screen, so the profile header, preferences and about card stay
+// pixel-identical across desks. Each desk supplies its own profile source
+// through [StaffProfileData]; the presentation is shared.
+//
+// Presentation follows the shared Settings shell (settings_theme.dart): the
+// same record header, hairline border, section labels and card stack, so the
+// profile reads as one more teacher desk screen instead of a one-off.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,11 +16,15 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/notifications.dart';
 import '../core/session.dart';
-import '../shared/user_messages.dart';
 import '../shared/widgets.dart';
 import 'brand.dart';
+import 'settings_theme.dart';
 import 'theme_mode.dart' show themeSettingsProvider;
 import 'theme_picker.dart';
+
+/// Bump alongside `pubspec.yaml` so the About card reports the shipped build.
+const _appVersion = '1.1.0';
+const _schoolName = 'Mati School of Arts and Trades';
 
 /// Desk-specific data the shared profile panel renders.
 class StaffProfileData {
@@ -49,8 +57,8 @@ class StaffProfileData {
   final String emptySubtitle;
 }
 
-/// Full-screen account panel (Drive-style): Profile header, notifications with
-/// See all, appearance, settings and logout. Close sits top-right.
+/// Full-screen account panel: banner, quick actions, about and logout.
+/// Close sits top-left like the other record screens.
 class StaffProfileScreen extends ConsumerWidget {
   const StaffProfileScreen({super.key, required this.data, this.title = 'Profile'});
 
@@ -64,56 +72,81 @@ class StaffProfileScreen extends ConsumerWidget {
   };
 
   void _openAppearance(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final sheet = dark ? const Color(0xFF121110) : const Color(0xFFF2F0E7);
-    final ink = dark ? const Color(0xFFF3F7F5) : const Color(0xFF181B19);
-    final chip = dark ? const Color(0xFF22201D) : const Color(0xFFE3E4DF);
+    final theme = settingsScreenTheme(Theme.of(context));
+    final colors = theme.colorScheme;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: sheet,
-      barrierColor: Colors.black.withValues(alpha: 0.68),
+      useSafeArea: true,
+      backgroundColor: colors.surface,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+      builder: (ctx) => Theme(
+        data: theme,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 8),
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
+              child: Row(
                 children: [
                   Expanded(
                     child: Text(
                       'Appearance',
-                      style: TextStyle(
-                        fontSize: 25,
-                        fontWeight: FontWeight.w700,
-                        color: ink,
+                      style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.2,
                       ),
                     ),
                   ),
                   IconButton(
                     tooltip: 'Close appearance',
                     onPressed: () => Navigator.pop(ctx),
-                    style: IconButton.styleFrom(backgroundColor: chip),
-                    icon: Icon(LucideIcons.x, color: ink, size: 20),
+                    style: IconButton.styleFrom(
+                      side: BorderSide(color: colors.outline),
+                      minimumSize: const Size(42, 42),
+                      shape: const CircleBorder(),
+                    ),
+                    icon: const Icon(LucideIcons.x, size: 20),
                   ),
                 ],
               ),
-              const SizedBox(height: 2),
-              Text(
-                'Choose how the app appears on your device',
-                style: TextStyle(fontSize: 14, color: ink),
+            ),
+            const SizedBox(height: 12),
+            Divider(height: 1, color: colors.outlineVariant),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Choose how the app appears on your device',
+                      style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    WorkspaceThemePicker(onApplied: () => Navigator.pop(ctx)),
+                  ],
+                ),
               ),
-              const SizedBox(height: 22),
-              WorkspaceThemePicker(onApplied: () => Navigator.pop(ctx)),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -146,418 +179,438 @@ class StaffProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final inbox = data.inbox;
+    final theme = settingsScreenTheme(Theme.of(context));
+    final colors = theme.colorScheme;
     final mode = ref.watch(themeSettingsProvider).mode;
+    final term = ref.watch(termProvider);
+    final year = (term?.schoolYearName ?? '').trim();
+    final termLabel = term == null
+        ? '—'
+        : (year.isEmpty ? 'Term ${term.termNumber}' : '$year | Term ${term.termNumber}');
 
-    final panelInk = dark ? const Color(0xFFF3F7F5) : const Color(0xFF181B19);
-    final panelMuted = dark ? const Color(0xFF99AAA3) : const Color(0xFF707572);
-    final panelCanvas = dark
-        ? const Color(0xFF050807)
-        : const Color(0xFFFAFAF9);
-    final panelSurface = dark ? const Color(0xFF0B1411) : Colors.white;
-    final panelSoft = dark ? const Color(0xFF101D18) : const Color(0xFFF0F1EF);
-    final panelBorder = dark
-        ? const Color(0xFF2A3530)
-        : const Color(0xFFDDE0DD);
-    final panelTheme = theme.copyWith(
-      brightness: dark ? Brightness.dark : Brightness.light,
-      scaffoldBackgroundColor: panelCanvas,
-      colorScheme: dark
-          ? ColorScheme.dark(
-              primary: const Color(0xFF7EB2FF),
-              onPrimary: const Color(0xFF06101F),
-              surface: panelSurface,
-              onSurface: panelInk,
-              onSurfaceVariant: panelMuted,
-              surfaceContainerLow: panelSoft,
-              outline: panelBorder,
-              outlineVariant: panelBorder,
-              error: const Color(0xFFFF6467),
-            )
-          : ColorScheme.light(
-              primary: const Color(0xFF2563EB),
-              surface: panelSurface,
-              onSurface: panelInk,
-              onSurfaceVariant: panelMuted,
-              surfaceContainerLow: panelSoft,
-              outline: panelBorder,
-              outlineVariant: panelBorder,
-              error: const Color(0xFFBE3545),
-            ),
-      textTheme: theme.textTheme.apply(
-        bodyColor: panelInk,
-        displayColor: panelInk,
-      ),
-      appBarTheme: AppBarTheme(
-        backgroundColor: panelCanvas,
-        foregroundColor: panelInk,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-      ),
-      cardTheme: CardThemeData(
-        color: panelSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: panelBorder),
-        ),
-      ),
-      dividerTheme: DividerThemeData(
-        color: panelBorder,
-        space: 1,
-        thickness: 1,
-      ),
-      listTileTheme: ListTileThemeData(
-        minTileHeight: 48,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        horizontalTitleGap: 12,
-        minVerticalPadding: 8,
-        textColor: panelInk,
-        iconColor: panelInk,
-        shape: const StadiumBorder(),
-      ),
-    );
     return Theme(
-      data: panelTheme,
+      data: theme,
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
+          centerTitle: true,
+          backgroundColor: theme.scaffoldBackgroundColor,
+          foregroundColor: colors.onSurface,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 0,
+          toolbarHeight: 72,
+          shape: Border(bottom: BorderSide(color: colors.outline)),
+          leadingWidth: 64,
+          leading: ZBackButton(
+            key: const ValueKey('profile-close'),
+            icon: const Icon(LucideIcons.x, size: 20),
+            tooltip: 'Close',
+            padding: EdgeInsets.zero,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
           title: Text(
             title,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-          ),
-          actionsPadding: const EdgeInsets.only(right: 12),
-          actions: [
-            IconButton(
-              key: const ValueKey('profile-close'),
-              tooltip: 'Close',
-              style: IconButton.styleFrom(
-                side: BorderSide(
-                  color: dark ? panelBorder : const Color(0xFFE5E8F0),
-                ),
-                minimumSize: const Size(42, 42),
-                shape: const CircleBorder(),
-              ),
-              icon: const Icon(LucideIcons.x, size: 20),
-              onPressed: () => Navigator.of(context).pop(),
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
             ),
-          ],
+          ),
         ),
-        body: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: (constraints.maxHeight - 24).clamp(
-                  0,
-                  double.infinity,
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          children: [
+            _banner(context, termLabel),
+            const SizedBox(height: 22),
+            if (data.qrPath != null) ...[
+              ZCard(
+                padding: EdgeInsets.zero,
+                onTap: () => _openQr(context),
+                child: ListTile(
+                  key: const ValueKey('profile-qr'),
+                  leading: const _RowIcon(icon: LucideIcons.qrCode),
+                  title: const Text(
+                    'My QR Code',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                  trailing: const Icon(LucideIcons.chevronRight, size: 18),
                 ),
               ),
+              const SizedBox(height: 22),
+            ],
+            const _SectionLabel(
+              icon: LucideIcons.slidersHorizontal,
+              label: 'Preferences',
+            ),
+            const SizedBox(height: 8),
+            ZCard(
+              padding: EdgeInsets.zero,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ZCard(
-                    key: const ValueKey('profile-identity'),
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
+                  ListTile(
+                    onTap: () => _openAppearance(context),
+                    leading: const _RowIcon(icon: LucideIcons.sun),
+                    title: const Text(
+                      'Appearance',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        TeacherAvatar(photoUrl: data.photoUrl, radius: 28),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                data.name,
-                                style: const TextStyle(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              Container(
-                                margin: const EdgeInsets.only(top: 4),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: dark
-                                      ? const Color(0x292B7FFF)
-                                      : const Color(0xFFDBEAFE),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  data.roleLabel,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: dark
-                                        ? const Color(0xFF8FB6F5)
-                                        : const Color(0xFF2563EB),
-                                  ),
-                                ),
-                              ),
-                            ],
+                        Text(
+                          _modeLabel(mode),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
+                        const SizedBox(width: 6),
+                        const Icon(LucideIcons.chevronRight, size: 18),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  if (data.qrPath != null) ...[
-                    ZCard(
-                      padding: EdgeInsets.zero,
-                      child: ListTile(
-                        key: const ValueKey('profile-qr'),
-                        onTap: () => _openQr(context),
-                        leading: const Icon(LucideIcons.qrCode, size: 20),
-                        title: const Text(
-                          'My QR Code',
-                          style: TextStyle(fontSize: 14),
-                        ),
-                        trailing: const Icon(
-                          LucideIcons.chevronRight,
-                          size: 18,
+                  if (data.settingsPath != null) ...[
+                    const Divider(height: 1, indent: 12, endIndent: 12),
+                    ListTile(
+                      onTap: () => _openSettings(context),
+                      leading: const _RowIcon(icon: LucideIcons.settings),
+                      title: const Text(
+                        'Settings',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
+                      trailing: const Icon(LucideIcons.chevronRight, size: 18),
                     ),
-                    const SizedBox(height: 16),
                   ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            const _SectionLabel(icon: LucideIcons.info, label: 'About'),
+            const SizedBox(height: 8),
+            ZCard(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Column(
+                children: [
                   Row(
                     children: [
-                      const Icon(LucideIcons.bell, size: 20),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Text(
-                          'Notifications',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        key: const ValueKey('profile-see-all'),
-                        onPressed: () => data.onSeeAll(context),
-                        child: const Text(
-                          'See all',
-                          style: TextStyle(fontSize: 13),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Zentra',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.2,
+                                color: colors.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              'Student Information & Management System',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  inbox.when(
-                    loading: () => const SizedBox(
-                      height: 160,
-                      child: ZSkeletonList(count: 2),
+                  const SizedBox(height: 12),
+                  Text(
+                    'The digital desk for grades, attendance, anecdotal records, '
+                    'referrals and learner support — built for Mati School of '
+                    'Arts and Trades.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      height: 1.45,
+                      color: colors.onSurfaceVariant,
                     ),
-                    error: (e, _) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(
-                        userMessage(e),
-                        style: panelTheme.textTheme.bodySmall,
-                      ),
-                    ),
-                    data: (items) {
-                      if (items.isEmpty) {
-                        return ZEmpty(
-                          icon: LucideIcons.bell,
-                          title: 'No notifications yet',
-                          subtitle: data.emptySubtitle,
-                          compact: true,
-                        );
-                      }
-                      return Column(
-                        children: [
-                          for (final n in items.take(3))
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: _StaffProfileNotificationTile(
-                                notification: n,
-                                data: data,
-                              ),
-                            ),
-                        ],
-                      );
-                    },
                   ),
                   const SizedBox(height: 12),
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 12),
-                    child: Row(
-                      children: [
-                        Icon(LucideIcons.slidersHorizontal, size: 20),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Preferences',
-                            style: TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  Divider(height: 1, color: colors.outlineVariant),
+                  _InfoRow(
+                    icon: LucideIcons.building2,
+                    label: 'School',
+                    value: _schoolName,
                   ),
-                  ZCard(
-                    padding: EdgeInsets.zero,
-                    child: Column(
-                      children: [
-                        ListTile(
-                          onTap: () => _openAppearance(context),
-                          leading: const Icon(LucideIcons.sun, size: 20),
-                          title: const Text(
-                            'Appearance',
-                            style: TextStyle(fontSize: 14),
-                          ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                _modeLabel(mode),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: panelMuted,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              const Icon(LucideIcons.chevronRight, size: 18),
-                            ],
-                          ),
-                        ),
-                        const Divider(),
-                        if (data.settingsPath != null) ...[
-                          ListTile(
-                            onTap: () => _openSettings(context),
-                            leading: const Icon(LucideIcons.settings, size: 20),
-                            title: const Text(
-                              'Settings',
-                              style: TextStyle(fontSize: 14),
-                            ),
-                            trailing: const Icon(
-                              LucideIcons.chevronRight,
-                              size: 18,
-                            ),
-                          ),
-                          const Divider(),
-                        ],
-                        ListTile(
-                          key: const ValueKey('profile-logout'),
-                          onTap: () => _logout(context, ref),
-                          leading: const Icon(LucideIcons.logOut, size: 20),
-                          title: const Text(
-                            'Logout',
-                            style: TextStyle(fontSize: 14),
-                          ),
-                          trailing: const Icon(
-                            LucideIcons.chevronRight,
-                            size: 18,
-                          ),
-                        ),
-                      ],
-                    ),
+                  _InfoRow(
+                    icon: LucideIcons.calendarRange,
+                    label: 'School year',
+                    value: termLabel,
+                  ),
+                  _InfoRow(
+                    icon: LucideIcons.info,
+                    label: 'Version',
+                    value: _appVersion,
                   ),
                 ],
               ),
             ),
-          ),
+            const SizedBox(height: 22),
+            ZCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                key: const ValueKey('profile-logout'),
+                onTap: () => _logout(context, ref),
+                leading: _RowIcon(icon: LucideIcons.logOut, tint: colors.error),
+                title: Text(
+                  'Logout',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: colors.error,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Center(
+              child: Text(
+                '© 2026 $_schoolName',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 11,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+
+  /// Identity banner — a gradient hero with the learner-desk avatar, name,
+  /// role and active term, so the profile opens with a real header instead of
+  /// a plain list row.
+  Widget _banner(BuildContext context, String termLabel) {
+    const base = Color(0xFFF59E0B);
+    const deep = Color(0xFFB45309);
+    const ink = Color(0xFF422006);
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [base, deep],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: base.withValues(alpha: 0.30),
+            blurRadius: 22,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned(
+            right: -46,
+            top: -60,
+            child: _blob(160, 0.16),
+          ),
+          Positioned(
+            right: 48,
+            bottom: -70,
+            child: _blob(130, 0.10),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 22),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.55),
+                  ),
+                  child: TeacherAvatar(photoUrl: data.photoUrl, radius: 32),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        data.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 21,
+                          height: 1.15,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.3,
+                          color: ink,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.55),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              data.roleLabel,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: ink,
+                              ),
+                            ),
+                          ),
+                          if (termLabel != '—')
+                            Text(
+                              termLabel,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: ink.withValues(alpha: 0.78),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _blob(double size, double alpha) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Colors.white.withValues(alpha: alpha),
+    ),
+  );
+}
+
+/// Small leading tile that keeps every row's icon on the same 20px mark inside
+/// the same soft rounded square, matching the Settings sections.
+class _RowIcon extends StatelessWidget {
+  final IconData icon;
+  final Color? tint;
+  const _RowIcon({required this.icon, this.tint});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = tint ?? theme.colorScheme.onSurfaceVariant;
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icon, size: 17, color: color),
+    );
+  }
+}
+
+/// Uppercase section caption, aligned with the Settings shell's rhythm.
+class _SectionLabel extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Widget? trailing;
+  const _SectionLabel({
+    required this.icon,
+    required this.label,
+    // Kept even though no caller passes it: removing a field between hot
+    // reloads is rejected by Flutter, so this must stay for reload stability.
+    // ignore: unused_element_parameter
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: 2),
+      child: Row(
+        children: [
+          Icon(icon, size: 15, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              label.toUpperCase(),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.9,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          ?trailing,
+        ],
       ),
     );
   }
 }
 
-/// Compact inbox row used inside the account panel. Tapping marks the update
-/// read and opens its destination, matching the full notifications sheet.
-class _StaffProfileNotificationTile extends ConsumerWidget {
-  final ZNotification notification;
-  final StaffProfileData data;
-  const _StaffProfileNotificationTile({
-    required this.notification,
-    required this.data,
+/// A read-only "label — value" line inside the About card.
+class _InfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final n = notification;
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Theme(
-      data: theme.copyWith(
-        cardTheme: theme.cardTheme.copyWith(
-          color: theme.colorScheme.surfaceContainerLow,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+    final colors = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 16, color: colors.onSurfaceVariant),
+          const SizedBox(width: 10),
+          Text(
+            label,
+            style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
           ),
-        ),
-      ),
-      child: ZCard(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        onTap: () async {
-          if (!n.isRead) {
-            try {
-              await markNotificationRead(ref, n.id);
-            } catch (_) {}
-          }
-          final target = data.notificationTarget(n);
-          if (!context.mounted) return;
-          if (target != null) {
-            final router = GoRouter.of(context);
-            Navigator.of(context).pop();
-            router.go(target);
-          } else {
-            // No mobile destination for this update: open the dedicated
-            // notifications screen so the full notice stays readable.
-            data.onSeeAll(context);
-          }
-        },
-        child: Row(
-          children: [
-            if (!n.isRead)
-              Container(
-                width: 8,
-                height: 8,
-                margin: const EdgeInsets.only(right: 8),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    data.notificationTitle(n),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    n.message,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    formatBellDate(n.createdAt),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

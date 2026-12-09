@@ -129,10 +129,12 @@ Future<ScoreSaveOutcome> runScoreSave({
       }
       onProgress?.call();
     } on DioException catch (error) {
-      // The batch may have been accepted but the acknowledgement lost; every
-      // score row upserts, so queueing the whole batch is safe and keeps the
-      // teacher's work instead of failing the task.
-      if (error.response != null) throw api.toApiException(error);
+      // A 5xx is a transient server failure, not a rejection: the bulk upsert is
+      // idempotent, so keep the teacher's work queued and let the next sync try
+      // again instead of failing the save with a server-error message. Only a
+      // real client answer (4xx) means these rows will never be accepted.
+      final status = error.response?.statusCode;
+      if (status != null && status < 500) throw api.toApiException(error);
       for (final job in batch) {
         await requireScope();
         final id = job['studentId'] as String;

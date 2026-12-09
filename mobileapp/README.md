@@ -6,11 +6,14 @@ Mobile never queries Prisma/Postgres directly.
 ## Run
 
 ```bash
-# backend must be running (default http://localhost:4000)
-# Android emulator:
+# The app targets the deployed API by default:
+flutter run
+# Local backend instead (backend must be running on :4000):
+#   Android emulator:
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:4000
-# Physical device (same WiFi):
-flutter run --dart-define=API_BASE_URL=http://192.168.1.10:4000
+#   Physical device over USB:
+adb reverse tcp:4000 tcp:4000
+flutter run --dart-define=API_BASE_URL=http://127.0.0.1:4000
 ```
 
 `mobile/.env.example` is the preferred recipe once you also need Firebase and

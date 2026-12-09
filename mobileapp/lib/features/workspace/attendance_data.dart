@@ -367,8 +367,21 @@ class AttendanceService {
     if (me['teacherName'] == null || me['termGrant'] == null) {
       return AttendanceAccess(me, [], null, {});
     }
+    // strict=1: attendance is term-scoped (the sheet is written under the
+    // selected term and the absence sweep only reads that term's grid), so a
+    // previous term's stand-in classes must not appear here — saving them would
+    // be rejected as SUBJECT_NOT_OFFERED. This mirrors the web desk.
+    //
+    // x-zentra-fresh: the read cache can hold an empty load from before the
+    // administrator published the grid (or before this account linked its
+    // teacher name). Serving it would say "No teaching load" while the teacher
+    // does have a schedule today; revalidate instead. A dead network still
+    // falls back to the cached payload.
     final results = await Future.wait([
-      api.dio.get('/api/teacher/my-load'),
+      api.dio.get(
+        '/api/teacher/my-load?strict=1',
+        options: Options(headers: {'x-zentra-fresh': '1'}),
+      ),
       api.dio.get('/api/teacher/advisory/sections'),
     ]);
     final pairs = <String, AttendancePair>{};

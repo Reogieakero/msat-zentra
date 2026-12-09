@@ -21,6 +21,7 @@ import '../../core/save_tasks.dart';
 import '../../core/session.dart';
 import '../../core/sync_outbox.dart';
 import '../../shared/models.dart';
+import '../../shared/queued_banner.dart';
 import '../../shared/success_pill.dart';
 import '../../shared/user_messages.dart';
 import '../../shared/widgets.dart';
@@ -393,13 +394,19 @@ class _State extends ConsumerState<GradebookPage> {
       }
     });
     // A background sync turned queued rows into saved ones; repaint the record
-    // so the queued assessment/score overlays disappear.
+    // so the queued assessment/score overlays disappear. When that flush is
+    // what emptied this class's queue, acknowledge it with the same transient
+    // pill an online save shows — auto-sync has no manual "Sync now" step.
     ref.listen(saveTasksProvider.select((tasks) => tasks.syncRevision), (
       previous,
       next,
-    ) {
+    ) async {
       if (previous == next || !mounted || _editorOpen) return;
-      _load(silent: true);
+      final hadQueued = _queued.isNotEmpty;
+      await _load(silent: true);
+      if (!mounted || !hadQueued || _queued.isNotEmpty) return;
+      if (_refreshError != null || !context.mounted) return;
+      showSuccessPill(context, 'Scores saved');
     });
     final data = _data;
     final canPop = ModalRoute.of(context)?.canPop ?? false;
@@ -599,10 +606,11 @@ class _State extends ConsumerState<GradebookPage> {
                   ),
                   const SizedBox(height: 12),
                   if (_queued.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      'Queued scores are waiting to sync; grades remain server-confirmed.',
-                      style: theme.textTheme.bodySmall,
+                    const SizedBox(height: 10),
+                    const QueuedBanner(
+                      title: 'Queued scores',
+                      message:
+                          'They sync automatically once you are online. Grades remain server-confirmed.',
                     ),
                   ],
                   if (_refreshError != null)

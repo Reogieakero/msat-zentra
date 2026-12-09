@@ -125,6 +125,13 @@ class CacheWarmup {
         ]);
         if (role == 'adviser') {
           reads.add((path: '/api/teacher/advisory/students', query: null));
+          // Bama asks for the advisory-scoped picker (`?scope=advisory`). The
+          // cache key includes the query, so warming only the unscoped payload
+          // left Bama with nothing to open on a cold offline launch.
+          reads.add((
+            path: '/api/teacher/grade-flags/options',
+            query: const {'scope': 'advisory'},
+          ));
           reads.add((
             path: '/api/teacher/advisory/self-reflections',
             query: null,

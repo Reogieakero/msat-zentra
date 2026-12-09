@@ -5,12 +5,14 @@
 // the Express API (backend/src/app.ts), which owns Prisma.
 
 class AppConfig {
-  /// Pass with `--dart-define=API_BASE_URL=http://10.0.2.2:4000`
-  /// (Android emulator) or your LAN IP for physical devices.
-  /// Falls back to localhost for desktop/web debugging.
+  /// Builds default to the deployed API
+  /// (https://zentra-api-g286.onrender.com). Override for local work with
+  /// `--dart-define=API_BASE_URL=http://10.0.2.2:4000` (Android emulator),
+  /// `http://127.0.0.1:4000` (after `adb reverse tcp:4000 tcp:4000`), or your
+  /// LAN IP for a physical device.
   static const apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://localhost:4000',
+    defaultValue: 'https://zentra-api-g286.onrender.com',
   );
 
   static const appScheme = 'msat-zentra';

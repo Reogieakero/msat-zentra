@@ -21,7 +21,6 @@ import '../../shared/models.dart';
 import '../../shared/pdf_download.dart';
 import '../../shared/widgets.dart';
 import '../../design/adviser_navigation.dart';
-import '../../design/overview_theme.dart';
 import '../../shared/user_messages.dart';
 import 'anecdotal_data.dart';
 import 'signature_block.dart';
@@ -29,7 +28,17 @@ import 'preview_action_bar.dart';
 
 class RecordPreviewPage extends ConsumerStatefulWidget {
   final MyAnecdotalRecord record;
-  const RecordPreviewPage({super.key, required this.record});
+
+  /// Draws the sheet chrome (handle, title, anchored actions menu, bottom
+  /// action) instead of a Scaffold/AppBar. Used when the record opens inside
+  /// the chat's bottom sheet, mirroring the gradebook assessment overlay.
+  final bool overlay;
+
+  const RecordPreviewPage({
+    super.key,
+    required this.record,
+    this.overlay = false,
+  });
 
   @override
   ConsumerState<RecordPreviewPage> createState() => _PreviewState();
@@ -252,23 +261,50 @@ class _PreviewState extends ConsumerState<RecordPreviewPage> {
   Future<void> _openSignature() async {
     final detail = _detail;
     if (detail == null) return;
-    final height = MediaQuery.sizeOf(context).height * 0.5;
-    final sheetTheme = overviewScreenTheme(Theme.of(context));
+    final height = MediaQuery.sizeOf(context).height * 0.62;
+    final colors = Theme.of(context).colorScheme;
     final changed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
-      constraints: BoxConstraints(maxHeight: height),
-      builder: (sheetContext) => Theme(
-        // Same desk sheet shell as the interventions details screen.
-        data: sheetTheme,
-        child: SafeArea(
-          child: SizedBox(
-            height: height,
-            child: ColoredBox(
-              color: sheetTheme.colorScheme.surface,
+      useSafeArea: true,
+      // Same sheet material as the assessment / record overlays.
+      backgroundColor: colors.surface,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) => ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: height),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 8),
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.outlineVariant,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Text(
+                'Signature',
+                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Divider(height: 1, color: colors.outlineVariant),
+            Flexible(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                 children: [
                   SignatureBlock(
                     recordId: widget.record.id,
@@ -283,7 +319,7 @@ class _PreviewState extends ConsumerState<RecordPreviewPage> {
                 ],
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -296,6 +332,8 @@ class _PreviewState extends ConsumerState<RecordPreviewPage> {
     final loaded =
         !_busy && _error == null && _detail != null && _pdfBytes != null;
     final hasPdf = _pdfBytes != null;
+    final canSign = loaded && _detail!['canSign'] == true;
+    if (widget.overlay) return _buildOverlay(context, loaded, canSign, sig);
     return Scaffold(
       appBar: AppBar(
         // Same header height as the Grade Record screen (desk chrome).
@@ -316,135 +354,248 @@ class _PreviewState extends ConsumerState<RecordPreviewPage> {
         ),
         title: const Text('Anecdotal Report'),
         actions: [
-          PopupMenuButton<String>(
-            tooltip: 'Document actions',
+          _RecordActionsMenu(
             enabled: hasPdf && !_exportingPdf,
-            // Same circular outline as the screen Back button.
-            style: IconButton.styleFrom(
-              side: BorderSide(color: Theme.of(context).colorScheme.outline),
-              minimumSize: const Size(42, 42),
-              shape: const CircleBorder(),
-            ),
-            icon: _exportingPdf
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(LucideIcons.moreVertical),
-            onSelected: (value) {
-              if (!hasPdf) return;
-              if (value == 'share') _sharePdf();
-              if (value == 'download') _downloadPdf();
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'share',
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.share2, size: 16),
-                    const SizedBox(width: 10),
-                    const Text('Share'),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: 'download',
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.download, size: 16),
-                    const SizedBox(width: 10),
-                    const Text('Download'),
-                  ],
-                ),
-              ),
-            ],
+            busy: _exportingPdf,
+            onShare: _sharePdf,
+            onDownload: _downloadPdf,
           ),
           const SizedBox(width: 4),
         ],
       ),
-      bottomNavigationBar: loaded && _detail!['canSign'] == true
+      bottomNavigationBar: canSign
           ? PreviewActionBar(
               canSign: true,
               signed: sig != null,
               onSign: _openSignature,
             )
           : null,
-      body: AdviserBamaAccess(
-        busy: _exportingPdf,
-        child: ColoredBox(
-          color: Theme.of(context).colorScheme.surfaceContainerLow,
-          child: _busy
-              ? const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: ZSkeletonList(count: 6),
-                )
-              : !loaded
-              ? ErrorView(
-                  message: _error ?? 'The official form could not be loaded.',
-                  onRetry: _load,
-                )
-              : Stack(
-                  children: [
-                    Positioned.fill(
-                      child: PdfViewer.data(
-                        _pdfBytes!,
-                        sourceName: 'ocform01_${widget.record.id}',
-                        controller: _pdfController,
-                        params: _params!,
-                      ),
+      body: _body(context, loaded),
+    );
+  }
+
+  /// Sheet chrome that matches the gradebook's add-assessment overlay: handle,
+  /// 20px-padded title row with the anchored actions menu, hairline divider,
+  /// the document, then the amber bottom action.
+  Widget _buildOverlay(
+    BuildContext context,
+    bool loaded,
+    bool canSign,
+    RecordSignature? sig,
+  ) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final media = MediaQuery.of(context);
+    final hasPdf = _pdfBytes != null;
+    return Padding(
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 8),
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: colors.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
+            child: Row(
+              children: [
+                Text(
+                  'Anecdotal Report',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                const Spacer(),
+                _RecordActionsMenu(
+                  enabled: hasPdf && !_exportingPdf,
+                  busy: _exportingPdf,
+                  onShare: _sharePdf,
+                  onDownload: _downloadPdf,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Divider(height: 1, color: colors.outlineVariant),
+          Expanded(child: _body(context, loaded)),
+          if (canSign)
+            PreviewActionBar(
+              canSign: true,
+              signed: sig != null,
+              onSign: _openSignature,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context, bool loaded) {
+    return AdviserBamaAccess(
+      busy: _exportingPdf,
+      child: ColoredBox(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        child: _busy
+            ? const Padding(
+                padding: EdgeInsets.all(16),
+                child: ZSkeletonList(count: 6),
+              )
+            : !loaded
+            ? ErrorView(
+                message: _error ?? 'The official form could not be loaded.',
+                onRetry: _load,
+              )
+            : Stack(
+                children: [
+                  Positioned.fill(
+                    child: PdfViewer.data(
+                      _pdfBytes!,
+                      sourceName: 'ocform01_${widget.record.id}',
+                      controller: _pdfController,
+                      params: _params!,
                     ),
-                    if (_viewerReady)
-                      Positioned(
-                        left: 12,
-                        right: 12,
-                        bottom: 12,
-                        child: SafeArea(
-                          top: false,
-                          child: Row(
-                            children: [
-                              if (_pageCount > 1)
-                                Chip(
-                                  label: Text('$_pageNumber of $_pageCount'),
-                                ),
-                              const Spacer(),
-                              Material(
-                                elevation: 4,
-                                borderRadius: BorderRadius.circular(8),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      tooltip: 'Zoom out',
-                                      onPressed: () =>
-                                          _pdfController.zoomDown(),
-                                      icon: const Icon(Icons.remove),
-                                    ),
-                                    ValueListenableBuilder<double>(
-                                      valueListenable: _zoom,
-                                      builder: (_, zoom, _) => Text(
-                                        '${(zoom * 100).round()}%',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Zoom in',
-                                      onPressed: () => _pdfController.zoomUp(),
-                                      icon: const Icon(Icons.add),
-                                    ),
-                                  ],
-                                ),
+                  ),
+                  if (_viewerReady)
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      bottom: 12,
+                      child: SafeArea(
+                        top: false,
+                        child: Row(
+                          children: [
+                            if (_pageCount > 1)
+                              Chip(
+                                label: Text('$_pageNumber of $_pageCount'),
                               ),
-                            ],
-                          ),
+                            const Spacer(),
+                            Material(
+                              elevation: 4,
+                              borderRadius: BorderRadius.circular(8),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Zoom out',
+                                    onPressed: () => _pdfController.zoomDown(),
+                                    icon: const Icon(Icons.remove),
+                                  ),
+                                  ValueListenableBuilder<double>(
+                                    valueListenable: _zoom,
+                                    builder: (_, zoom, _) => Text(
+                                      '${(zoom * 100).round()}%',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodySmall,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Zoom in',
+                                    onPressed: () => _pdfController.zoomUp(),
+                                    icon: const Icon(Icons.add),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// Anchored 3-dot menu (the same MenuAnchor pattern the add-assessment sheet
+/// uses for its dropdown), so Share/Download drop below the button instead of
+/// opening a detached list.
+class _RecordActionsMenu extends StatelessWidget {
+  const _RecordActionsMenu({
+    required this.enabled,
+    required this.busy,
+    required this.onShare,
+    required this.onDownload,
+  });
+
+  final bool enabled;
+  final bool busy;
+  final VoidCallback onShare;
+  final VoidCallback onDownload;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return MenuAnchor(
+      animated: true,
+      alignmentOffset: const Offset(0, 4),
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(colors.surface),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(8),
+        padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6)),
+        minimumSize: const WidgetStatePropertyAll(Size(176, 0)),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: BorderSide(color: colors.outlineVariant),
+          ),
         ),
       ),
+      menuChildren: [
+        MenuItemButton(
+          onPressed: enabled ? onShare : null,
+          leadingIcon: Icon(LucideIcons.share2, size: 16),
+          style: ButtonStyle(
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            ),
+            minimumSize: const WidgetStatePropertyAll(Size.fromHeight(44)),
+          ),
+          child: const Text('Share', style: TextStyle(fontSize: 13)),
+        ),
+        MenuItemButton(
+          onPressed: enabled ? onDownload : null,
+          leadingIcon: Icon(LucideIcons.download, size: 16),
+          style: ButtonStyle(
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            ),
+            minimumSize: const WidgetStatePropertyAll(Size.fromHeight(44)),
+          ),
+          child: const Text('Download', style: TextStyle(fontSize: 13)),
+        ),
+      ],
+      builder: (context, controller, _) {
+        final open = controller.isOpen;
+        return IconButton(
+          tooltip: 'Document actions',
+          onPressed: enabled
+              ? () => open ? controller.close() : controller.open()
+              : null,
+          style: IconButton.styleFrom(
+            side: BorderSide(color: colors.outline),
+            minimumSize: const Size(42, 42),
+            shape: const CircleBorder(),
+          ),
+          icon: busy
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(LucideIcons.moreVertical),
+        );
+      },
     );
   }
 }

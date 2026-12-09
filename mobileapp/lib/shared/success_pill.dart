@@ -10,8 +10,29 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../core/save_tasks.dart';
+
 const _green = Color(0xFF1E8E3E);
 const _red = Color(0xFFD93025);
+
+/// Waits for a submitted [SaveTask] to settle and acknowledges it the same way
+/// everywhere: green when the server took the write, red when it rejected it.
+/// Queued work stays silent — the amber queued banner explains it and auto-sync
+/// reports back with [`showSuccessPill`] once the queue drains.
+Future<void> showSaveTaskPill(
+  BuildContext context,
+  SaveTask? task, {
+  String success = 'Saved',
+}) async {
+  if (task == null) return;
+  await task.finished;
+  if (!context.mounted) return;
+  if (task.status == SaveTaskStatus.failed) {
+    showErrorPill(context, task.error ?? 'The changes could not be saved.');
+  } else if (task.queued == 0 && task.saved > 0) {
+    showSuccessPill(context, success);
+  }
+}
 
 /// Shows [message] above the bottom navigation, then fades it out.
 ///

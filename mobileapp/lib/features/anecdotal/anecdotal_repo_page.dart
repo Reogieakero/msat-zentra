@@ -11,12 +11,17 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/save_tasks.dart';
 import '../../core/session.dart';
+import '../../core/sync_outbox.dart';
 import '../../design/overview_theme.dart';
 import '../../design/screen_search.dart';
 import '../../design/tokens.dart';
+import '../../shared/queued_banner.dart';
+import '../../shared/success_pill.dart';
 import '../../shared/widgets.dart';
 import 'anecdotal_data.dart';
+import 'anecdotal_saves.dart';
 import 'record_preview_page.dart';
 import '../../design/desk_theme.dart';
 
@@ -32,6 +37,15 @@ class _State extends ConsumerState<AnecdotalRepoPage> {
   String? _category; // single category filter (chips double as the legend)
   bool _nameDescending = false;
   final Set<String> _expandedStudents = {};
+  /// Filed records still in the outbox (any term: this desk is school-year
+  /// scoped). Auto-sync drains them, so the banner is informational.
+  int _queuedCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _queuedCount = queuedAnecdotalCount(ref.read(outboxProvider));
+  }
 
   @override
   void didChangeDependencies() {
@@ -101,6 +115,22 @@ class _State extends ConsumerState<AnecdotalRepoPage> {
   @override
   Widget build(BuildContext context) {
     final repo = ref.watch(anecdotalMineProvider);
+    // Auto-sync drained a queued record: refresh the list and confirm it with
+    // the same pill an online filing shows.
+    ref.listen(saveTasksProvider.select((tasks) => tasks.syncRevision), (
+      previous,
+      next,
+    ) {
+      if (previous == next || !mounted) return;
+      final wasQueued = _queuedCount;
+      final queued = queuedAnecdotalCount(ref.read(outboxProvider));
+      if (queued != _queuedCount) {
+        setState(() => _queuedCount = queued);
+      }
+      if (wasQueued == 0 || queued > 0) return;
+      ref.invalidate(anecdotalMineProvider);
+      showSuccessPill(context, 'Anecdotal record filed');
+    });
     final navigationClearance = ref.watch(authProvider).role == 'adviser'
         ? 112.0 + MediaQuery.paddingOf(context).bottom
         : 8.0;
@@ -112,6 +142,17 @@ class _State extends ConsumerState<AnecdotalRepoPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(child: _header(context, repo.asData?.value)),
+          if (_queuedCount > 0)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: QueuedBanner(
+                  title: 'Queued anecdotal records',
+                  message:
+                      '$_queuedCount ${_queuedCount == 1 ? 'record files' : 'records file'} automatically once you are online. Records remain server-confirmed.',
+                ),
+              ),
+            ),
           SliverToBoxAdapter(child: _toolbar(context)),
           SliverToBoxAdapter(
             child: Padding(
