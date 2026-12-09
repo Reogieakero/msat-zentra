@@ -28,6 +28,10 @@ services:
       # so the refresh cookie must be SameSite=None;Secure or it is never sent.
       - key: COOKIE_SAMESITE
         value: none
+      # Codes are mailed by Supabase Auth (project custom SMTP) because free
+      # Render web services cannot open SMTP connections (ports 25/465/587).
+      - key: AUTH_EMAIL_PROVIDER
+        value: supabase
       # --- secrets: prompted on first deploy -------------------------------
       - key: DATABASE_URL
         sync: false

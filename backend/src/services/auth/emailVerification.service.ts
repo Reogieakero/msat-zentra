@@ -4,6 +4,11 @@ import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
 import { sendVerificationCodeEmail, type VerificationEmailPurpose } from "../../lib/mailer.js";
 import {
+  sendSignInOtp,
+  supabaseEmailEnabled,
+  verifySignInOtp,
+} from "../../lib/supabaseAuthEmail.js";
+import {
   signEmailProofToken,
   verifyEmailProofToken,
   type EmailProofPurpose,
@@ -18,13 +23,25 @@ import {
  *  - `password_reset` proves the address before a forgotten password is
  *    replaced.
  *
- * Codes are hashed, expire after 10 minutes and are single-use. The proof token
- * minted after a correct code is scoped to its purpose, so a sign-up proof can
- * never reset a password (or vice versa).
+ * Two transports exist (see `AUTH_EMAIL_PROVIDER`):
+ *  - "supabase": Supabase Auth mails and validates the 6-digit code through the
+ *    project's custom SMTP, so this API never opens an SMTP socket (Render's
+ *    free plan blocks 25/465/587). The table still tracks the send windows and
+ *    attempt counts, but the code itself lives in Supabase, not here.
+ *  - "smtp": the backend generates a hashed code and mails it via Gmail with
+ *    nodemailer (`lib/mailer.ts`); locally the code is logged instead.
+ *
+ * Either way the proof token minted after a correct code is scoped to its
+ * purpose, so a sign-up proof can never reset a password (or vice versa).
  */
 export const TEACHER_SIGNUP_PURPOSE = "teacher_signup" as const;
 export const PASSWORD_RESET_PURPOSE = "password_reset" as const;
 export const CODE_TTL_MINUTES = 10;
+
+// Stored in `EmailVerification.codeHash` on the Supabase transport: nothing is
+// hashed locally, but the column is required and the row is what enforces the
+// per-address cooldown and hourly send cap.
+const SUPABASE_ROW_MARKER = "supabase-otp";
 
 const MAX_ATTEMPTS = 5;
 const MAX_SENDS_PER_WINDOW = 5;
@@ -102,32 +119,55 @@ async function startVerification(
     );
   }
 
-  const code = generateCode();
-  const codeHash = await argon2.hash(code);
-  const expiresAt = new Date(Date.now() + CODE_TTL_MINUTES * 60 * 1000);
+  const useSupabase = supabaseEmailEnabled();
 
-  // Invalidate any earlier live code so only the newest one works.
+  if (!useSupabase) {
+    const code = generateCode();
+    const codeHash = await argon2.hash(code);
+    const expiresAt = new Date(Date.now() + CODE_TTL_MINUTES * 60 * 1000);
+
+    // Invalidate any earlier live code so only the newest one works.
+    await prisma.emailVerification.updateMany({
+      where: { email, purpose, consumedAt: null },
+      data: { consumedAt: new Date() },
+    });
+
+    const row = await prisma.emailVerification.create({
+      data: { email, purpose, codeHash, expiresAt },
+    });
+
+    try {
+      await sendVerificationCodeEmail({
+        to: email,
+        code,
+        expiresInMinutes: CODE_TTL_MINUTES,
+        purpose: purpose as VerificationEmailPurpose,
+      });
+    } catch (err) {
+      // No code left the building, so the row must not linger as "sent".
+      await prisma.emailVerification.delete({ where: { id: row.id } }).catch(() => undefined);
+      throw err;
+    }
+
+    return { email, expiresInMinutes: CODE_TTL_MINUTES };
+  }
+
+  // Supabase owns the code. Send first, then record the send window: a failed
+  // send must not start the cooldown or count against the hourly cap.
+  await sendSignInOtp(email);
+
   await prisma.emailVerification.updateMany({
     where: { email, purpose, consumedAt: null },
     data: { consumedAt: new Date() },
   });
-
-  const row = await prisma.emailVerification.create({
-    data: { email, purpose, codeHash, expiresAt },
+  await prisma.emailVerification.create({
+    data: {
+      email,
+      purpose,
+      codeHash: SUPABASE_ROW_MARKER,
+      expiresAt: new Date(Date.now() + CODE_TTL_MINUTES * 60 * 1000),
+    },
   });
-
-  try {
-    await sendVerificationCodeEmail({
-      to: email,
-      code,
-      expiresInMinutes: CODE_TTL_MINUTES,
-      purpose: purpose as VerificationEmailPurpose,
-    });
-  } catch (err) {
-    // No code left the building, so the row must not linger as "sent".
-    await prisma.emailVerification.delete({ where: { id: row.id } }).catch(() => undefined);
-    throw err;
-  }
 
   return { email, expiresInMinutes: CODE_TTL_MINUTES };
 }
@@ -161,7 +201,16 @@ async function verifyVerification(
     );
   }
 
-  const ok = await argon2.verify(row.codeHash, code.trim()).catch(() => false);
+  const ok = supabaseEmailEnabled()
+    ? await (async () => {
+        const result = await verifySignInOtp(email, code.trim());
+        if (result === "ok") return true;
+        if (result === "expired") {
+          throw new AppError(400, "CODE_EXPIRED", "That code has expired. Request a new one.");
+        }
+        return false;
+      })()
+    : await argon2.verify(row.codeHash, code.trim()).catch(() => false);
   if (!ok) {
     const attempts = row.attempts + 1;
     await prisma.emailVerification.update({ where: { id: row.id }, data: { attempts } });

@@ -42,6 +42,13 @@ const envSchema = z.object({
   // sign-up endpoint answers 503 in production.
   GMAIL_USER: z.string().email().optional(),
   APP_PASSWORD: z.string().min(1).optional(),
+  // Which transport mails the sign-up / password-reset codes:
+  //  - "supabase" (default): Supabase Auth sends via the project's custom SMTP,
+  //    so the API host never opens an SMTP socket. Required where outbound SMTP
+  //    is blocked (Render's free plan blocks 25/465/587).
+  //  - "smtp": the backend sends through Gmail with nodemailer (lib/mailer.ts),
+  //    and logs the code instead when GMAIL_USER/APP_PASSWORD are unset.
+  AUTH_EMAIL_PROVIDER: z.enum(["supabase", "smtp"]).default("supabase"),
   // Firebase service-account JSON (raw or base64). Absent => push is a no-op,
   // so local development and CI need no Firebase project.
   FIREBASE_SERVICE_ACCOUNT_JSON: z.string().min(1).optional(),
