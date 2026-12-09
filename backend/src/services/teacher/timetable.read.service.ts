@@ -64,8 +64,18 @@ export async function resolveTeacherClassPairs(
 }
 
 async function resolveLoadTermId(teacherId: string, termId: string) {
+  // Count only published rows, matching `resolveTeacherClassPairs` (which
+  // filters by VISIBLE_STATUSES) and the slot query below (which filters the
+  // same way). Counting DRAFT rows here made the two disagree: a term with
+  // unpublished slots returned itself, then the published-only slot query
+  // came back empty, so a teacher with a real earlier-term load saw "no
+  // teaching load" (and the fallback that was supposed to stand in never ran).
   const own = await prisma.sectionTimetableEntry.count({
-    where: { termId, teacherName: { userId: teacherId } },
+    where: {
+      termId,
+      status: { in: [...VISIBLE_STATUSES] },
+      teacherName: { userId: teacherId },
+    },
   });
   if (own > 0) return termId;
   const current = await prisma.term.findUnique({
