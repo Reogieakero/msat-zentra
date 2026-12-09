@@ -113,10 +113,17 @@ router.post(
       const key = isRoster ? { rosterId: rosterId as string } : { studentId: rawStudentId };
       const final = await recomputeSubjectFinal(key, gc.subjectId, gc.termId);
 
-      if (!final) {
-        throw new AppError(500, "RECOMPUTE_FAILED", "Could not recompute the final grade");
-      }
-      const { computedAverage, transmutedGrade, remarks } = final;
+      // The score is already saved; a not-yet-computable final is not a server
+      // failure. This matches the bulk route, which deletes the final instead of
+      // erroring. A 500 here used to wedge a mobile client's offline outbox: the
+      // queued per-score replay kept the write, got the same 500 on every retry,
+      // and the whole FIFO queue stayed blocked behind "Something went wrong on
+      // our side".
+      const { computedAverage, transmutedGrade, remarks } = final ?? {
+        computedAverage: null,
+        transmutedGrade: null,
+        remarks: null,
+      };
 
       if (!isRoster) {
         const term = await prisma.term.findFirst({ where: { id: gc.termId } });
