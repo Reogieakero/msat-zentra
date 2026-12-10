@@ -140,7 +140,7 @@ export function RegisterForm({ role, title, description }: Props) {
         </dl>
 
         <Button asChild size="lg" className={styles.submit}>
-          <Link href="/login/staff">Back to sign in</Link>
+          <Link href="/login">Back to sign in</Link>
         </Button>
       </div>
     );
@@ -307,7 +307,7 @@ export function RegisterForm({ role, title, description }: Props) {
 
       <div className={styles.signin}>
         Already have an account?{" "}
-        <Link href={role === "teacher" ? "/login/staff" : "/login"} className={styles.signinLink}>
+        <Link href="/login" className={styles.signinLink}>
           Sign in
         </Link>
       </div>

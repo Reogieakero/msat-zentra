@@ -104,7 +104,7 @@ export default function CompleteTeacherGoogleSignupPage() {
             once it has been approved.
           </p>
           <Button asChild size="lg">
-            <Link href="/login/staff">Back to staff sign in</Link>
+            <Link href="/login">Back to staff sign in</Link>
           </Button>
         </div>
       </AuthShell>
@@ -196,7 +196,7 @@ export default function CompleteTeacherGoogleSignupPage() {
 
         <div className={styles.signin}>
           Already approved?{" "}
-          <Link href="/login/staff" className={styles.signinLink}>
+          <Link href="/login" className={styles.signinLink}>
             Sign in
           </Link>
         </div>
