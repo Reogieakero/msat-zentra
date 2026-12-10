@@ -1,12 +1,10 @@
 "use client";
 import * as React from "react";
-import { createPortal } from "react-dom";
-import { Check, KeyRound, Loader2, Users, X } from "lucide-react";
+import { Loader2, Users } from "lucide-react";
 import { useLiveQuery } from "@/lib/api/live";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { KanbanBoard } from "@/components/ui/kanban-board";
+import { AdvisoryCodeOverlay } from "../../components/AdvisoryCodeOverlay";
 import { apiClient } from "@/lib/api/client";
 import { toast } from "@/components/ui/sonner";
 import sectionStyles from "./settings-section.module.css";
@@ -410,85 +408,21 @@ export function AdviserPicker({ ordered, loading, loadError, effectiveSelected, 
           );
         })}
         </div>
-        {showCodeOverlay && selectedTarget
-          ? createPortal(
-              <div
-                className={sectionStyles.codeOverlay}
-                role="dialog"
-                aria-modal="true"
-                aria-label={`Enter advisory code for ${selectedTarget.name}`}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") onDeselect();
-                }}
-              >
-            <div className={sectionStyles.codeOverlayCard}>
-              <KanbanBoard
-                title={`Code for ${selectedTarget.name}`}
-                icon={<KeyRound size={14} aria-hidden="true" className="text-amber-500" />}
-                description={`Ask your administrator or principal for the code for ${selectedTarget.name} - it proves you are the listed adviser.`}
-                ariaLabel={`Advisory code for ${selectedTarget.name}`}
-                actions={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className="size-6"
-                    aria-label="Close"
-                    onClick={onDeselect}
-                  >
-                    <X className="size-4" aria-hidden="true" />
-                  </Button>
-                }
-                footer={
-                  <div className="flex items-center justify-end gap-2 px-1 pb-1">
-                    <Button
-                      type="button"
-                      onClick={onClaim}
-                      disabled={(codeRequired && !code.trim()) || saving}
-                      aria-busy={saving || undefined}
-                      className={sectionStyles.btn}
-                    >
-                      {saving ? (
-                        <>
-                          <Loader2 size={12} className="animate-spin" aria-hidden />
-                          <span aria-live="polite">Saving…</span>
-                        </>
-                      ) : (
-                        <>
-                          <Check size={12} aria-hidden="true" />
-                          Save advisory section
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                }
-              >
-                <div className="flex flex-col gap-1.5 px-1">
-                  <Label htmlFor="settings-adviser-code">Advisory code</Label>
-                  <Input
-                    id="settings-adviser-code"
-                    value={code}
-                    onChange={(e) => onCodeChange(e.target.value.toUpperCase())}
-                    placeholder="ADV-XXXXX"
-                    autoComplete="off"
-                    spellCheck={false}
-                    autoFocus
-                    maxLength={16}
-                    style={{ textTransform: "uppercase", fontFamily: "ui-monospace, monospace" }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        if (!saving && (!codeRequired || code.trim())) onClaim();
-                      }
-                    }}
-                  />
-                </div>
-              </KanbanBoard>
-            </div>
-          </div>,
-              document.body,
-            )
-          : null}
+        {showCodeOverlay && selectedTarget ? (
+          <AdvisoryCodeOverlay
+            target={{
+              name: selectedTarget.name,
+              gradeNumber: selectedTarget.gradeNumber,
+              adviserLabel: selectedTarget.adviserLabel,
+            }}
+            code={code}
+            codeRequired={codeRequired}
+            saving={saving}
+            onCodeChange={onCodeChange}
+            onClose={onDeselect}
+            onSave={onClaim}
+          />
+        ) : null}
       </div>
       {!showCodeOverlay ? (
       <div className="flex justify-end">

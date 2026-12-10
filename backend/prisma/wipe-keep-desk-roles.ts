@@ -12,7 +12,11 @@ import { createPrismaAdapter } from "../src/lib/prismaAdapter.js";
  * Survivors:
  *   - every `User` whose role is admin, principal, adm_coordinator,
  *     record_keeper, registrar, nurse or guidance_counselor (and their profiles);
- *   - `SchoolYear` / `Term`, so every desk still resolves a term scope.
+ *   - the single `SchoolYear` named by `--year=<name>` (default `SY 2026-2027`)
+ *     and its three `Term` rows; every other school year + its terms is deleted
+ *     and the kept year is marked active, so every desk still resolves a term scope.
+ *
+ * `--year=all` keeps every school year (old behaviour).
  *
  * Everything else — student/parent/teacher/adviser logins, section links,
  * sections, subjects, grades, attendance, anecdotal/referral/intervention/
@@ -49,12 +53,38 @@ const KEEP_TABLES = new Set([
 
 const prisma = new PrismaClient({ adapter: createPrismaAdapter() });
 
+const DEFAULT_KEEP_YEAR = "SY 2026-2027";
+
+function parseKeepYear(): string {
+  const arg = process.argv.find((a) => a.startsWith("--year="));
+  return arg ? arg.slice("--year=".length) : DEFAULT_KEEP_YEAR;
+}
+
 async function main() {
   const apply = process.argv.includes("--apply");
   const nodeEnv = process.env.NODE_ENV ?? "development";
   if (apply && nodeEnv === "production" && process.env.ALLOW_PROD_SEED !== "yes") {
     throw new Error("Refusing to wipe in production without ALLOW_PROD_SEED=yes");
   }
+
+  const keepYearName = parseKeepYear();
+  const keepAllYears = keepYearName.toLowerCase() === "all";
+  const keepYear = keepAllYears
+    ? null
+    : await prisma.schoolYear.findFirst({
+        where: { name: { equals: keepYearName, mode: "insensitive" } },
+        select: { id: true, name: true, isActive: true },
+      });
+  if (!keepAllYears && !keepYear) {
+    throw new Error(`No school year named "${keepYearName}" — pass --year=<exact name> or --year=all`);
+  }
+  const otherYears = keepYear
+    ? await prisma.schoolYear.findMany({
+        where: { id: { not: keepYear.id } },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+      })
+    : [];
 
   const survivors = await prisma.user.findMany({
     where: { role: { in: KEEP_ROLES } },
@@ -67,6 +97,14 @@ async function main() {
   for (const u of survivors) {
     console.log(`  ${u.role.padEnd(20)} ${u.email.padEnd(34)} ${u.status}`);
   }
+  console.log(
+    keepYear
+      ? `School year kept: ${keepYear.name}${keepYear.isActive ? " (active)" : " → will be marked active"}`
+      : "School years kept: all",
+  );
+  if (otherYears.length > 0) {
+    console.log(`School years to drop (${otherYears.length}): ${otherYears.map((y) => y.name).join(", ")}`);
+  }
 
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename
@@ -77,7 +115,8 @@ async function main() {
 
   if (!apply) {
     console.log(
-      `\nDRY RUN — nothing deleted. Would wipe ${targets.length} table(s) and delete ${totalUsers - survivors.length} user account(s).`,
+      `\nDRY RUN — nothing deleted. Would wipe ${targets.length} table(s), delete ${totalUsers - survivors.length} user account(s)` +
+        (keepYear ? ` and drop ${otherYears.length} school year(s).` : "."),
     );
     console.log("Re-run with --apply to execute.");
     return;
@@ -126,13 +165,31 @@ async function main() {
     if (count > 0) console.log(`  ${table.padEnd(32)} ${count}`);
   }
 
+  if (keepYear) {
+    const terms = await prisma.term.deleteMany({
+      where: { schoolYearId: { not: keepYear.id } },
+    });
+    const years = await prisma.schoolYear.deleteMany({
+      where: { id: { not: keepYear.id } },
+    });
+    if (!keepYear.isActive) {
+      await prisma.schoolYear.update({ where: { id: keepYear.id }, data: { isActive: true } });
+    }
+    console.log(
+      `\nDropped ${years.count} school year(s) and ${terms.count} term(s); kept ${keepYear.name} (active).`,
+    );
+  }
+
   const left = await prisma.user.findMany({
     select: { role: true, email: true, status: true },
     orderBy: [{ role: "asc" }, { email: "asc" }],
   });
   console.log(`\nRemaining accounts: ${left.length}`);
   for (const u of left) console.log(`  ${u.role.padEnd(20)} ${u.email}`);
-  console.log("Wipe complete: staff-desk accounts + SchoolYear/Term preserved.");
+  console.log(
+    `Wipe complete: staff-desk accounts + ${keepYear ? keepYear.name : "every school year"} preserved.`,
+  );
+
 }
 
 main()

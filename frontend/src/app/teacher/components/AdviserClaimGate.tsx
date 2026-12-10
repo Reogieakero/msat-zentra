@@ -5,9 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLiveQuery } from "@/lib/api/live";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CardModal } from "@/components/ui/CardModal";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { AdvisoryCodeOverlay } from "@/app/teacher/components/AdvisoryCodeOverlay";
 import { apiClient } from "@/lib/api/client";
 import { useSession } from "@/lib/auth/useSession";
 import { useTerm } from "@/lib/term/TermContext";
@@ -309,64 +307,24 @@ export function AdviserClaimGate() {
               ) : null}
             </div>
             {selectedSection && codeRequired ? (
-              <CardModal
-                open
+              <AdvisoryCodeOverlay
+                target={{
+                  name: selectedSection.name,
+                  gradeNumber: selectedSection.gradeLevel,
+                  adviserLabel: selectedSection.adviserLabel,
+                }}
+                code={code}
+                codeRequired={codeRequired}
+                saving={saving}
+                error={visibleError}
+                onCodeChange={(value) => {
+                  setCode(value);
+                  setError(null);
+                }}
                 onClose={handleCloseCodeModal}
-                size="sm"
-                title="Enter advisory code"
-                description={
-                  <>
-                    <strong>{selectedSection.name}</strong> (Grade {selectedSection.gradeLevel}
-                    {selectedSection.adviserLabel
-                      ? ` · Listed as "${selectedSection.adviserLabel}"`
-                      : ""}
-                    ) needs its advisory code — ask your administrator or principal for it. The code proves
-                    you are the listed teacher.
-                  </>
-                }
-                watchKey={selectedSection.id}
-              >
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="adviser-claim-code">Advisory code</Label>
-                  <Input
-                    id="adviser-claim-code"
-                    value={code}
-                    onChange={(e) => {
-                      setCode(e.target.value.toUpperCase());
-                      setError(null);
-                    }}
-                    placeholder="ADV-XXXXX"
-                    autoComplete="off"
-                    spellCheck={false}
-                    maxLength={16}
-                    style={{ textTransform: "uppercase", fontFamily: "ui-monospace, monospace" }}
-                  />
-                </div>
-                {visibleError ? (
-                  <p role="alert" className="mt-3 text-sm text-destructive">
-                    {visibleError}
-                  </p>
-                ) : null}
-                <div className="mt-6 flex flex-wrap justify-end gap-2">
-                  <Button variant="outline" onClick={handleCloseCodeModal} disabled={saving}>
-                    Cancel
-                  </Button>
-                  <Button
-                    onClick={() => void handleSave()}
-                    disabled={!code.trim() || saving}
-                    aria-busy={saving || undefined}
-                  >
-                    {saving ? (
-                      <>
-                        <Loader2 size={16} className="animate-spin" aria-hidden />
-                        <span aria-live="polite">Claiming…</span>
-                      </>
-                    ) : (
-                      "Save advisory section"
-                    )}
-                  </Button>
-                </div>
-              </CardModal>
+                onSave={() => void handleSave()}
+                zIndex={120}
+              />
             ) : null}
           </>
         )}

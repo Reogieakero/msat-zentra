@@ -12,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ScrollField } from "@/components/landing/ScrollField";
 import { getAccessToken } from "@/lib/api/client";
 import { decodeTokenIdentity, isTeacherRole } from "@/lib/auth/roles";
 import {
@@ -65,6 +64,10 @@ export function TermSelectOverlay() {
   // appears underneath it in a single frame.
   const [leaving, setLeaving] = React.useState(false);
   const leaveTimer = React.useRef<number | null>(null);
+  // Seed the card selection once per opening. Without this the seed effect
+  // below re-runs on every `yearId` change and snaps the school-year dropdown
+  // back to the stored/active year, so another year could never be picked.
+  const seeded = React.useRef(false);
 
   React.useEffect(
     () => () => {
@@ -87,7 +90,11 @@ export function TermSelectOverlay() {
     (promptRequired || (!isLoading && !activeTerm && schoolYears.length > 0));
 
   React.useEffect(() => {
-    if (!mustShow || schoolYears.length === 0) return;
+    if (!mustShow) {
+      seeded.current = false;
+      return;
+    }
+    if (schoolYears.length === 0 || seeded.current) return;
     const valid =
       activeTerm &&
       schoolYears.some(
@@ -101,6 +108,7 @@ export function TermSelectOverlay() {
     } else if (!yearId) {
       setYearId(schoolYears[0].id);
     }
+    seeded.current = true;
   }, [mustShow, schoolYears, activeTerm, yearId]);
 
   // Re-open cleanly: the component stays mounted while hidden, so clear the
@@ -136,8 +144,6 @@ export function TermSelectOverlay() {
       data-leaving={leaving ? "true" : undefined}
       className={`fixed inset-0 z-[100] overflow-y-auto bg-background ${styles.shell}`}
     >
-      <ScrollField palette="mint" autoCycle align="topRight" />
-
       <div
         className={`relative mx-auto flex min-h-full w-full max-w-4xl flex-col justify-center px-4 py-10 ${styles.stage}`}
       >
@@ -176,7 +182,12 @@ export function TermSelectOverlay() {
                 <SelectTrigger id="term-year" className="w-56">
                   <SelectValue placeholder="Select year" />
                 </SelectTrigger>
-                <SelectContent className="border border-white/10 bg-[#070d0b] text-[#f3f7f5]">
+                <SelectContent
+                  position="popper"
+                  sideOffset={6}
+                  align="start"
+                  className={`z-[110]! ${styles.selectPanel}`}
+                >{/* Popper (not item-aligned) so the list drops below the trigger; z above the z-[100] overlay because Radix portals it to <body>. */}
                   {schoolYears.map((y) => (
                     <SelectItem key={y.id} value={y.id}>
                       {y.name}
@@ -218,7 +229,7 @@ export function TermSelectOverlay() {
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[12px] font-medium ${
                             status === "Ongoing"
-                              ? "bg-primary/15 text-primary"
+                              ? "bg-amber-500/15 text-amber-700"
                               : "bg-muted text-muted-foreground"
                           }`}
                         >
@@ -232,7 +243,7 @@ export function TermSelectOverlay() {
                     <span className="mt-3 text-sm">{formatRange(t.startDate, t.endDate)}</span>
                     <span
                       className={`mt-auto pt-4 text-xs font-semibold ${
-                        selected ? "text-primary" : "text-muted-foreground"
+                        selected ? "text-amber-700" : "text-muted-foreground"
                       }`}
                     >
                       {selected ? "● Selected" : "○ Select this term"}
