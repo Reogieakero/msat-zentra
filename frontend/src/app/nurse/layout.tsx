@@ -15,6 +15,7 @@ import { useRoleGuard } from "@/lib/auth/useRoleGuard";
 import { ActiveTermBadge } from "@/components/term/ActiveTermBadge";
 import { AppBreadcrumbs } from "@/components/nav/AppBreadcrumbs";
 import { NurseNotificationsBell } from "./components/nurse-notifications-bell";
+import { NurseGlobalSearch } from "./components/NurseGlobalSearch";
 import { BookingReminderStack } from "@/components/notifications/BookingReminderStack";
 import {
   NursePaletteGate,
@@ -67,6 +68,10 @@ function NurseShell({ children }: { children: React.ReactNode }) {
         <div className={styles.spacer} />
 
         <ActiveTermBadge />
+
+        <div className={styles.search}>
+          <NurseGlobalSearch />
+        </div>
 
         <NurseNotificationsBell />
 

@@ -26,7 +26,7 @@ type NavGroup = {
   items: NavItem[];
 };
 
-const NAV: NavGroup[] = [
+export const NAV: NavGroup[] = [
   {
     label: "Overview",
     items: [

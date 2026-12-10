@@ -105,21 +105,11 @@
 }
 
 .search {
-  width: 16rem;
+  width: 240px;
   max-width: 40vw;
-  border: none;
-  background: transparent;
-  box-shadow: none;
-}
-
-.searchCommand {
-  background: transparent !important;
-  border-radius: 0 !important;
-  padding: 0 !important;
-}
-
-.searchCommand :global([data-slot="command-input"]) {
-  height: 2.25rem;
+  /* Keeps the search trigger beside (not touching) the right icon cluster:
+     8px topbar gap + 8px here = 16px breathing room. */
+  margin-right: 0.5rem;
 }
 
 .bellButton {

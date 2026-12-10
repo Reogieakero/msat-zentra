@@ -8,15 +8,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CoordinatorSidebar } from "@/components/coordinator-sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
-import {
-  Command,
-  CommandInput,
-} from "@/components/ui/command";
 import { UserRound } from "lucide-react";
 import { GlassUserMenu } from "@/components/account/glass-user-menu";
 import { useCoordinatorRealtime } from "@/lib/realtime/coordinatorChannel";
 import { useRoleGuard } from "@/lib/auth/useRoleGuard";
 import { CoordinatorNotificationsBell } from "./components/coordinator-notifications-bell";
+import { CoordinatorGlobalSearch } from "./components/CoordinatorGlobalSearch";
 import { BookingReminderStack } from "@/components/notifications/BookingReminderStack";
 import { ActiveTermBadge } from "@/components/term/ActiveTermBadge";
 import { AppBreadcrumbs } from "@/components/nav/AppBreadcrumbs";
@@ -32,7 +29,6 @@ function CoordinatorShell({ children }: { children: React.ReactNode }) {
   const { allowed } = useRoleGuard(["adm_coordinator"]);
 
   useCoordinatorRealtime(allowed);
-  const [query, setQuery] = React.useState("");
   const profile = useCoordinatorProfileSettings();
 
   const handleLogout = () => {
@@ -70,13 +66,7 @@ function CoordinatorShell({ children }: { children: React.ReactNode }) {
         <ActiveTermBadge />
 
         <div className={styles.search}>
-          <Command shouldFilter={false} className={styles.searchCommand}>
-            <CommandInput
-              value={query}
-              onValueChange={setQuery}
-              placeholder="Search…"
-            />
-          </Command>
+          <CoordinatorGlobalSearch />
         </div>
 
         <CoordinatorNotificationsBell />

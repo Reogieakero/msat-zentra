@@ -152,7 +152,7 @@ export function TeacherGlobalSearch() {
       >
         <Search className={styles.searchTriggerIcon} aria-hidden />
         <span className={styles.searchTriggerText}>
-          {isAdviser ? "Search records…" : "Search…"}
+          {isAdviser ? "Search records…" : "Search pages…"}
         </span>
         <kbd className={styles.searchKbd}>{shortcut}</kbd>
       </button>

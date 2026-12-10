@@ -14,6 +14,7 @@ import { AppBreadcrumbs } from "@/components/nav/AppBreadcrumbs";
 import { useRoleGuard } from "@/lib/auth/useRoleGuard";
 import { ActiveTermBadge } from "@/components/term/ActiveTermBadge";
 import { AdminBell } from "./components/admin-bell";
+import { AdminGlobalSearch } from "./components/AdminGlobalSearch";
 import { useAdminProfile } from "@/services/admin/admin.service";
 import styles from "./admin.module.css";
 
@@ -65,6 +66,10 @@ function AdminShell({ children }: { children: React.ReactNode }) {
         <div className={styles.spacer} />
 
         <ActiveTermBadge />
+
+        <div className={styles.search}>
+          <AdminGlobalSearch />
+        </div>
 
         <AdminBell />
 

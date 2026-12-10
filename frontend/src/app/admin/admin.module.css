@@ -92,6 +92,14 @@
   flex: 1;
 }
 
+.search {
+  width: 240px;
+  max-width: 40vw;
+  /* Keeps the search trigger beside (not touching) the right icon cluster:
+     8px topbar gap + 8px here = 16px breathing room. */
+  margin-right: 0.5rem;
+}
+
 .avatarButton {
   display: flex;
   align-items: center;
