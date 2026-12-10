@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CalendarDays,
   KeyRound,
   Palette,
   RefreshCw,
@@ -20,6 +21,7 @@ export interface SettingsSectionLink {
 export function settingsSections(): SettingsSectionLink[] {
   const links: SettingsSectionLink[] = [
     { id: "section-profile", label: "Profile", Icon: UserRound },
+    { id: "section-term", label: "Term & school year", Icon: CalendarDays },
     { id: "section-adviser", label: "Adviser", Icon: Users },
     { id: "section-sync", label: "Sync", Icon: RefreshCw },
   ];

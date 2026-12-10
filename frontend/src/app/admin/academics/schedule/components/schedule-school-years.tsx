@@ -1,13 +1,13 @@
 "use client";
 
-import { CalendarDays, CalendarRange, Check, Lock, Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarRange, Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 
 import { Button } from "@/components/ui/button";
 import { ShimmerGroup, ShimmerSkeleton } from "@/components/ui/shimmer-skeleton";
 import type { SchoolYearOption } from "@/lib/term/TermContext";
 import { EmptyActionCard } from "./schedule-empty-kanban";
-import { PENDING_SCHOOL_YEAR_PREFIX, localTodayKey } from "./add-school-year-kanban";
+import { PENDING_SCHOOL_YEAR_PREFIX } from "./add-school-year-kanban";
 import styles from "./schedule-school-years.module.css";
 
 /** One school year's delete lock, from `/api/admin/schedule/school-years`. */
@@ -70,16 +70,8 @@ export function ScheduleSchoolYears({
   onApplyScope: (yearId: string, termId: string) => void;
   onFollowToday: () => void;
 }) {
-  // Only the term whose date window contains today may be worked on from this
-  // desk; the others are shown (with their dates) but stay locked.
-  const todayKey = localTodayKey();
-  const datePart = (value: string | null | undefined) => value?.slice(0, 10) ?? "";
-  const termCoversToday = (startDate: string | null, endDate: string | null) => {
-    const start = datePart(startDate);
-    const end = datePart(endDate);
-    return Boolean(start && end && start <= todayKey && todayKey <= end);
-  };
-
+  // Any school year and term can be selected — the admin prepares future years
+  // before they become active, and every page follows the pick.
   return (
     <section className={styles.board} aria-label="School years">
       <header className={styles.header}>
@@ -92,8 +84,7 @@ export function ScheduleSchoolYears({
           </div>
           <p className={styles.subtitle}>
             Three terms per school year. Set each term&apos;s dates, then click a term to
-            work on it — only the term whose dates cover today can be selected; the others
-            stay locked until their window opens.
+            work on it — the whole desk follows the school year and term you pick.
           </p>
         </div>
         {/* With nothing on file the empty card carries the action, so the
@@ -293,27 +284,16 @@ export function ScheduleSchoolYears({
                           autoTerm?.schoolYearId === year.id &&
                           autoTerm?.termNumber === term.termNumber;
                         const dated = Boolean(term.startDate && term.endDate);
-                        const coversToday = termCoversToday(term.startDate, term.endDate);
-                        const selectable = dated && coversToday;
-                        const lockReason = !dated
-                          ? "Set this term's dates first — an undated term cannot be worked on"
-                          : `Locked: today is not inside this term. Only the term that covers today (${fmtDate(todayKey)}) can be selected.`;
                         return (
                           <button
                             key={term.id}
                             type="button"
                             onClick={() => onApplyScope(year.id, term.id)}
-                            disabled={!selectable}
                             aria-pressed={selected}
-                            aria-disabled={!selectable}
-                            title={
-                              selectable
-                                ? `Work on ${year.name} · Term ${term.termNumber}`
-                                : lockReason
-                            }
+                            title={`Work on ${year.name} · Term ${term.termNumber}`}
                             className={`${styles.termRow} ${
                               selected ? styles.termRowSelected : ""
-                            } ${selectable ? "" : styles.termRowLocked}`}
+                            }`}
                           >
                             <span
                               aria-hidden
@@ -349,8 +329,6 @@ export function ScheduleSchoolYears({
                             </span>
                             {selected ? (
                               <Check size={12} aria-hidden className={styles.termCheck} />
-                            ) : !selectable && dated ? (
-                              <Lock size={12} aria-hidden className={styles.termLock} />
                             ) : null}
                           </button>
                         );

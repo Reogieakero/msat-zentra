@@ -3,6 +3,7 @@ import * as React from "react";
 import { Check, Moon, Palette, Sun } from "lucide-react";
 import { KanbanBoard } from "@/components/ui/kanban-board";
 import { ProfileCard } from "./components/ProfileCard";
+import { TermScopeCard } from "@/components/settings/TermScopeCard";
 import { TeacherPageHeader } from "../components/TeacherPageHeader";
 import { ZentraPageHeaderSkeleton, KanbanBoardSkeleton, IconRailSkeleton } from "@/components/shared/zentra-skeletons/ZentraSkeletons";
 import { PasswordCard } from "./components/PasswordCard";
@@ -67,11 +68,12 @@ export default function TeacherSettingsPage() {
     <section className={`mx-auto flex w-full max-w-3xl flex-col gap-3 ${sectionStyles.page}`}>
       <TeacherPageHeader
         title="Settings"
-        description="Your profile, data sharing, appearance, and account security."
+        description="Your profile, school year scope, data sharing, appearance, and account security."
       />
       <div className={sectionStyles.layout}>
         <div className={`flex w-full min-w-0 flex-col gap-3 ${sectionStyles.stack}`}>
           <ProfileCard />
+          <TermScopeCard />
           <AdviserCard />
           <DataSyncCard />
           <div id="section-appearance" className={sectionStyles.boardWrap}>

@@ -752,17 +752,6 @@ function termCoveringToday(years: SchoolYearOption[], todayKey: string) {
   return null;
 }
 
-/** True when today falls inside a term's stored date window. */
-function termCoversToday(
-  startDate: string | null,
-  endDate: string | null,
-  todayKey: string,
-): boolean {
-  const start = startDate?.slice(0, 10);
-  const end = endDate?.slice(0, 10);
-  return Boolean(start && end && start <= todayKey && todayKey <= end);
-}
-
 export type TemplateView = "grid" | "sections" | "subjects" | "teachers" | "config" | "term" | "publish";
 
 /** `?view=` → panel. Unknown or missing values land on the timetable grid. */
@@ -1170,30 +1159,11 @@ function TemplateInner({ initialView }: { initialView?: TemplateView }) {
    */
   const todayKey = localTodayKey();
   const autoTerm = termCoveringToday(schoolYears, todayKey);
-  // Only the term whose date window contains today may be worked on from the
-  // board. A stored future/past pick stays in storage (the Configure tab can
-  // still steer it to prepare a term), but the board itself falls back to
-  // today's term instead of presenting the out-of-window pick as selectable.
-  const activeTermCoversToday = (() => {
-    if (!activeTerm) return false;
-    const year = schoolYears.find((y) => y.id === activeTerm.schoolYearId);
-    const term = year?.terms.find((t) => t.id === activeTerm.termId);
-    return term ? termCoversToday(term.startDate, term.endDate, todayKey) : false;
-  })();
-  const boardActiveTerm = activeTermCoversToday ? activeTerm : null;
-  // A hand-picked term wins; otherwise today's window is the one in use.
-  const steeringTermId = boardActiveTerm?.termId ?? autoTerm?.termId ?? null;
-  const steeringYearId = boardActiveTerm?.schoolYearId ?? autoTerm?.schoolYearId ?? null;
-  // A pick left over from an earlier session may point outside today's window
-  // (e.g. a future term prepared last month). Opening this board drops it so
-  // the whole admin desk falls back to today's term — the only one it can work
-  // on here.
-  useEffect(() => {
-    if (view !== "term") return;
-    if (!activeTerm || activeTermCoversToday) return;
-    if (schoolYears.length === 0) return;
-    clearActiveTerm();
-  }, [view, activeTerm, activeTermCoversToday, schoolYears.length, clearActiveTerm]);
+  // The administrator's own pick is the scope for the whole workspace — that is
+  // how a future school year/term is prepared before it becomes active. Today's
+  // term is only the fallback while no term has been picked by hand.
+  const steeringTermId = activeTerm?.termId ?? autoTerm?.termId ?? null;
+  const steeringYearId = activeTerm?.schoolYearId ?? autoTerm?.schoolYearId ?? null;
   /**
    * Create-then-configure: a new school year lands on the board and opens its
    * trimester-date dialog straight away. Steering happens once the windows are
@@ -1657,11 +1627,11 @@ function TemplateInner({ initialView }: { initialView?: TemplateView }) {
               steeringYearId={steeringYearId}
               steeringTermId={steeringTermId}
               activeTerm={
-                boardActiveTerm
+                activeTerm
                   ? {
-                      schoolYearId: boardActiveTerm.schoolYearId,
-                      schoolYearName: boardActiveTerm.schoolYearName,
-                      termNumber: boardActiveTerm.termNumber,
+                      schoolYearId: activeTerm.schoolYearId,
+                      schoolYearName: activeTerm.schoolYearName,
+                      termNumber: activeTerm.termNumber,
                     }
                   : null
               }
@@ -1678,15 +1648,7 @@ function TemplateInner({ initialView }: { initialView?: TemplateView }) {
               onAdd={() => setSchoolYearAddOpen(true)}
               onSetDates={setTermsYearId}
               onRequestDelete={setYearDeleteTarget}
-              onApplyScope={(yearId, termId) => {
-                // Defensive: the board only enables today's term, but never
-                // steer to an out-of-window term even if a caller tries.
-                const term = schoolYears
-                  .find((y) => y.id === yearId)
-                  ?.terms.find((t) => t.id === termId);
-                if (!term || !termCoversToday(term.startDate, term.endDate, todayKey)) return;
-                applyScope(yearId, termId);
-              }}
+              onApplyScope={(yearId, termId) => applyScope(yearId, termId)}
               onFollowToday={() => clearActiveTerm()}
             />
             {yearDeleteTarget ? (

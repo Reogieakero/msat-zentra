@@ -12,6 +12,7 @@ import {
   type ActiveTerm,
   type SchoolYearOption,
 } from "@/lib/term/TermContext";
+import { hasTeacherAssignment } from "@/services/teacher/scopeYears.service";
 import styles from "./term-scope.module.css";
 
 function formatRange(start: string | null, end: string | null): string {
@@ -52,7 +53,16 @@ export function TermScopeCard() {
     setActiveTerm,
     clearActiveTerm,
     termReady,
+    teacherScopeYears,
   } = useTerm();
+
+  // Every year the administrator added stays selectable; the teacher's own
+  // assignment is only a label (and the automatic default), never a filter —
+  // hiding the other years made the admin's new school year look missing.
+  const scopeByYear = React.useMemo(
+    () => new Map((teacherScopeYears ?? []).map((s) => [s.schoolYearId, s])),
+    [teacherScopeYears],
+  );
 
   // Always read the years fresh when the settings card opens: the shared
   // `["term-picker","school-years"]` query is mounted at the app root and has
@@ -63,11 +73,15 @@ export function TermScopeCard() {
   }, [queryClient]);
 
   const defaultTerm = React.useMemo<ActiveTerm | null>(() => {
+    if (teacherScopeYears && teacherScopeYears.length > 0) {
+      const own = schoolYears.find((y) => hasTeacherAssignment(scopeByYear.get(y.id)));
+      if (own) return resolveDefaultTerm([own]);
+    }
     const year =
       schoolYears.find((y) => y.isActive) ?? schoolYears[0] ?? null;
     if (!year) return null;
     return resolveDefaultTerm([year]);
-  }, [schoolYears]);
+  }, [schoolYears, teacherScopeYears, scopeByYear]);
 
   const effective = activeTerm ?? defaultTerm;
   const year =
@@ -124,7 +138,7 @@ export function TermScopeCard() {
             <p className="text-xs text-muted-foreground">
               {isCustom
                 ? `Viewing ${scopeLabel}.`
-                : `Following the school default: ${scopeLabel}.`}
+                : `${teacherScopeYears ? "Following your assignment" : "Following the school default"}: ${scopeLabel}.`}
             </p>
             {isCustom ? (
               <Button type="button" size="sm" variant="outline" onClick={clearActiveTerm}>
@@ -156,6 +170,18 @@ export function TermScopeCard() {
               <ul className={styles.yearList}>
                 {schoolYears.map((y) => {
                   const selected = y.id === year?.id;
+                  const role = teacherScopeYears ? scopeByYear.get(y.id) : undefined;
+                  const meta = teacherScopeYears
+                    ? role?.isAdviser
+                      ? "Adviser"
+                      : (role?.classCount ?? 0) > 0
+                        ? "Subject teacher"
+                        : y.isActive
+                          ? "Active"
+                          : "No assignment"
+                    : y.isActive
+                      ? "Active"
+                      : `${y.terms.length} term${y.terms.length === 1 ? "" : "s"}`;
                   return (
                     <li key={y.id}>
                       <button
@@ -165,11 +191,7 @@ export function TermScopeCard() {
                         className={`${styles.yearRow} ${selected ? styles.yearRowActive : ""}`}
                       >
                         <span className={styles.yearName}>{y.name}</span>
-                        <span className={styles.yearMeta}>
-                          {y.isActive
-                            ? "Active"
-                            : `${y.terms.length} term${y.terms.length === 1 ? "" : "s"}`}
-                        </span>
+                        <span className={styles.yearMeta}>{meta}</span>
                         {selected ? (
                           <span className={styles.yearCheck} aria-hidden="true">
                             <Check size={13} />

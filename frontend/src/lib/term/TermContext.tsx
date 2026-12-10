@@ -3,7 +3,13 @@
 import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient, AUTH_CHANGED_EVENT, getAccessToken } from "@/lib/api/client";
-import { decodeTokenIdentity, canSteerTermRole } from "@/lib/auth/roles";
+import { decodeTokenIdentity, canSteerTermRole, isTeacherRole } from "@/lib/auth/roles";
+import {
+  fetchTeacherScopeYears,
+  hasTeacherAssignment,
+  teacherScopeYearsKey,
+  type TeacherScopeYear,
+} from "@/services/teacher/scopeYears.service";
 import {
   clearStoredTerm,
   purgeLegacyTermStorage,
@@ -83,6 +89,12 @@ interface TermContextValue {
   clearActiveTerm: () => void;
   promptRequired: boolean;
   setPromptRequired: (required: boolean) => void;
+  /**
+   * Teacher desks only: the school years this login advises/teaches in. The
+   * settings scope card uses it to label years and to default to one the desk
+   * can actually load instead of the school's (possibly empty) active year.
+   */
+  teacherScopeYears: TeacherScopeYear[] | null;
 }
 
 const TermContext = React.createContext<TermContextValue | null>(null);
@@ -127,6 +139,48 @@ export function TermProvider({ children }: { children: React.ReactNode }) {
     // refreshed it).
     refetchOnWindowFocus: true,
   });
+
+  const teacherScope = useQuery({
+    queryKey: teacherScopeYearsKey(userSub),
+    queryFn: fetchTeacherScopeYears,
+    enabled: hasToken && isTeacherRole(identity?.role),
+    staleTime: 5 * 60_000,
+    retry: 0,
+    refetchOnWindowFocus: true,
+  });
+  const teacherScopeYears = isTeacherRole(identity?.role)
+    ? (teacherScope.data?.years ?? null)
+    : null;
+  // A teacher's desk must not fire term-scoped reads before their own year is
+  // stored: with no pick the request goes out header-less and the server
+  // resolves the school's active year, which may hold no advisory/load at all
+  // (404 NOT_ADVISER on the advisory desk). Readiness is derived, not state:
+  // it flips the moment the auto-scope effect below persists the pick.
+  const assignedScopeIds = React.useMemo(
+    () =>
+      new Set(
+        (teacherScopeYears ?? [])
+          .filter(hasTeacherAssignment)
+          .map((s) => s.schoolYearId),
+      ),
+    [teacherScopeYears],
+  );
+  const yearsLoaded = query.isSuccess || query.isError;
+  // A year with no terms cannot be defaulted into; don't hold the desk forever
+  // on a half-configured school year.
+  const preferredYearHasTerms = React.useMemo(() => {
+    if (!yearsLoaded) return true;
+    const year = (query.data ?? []).find((y) => assignedScopeIds.has(y.id));
+    return !year || year.terms.length > 0;
+  }, [yearsLoaded, query.data, assignedScopeIds]);
+  const scopeReady =
+    !isTeacherRole(identity?.role) ||
+    teacherScope.isError ||
+    (teacherScope.isSuccess &&
+      yearsLoaded &&
+      (assignedScopeIds.size === 0 ||
+        activeTerm !== null ||
+        !preferredYearHasTerms));
 
   React.useEffect(() => {
     purgeLegacyTermStorage();
@@ -216,36 +270,66 @@ export function TermProvider({ children }: { children: React.ReactNode }) {
     });
   }, [queryClient]);
 
-  // The administrator's schedule desks follow the ACTIVE school year. A stored
-  // pick made while another year was active — or one pointing at a year/term
-  // that no longer exists — keeps every scoped request (and the API's term
-  // headers) on the old year, so a brand-new school year showed the previous
-  // year's sections instead of its own empty board. Drop such a pick: the desk
-  // then follows the active year, and a year with nothing on file reads empty.
+  // The administrator steers the desk explicitly: any school year and term they
+  // pick in Settings / the School year panel is what every page reads (that is
+  // how a future year is prepared before it becomes active). Only repair a pick
+  // that points at a year/term the admin has since deleted; never force the
+  // active year, which made a future pick silently snap back.
   React.useEffect(() => {
     if (!steersTerm || identity?.role !== "admin") return;
     const years = query.data;
     if (!years || years.length === 0 || !activeTerm) return;
-    const activeYear = years.find((y) => y.isActive);
-    if (!activeYear) return;
     const pickYear = years.find((y) => y.id === activeTerm.schoolYearId);
-    const pickTerm = pickYear?.terms.find((t) => t.id === activeTerm.termId);
-    // Legacy picks carry no stamp: trust them only while they sit on the year
-    // that is active now.
-    const staleActiveYear =
-      activeTerm.activeYearId !== undefined
-        ? activeTerm.activeYearId !== activeYear.id
-        : pickYear?.id !== activeYear.id;
-    if (pickYear && pickTerm && !staleActiveYear) return;
-    const fallback = resolveDefaultTerm([activeYear]);
+    if (pickYear && pickYear.terms.some((t) => t.id === activeTerm.termId)) return;
+    const target =
+      pickYear && pickYear.terms.length > 0
+        ? pickYear
+        : years.find((y) => y.isActive) ?? years[0];
+    const fallback = resolveDefaultTerm([target]);
     if (!fallback) return;
-    setActiveTerm({ ...fallback, activeYearId: activeYear.id }, { reload: false });
+    const activeYearId = years.find((y) => y.isActive)?.id;
+    setActiveTerm(
+      activeYearId ? { ...fallback, activeYearId } : fallback,
+      { reload: false },
+    );
   }, [steersTerm, identity?.role, query.data, activeTerm, setActiveTerm]);
 
   const setPromptRequired = React.useCallback((required: boolean) => {
     setPromptRequiredState(required);
     writeTermPrompt(required);
   }, []);
+
+  // Teacher desks follow the login's own assignment, not the school's active
+  // year. An administrator rolling over to a new school year leaves the old one
+  // as the only place the teacher advises/teaches, so opening on the active
+  // year made the advisory desk 404 ("No advisory section assigned"). Pick the
+  // newest year the login has an advisory (or a load) in; a deliberately stored
+  // pick inside such a year is left alone.
+  React.useEffect(() => {
+    if (!ready || !isTeacherRole(identity?.role)) return;
+    if (teacherScope.isError) return;
+    const scopes = teacherScope.data?.years;
+    if (!scopes || scopes.length === 0) return;
+    const years = query.data;
+    if (!years || years.length === 0) return;
+    // An explicit pick (including another school year the admin added) always
+    // wins; this only seeds the first visit.
+    if (activeTerm) return;
+    const scopeById = new Map(scopes.map((s) => [s.schoolYearId, s]));
+    const preferred = years.find((y) => hasTeacherAssignment(scopeById.get(y.id)));
+    if (!preferred) return;
+    const fallback = resolveDefaultTerm([preferred]);
+    if (!fallback) return;
+    setActiveTerm(fallback, { reload: false });
+  }, [
+    ready,
+    identity?.role,
+    teacherScope.data,
+    teacherScope.isError,
+    query.data,
+    activeTerm,
+    setActiveTerm,
+  ]);
 
   const activeSchoolYear = React.useMemo<ActiveSchoolYear | null>(() => {
     const active = (query.data ?? []).find((y) => y.isActive);
@@ -261,11 +345,12 @@ export function TermProvider({ children }: { children: React.ReactNode }) {
       // value exists in storage.
       activeTerm: steersTerm ? activeTerm : null,
       activeSchoolYear,
-      termReady: ready,
+      termReady: ready && scopeReady,
       setActiveTerm,
       clearActiveTerm,
       promptRequired,
       setPromptRequired,
+      teacherScopeYears,
     }),
     [
       query.data,
@@ -275,6 +360,8 @@ export function TermProvider({ children }: { children: React.ReactNode }) {
       activeTerm,
       activeSchoolYear,
       ready,
+      scopeReady,
+      teacherScopeYears,
       setActiveTerm,
       clearActiveTerm,
       promptRequired,

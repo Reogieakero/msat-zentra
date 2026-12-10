@@ -40,10 +40,10 @@
 .dockExpanded {
   width: 14.5rem;
   padding: 0.5rem;
-  border: 1px solid color-mix(in oklch, var(--border) 80%, transparent);
-  background-color: color-mix(in oklch, var(--card) 86%, transparent);
-  backdrop-filter: blur(14px) saturate(1.1);
-  box-shadow: 0 18px 40px -28px rgba(15, 23, 42, 0.55);
+  /* No card surface: the expanded rail is a plain panel separated from the
+     page by a single solid line on its right edge. */
+  border-right: 1px solid var(--border);
+  border-radius: 0;
 }
 
 .dockExpanded .row {

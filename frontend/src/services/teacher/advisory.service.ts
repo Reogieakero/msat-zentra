@@ -101,7 +101,7 @@ export function archivedAdvisoryKey(teacherId: string | null | undefined, termKe
 }
 
 /** Learners this adviser removed from the advisory list (restorable). */
-export function useArchivedAdvisoryStudents() {
+export function useArchivedAdvisoryStudents(options?: { enabled?: boolean }) {
   const session = useSession();
   const { activeTerm, termReady } = useTerm();
   const teacherId = session?.sub ?? null;
@@ -109,7 +109,7 @@ export function useArchivedAdvisoryStudents() {
   return useLiveQuery<ArchivedAdvisoryResponse>({
     queryKey: archivedAdvisoryKey(teacherId, termKey),
     queryFn: fetchArchivedAdvisoryStudents,
-    enabled: !!teacherId && termReady,
+    enabled: (options?.enabled ?? true) && !!teacherId && termReady,
     retry: false,
     staleTime: ROSTER_STALE_MS,
     gcTime: ROSTER_GC_MS,

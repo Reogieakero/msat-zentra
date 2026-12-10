@@ -57,6 +57,7 @@ import {
 import { GlassCard } from "@/components/ui/glass-card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { InsightCallout } from "@/components/ui/insight-callout";
+import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
 import { ShimmerGroup, ShimmerSkeleton } from "@/components/ui/shimmer-skeleton";
 import {
   useAdvisoryRoster,
@@ -136,12 +137,29 @@ const ADD_INPUT_CLASS =
   "h-8 rounded-lg border-input bg-transparent px-2.5 text-sm transition-[border-color,box-shadow] duration-150 focus-visible:border-amber-500 focus-visible:ring-2 focus-visible:ring-amber-500/25 dark:bg-transparent";
 
 export default function TeacherAdvisoryListPage() {
+  const { activeTerm, schoolYears } = useTerm();
+  // A school year/term the admin prepared for the future has no learners yet.
+  // Don't ask the API for an advisory roster there (it answers 404 NOT_ADVISER)
+  // and show a centered, plain-language notice instead of a page error.
+  const selectedYear =
+    schoolYears.find((y) => y.id === activeTerm?.schoolYearId) ?? null;
+  const selectedTerm =
+    selectedYear?.terms.find((t) => t.id === activeTerm?.termId) ?? null;
+  const now = Date.now();
+  const futureYear = selectedYear
+    ? new Date(selectedYear.startDate).getTime() > now
+    : false;
+  const futureTerm =
+    !futureYear && selectedTerm?.startDate
+      ? new Date(selectedTerm.startDate).getTime() > now
+      : false;
+  const scopeNotStarted = futureYear || futureTerm;
+
   // The board renders risk, attendance, grades and records per row, so it reads
   // the full roster (the identity-only `view=list` feed has no metrics).
-  const rosterQuery = useAdvisoryRoster();
+  const rosterQuery = useAdvisoryRoster({ enabled: !scopeNotStarted });
   const queryClient = useQueryClient();
   const invalidateTeacher = useTeacherInvalidate();
-  const { activeTerm } = useTerm();
   const students = React.useMemo(
     () =>
       [...(rosterQuery.data?.students ?? [])].sort((a, b) =>
@@ -500,7 +518,7 @@ export default function TeacherAdvisoryListPage() {
   // Removing only hides the learner from this adviser's list (an
   // AdviserArchivedStudent row). Grades, attendance, anecdotal records and
   // referrals are never touched, so restoring brings the history back.
-  const archivedQuery = useArchivedAdvisoryStudents();
+  const archivedQuery = useArchivedAdvisoryStudents({ enabled: !scopeNotStarted });
   const [removeArmed, setRemoveArmed] = React.useState(false);
   /** Instruction card that covers the board the first time remove mode opens. */
   const [removeIntroOpen, setRemoveIntroOpen] = React.useState(false);
@@ -957,17 +975,53 @@ export default function TeacherAdvisoryListPage() {
     });
   }
 
+  if (scopeNotStarted) {
+    const yearLabel = selectedYear?.name ?? activeTerm?.schoolYearName ?? "This school year";
+    return (
+      <section aria-label="Advisory list" className="flex min-w-0 flex-col gap-3">
+        <PageEmptyCallout>
+          {futureYear ? (
+            <>
+              <strong>{yearLabel} hasn’t started yet.</strong> Your advisory list
+              opens when this school year begins. Pick the current school year
+              in Settings → Term &amp; school year to see your learners.
+            </>
+          ) : (
+            <>
+              <strong>
+                Term {selectedTerm?.termNumber ?? activeTerm?.termNumber ?? ""} hasn’t
+                started yet.
+              </strong>{" "}
+              Your advisory list opens
+              {selectedTerm?.startDate
+                ? ` on ${formatManilaDateLong(selectedTerm.startDate)}`
+                : " when this term begins"}
+              . Pick another term in Settings → Term &amp; school year.
+            </>
+          )}
+        </PageEmptyCallout>
+      </section>
+    );
+  }
+
   if (rosterQuery.isPending) {
     return <AdvisoryListSkeleton />;
   }
 
   if (rosterQuery.isError) {
+    const yearLabel = selectedYear?.name ?? activeTerm?.schoolYearName;
     return (
       <section aria-label="Advisory list" className="flex min-w-0 flex-col gap-3">
-        <p role="alert" className="text-sm text-destructive">
-          No advisory section assigned, or it could not be loaded. Contact the school
-          office.
-        </p>
+        <PageEmptyCallout>
+          <strong>
+            {yearLabel
+              ? `No advisory section for ${yearLabel}.`
+              : "No advisory section assigned."}
+          </strong>{" "}
+          Advisory learners appear here once the administrator assigns you a
+          section. If you teach a load instead, use Class, Gradebook, Attendance
+          and Reports. If this looks wrong, contact the school office.
+        </PageEmptyCallout>
       </section>
     );
   }
