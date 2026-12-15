@@ -79,8 +79,9 @@ Future<_TestAuth> _mount(
   Widget child, {
   _FakeGoogle? google,
   String initialLocation = '/',
+  Size size = const Size(390, 844),
 }) async {
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -137,6 +138,8 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('register-student')));
     await tester.tap(find.byKey(const Key('register-student')));
     await tester.pump();
+    await tester.tap(find.byKey(const Key('register-google')));
+    await tester.pump();
     expect(google.startedPortal, 'student');
 
     google.emit(
@@ -157,6 +160,8 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('register-parent')));
     await tester.tap(find.byKey(const Key('register-parent')));
     await tester.pump();
+    await tester.tap(find.byKey(const Key('register-google')));
+    await tester.pump();
     expect(google.startedPortal, 'parent');
 
     google.emit(const GoogleAuthResult.pending());
@@ -169,7 +174,11 @@ void main() {
   for (final role in ['student', 'parent']) {
     testWidgets('$role email sign-up opens the email form', (tester) async {
       await _mount(tester, const RegisterPage());
-      final button = find.byKey(Key('register-$role-email'));
+      final choice = find.byKey(Key('register-$role'));
+      await tester.ensureVisible(choice);
+      await tester.tap(choice);
+      await tester.pump();
+      final button = find.byKey(const Key('register-email'));
       await tester.ensureVisible(button);
       await tester.tap(button);
       await tester.pumpAndSettle();
@@ -184,6 +193,8 @@ void main() {
     final auth = await _mount(tester, const RegisterPage(), google: google);
     await tester.ensureVisible(find.byKey(const Key('register-student')));
     await tester.tap(find.byKey(const Key('register-student')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('register-google')));
     await tester.pump();
 
     google.emit(
@@ -203,6 +214,22 @@ void main() {
   ) async {
     await _mount(tester, const RegisterPage(reason: 'no-account'));
     expect(find.textContaining('has no Zentra account yet'), findsOneWidget);
+  });
+
+  testWidgets('wide layout shows the brand panel and one action block', (
+    tester,
+  ) async {
+    await _mount(
+      tester,
+      const RegisterPage(),
+      size: const Size(1024, 800),
+    );
+    expect(find.text('Join your school workspace'), findsOneWidget);
+    expect(find.byKey(const Key('register-student')), findsOneWidget);
+    expect(find.byKey(const Key('register-parent')), findsOneWidget);
+    expect(find.byKey(const Key('register-google')), findsOneWidget);
+    expect(find.byKey(const Key('register-email')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('sign-up screens fit a narrow phone with larger text', (

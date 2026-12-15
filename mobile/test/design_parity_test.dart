@@ -18,7 +18,6 @@ import 'package:zentra_mobile/design/theme_picker.dart';
 import 'package:zentra_mobile/design/tokens.dart';
 import 'package:zentra_mobile/design/workspace_palette_gate.dart';
 import 'package:zentra_mobile/features/auth/auth_flow_ui.dart';
-import 'package:zentra_mobile/features/settings/settings_data.dart';
 import 'package:zentra_mobile/features/settings/settings_page.dart';
 import 'package:zentra_mobile/features/teacher/gradebook_page.dart';
 import 'package:zentra_mobile/features/workspace/workspace_attendance_page.dart';
@@ -241,7 +240,6 @@ Future<void> mountDesignPage(
         overviewProvider.overrideWith(
           (ref) => {'isAdviser': false, 'classes': []},
         ),
-        adviserSectionsProvider.overrideWith((ref) => []),
       ],
       child: Consumer(
         builder: (context, ref, _) {

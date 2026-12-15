@@ -34,6 +34,22 @@ class AppConfig {
   static const googleAuthConfigured =
       supabaseUrl != '' && supabaseAnonKey != '';
 
+  /// Web OAuth client ID (the one already configured in the Supabase Google
+  /// provider). Android's Credential Manager needs it as `serverClientId`, and
+  /// the ID token it returns is audienced to this client. Empty keeps the
+  /// browser PKCE flow. See docs/guides/google-sign-in.md.
+  static const googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+    defaultValue: '',
+  );
+
+  /// iOS OAuth client ID, only needed for the iOS native flow. Android ignores
+  /// it. The reversed client ID must also be a URL scheme in Info.plist.
+  static const googleIosClientId = String.fromEnvironment(
+    'GOOGLE_IOS_CLIENT_ID',
+    defaultValue: '',
+  );
+
   /// Matches backend JWT TTLs (see backend/.env.example).
   static const accessTokenKey = 'zentra.access';
   static const refreshTokenKey = 'zentra.refresh';

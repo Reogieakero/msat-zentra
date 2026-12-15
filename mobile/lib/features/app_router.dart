@@ -85,6 +85,29 @@ bool _isLoginRoute(String location) =>
 /// the sign-in consent footer).
 bool _isLegalRoute(String location) => location.startsWith('/legal/');
 
+/// Auth pages cross-fade over the one [AuthFlowShell] backdrop. The fade is the
+/// Navigator's page transition; the shell deliberately does not wrap the
+/// Navigator in an `AnimatedSwitcher` (that mounts its global key twice).
+Page<void> _authPage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 180),
+    reverseTransitionDuration: const Duration(milliseconds: 180),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      if (MediaQuery.disableAnimationsOf(context)) return child;
+      return FadeTransition(
+        opacity: CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        ),
+        child: child,
+      );
+    },
+  );
+}
+
 String? coordinatorRedirect(String? role, String location, bool hasTerm) {
   if (role == 'adm_coordinator') {
     if (location == '/coordinator') return '/coordinator/overview';
@@ -478,36 +501,30 @@ final routerProvider = Provider<GoRouter>((ref) {
       ...persistentStaffRoutes([
         ShellRoute(
           builder: (context, state, child) =>
-              AuthFlowShell(location: state.uri.path, child: child),
+              AuthFlowShell(child: child),
           routes: [
             GoRoute(
               path: '/login',
-              pageBuilder: (context, state) => NoTransitionPage<void>(
-                key: state.pageKey,
-                child: const LoginPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  _authPage(state, const LoginPage()),
             ),
             GoRoute(
               path: '/login/reset',
-              pageBuilder: (context, state) => NoTransitionPage<void>(
-                key: state.pageKey,
-                child: const ForgotPasswordPage(),
-              ),
+              pageBuilder: (context, state) =>
+                  _authPage(state, const ForgotPasswordPage()),
             ),
             GoRoute(
               path: '/register',
-              pageBuilder: (context, state) => NoTransitionPage<void>(
-                key: state.pageKey,
-                child: RegisterPage(
-                  reason: state.uri.queryParameters['reason'],
-                ),
+              pageBuilder: (context, state) => _authPage(
+                state,
+                RegisterPage(reason: state.uri.queryParameters['reason']),
               ),
             ),
             GoRoute(
               path: '/register/email',
-              pageBuilder: (context, state) => NoTransitionPage<void>(
-                key: state.pageKey,
-                child: RegisterEmailPage(
+              pageBuilder: (context, state) => _authPage(
+                state,
+                RegisterEmailPage(
                   role: state.uri.queryParameters['role'] == 'parent'
                       ? 'parent'
                       : 'student',
@@ -516,10 +533,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
             GoRoute(
               path: '/register/complete',
-              pageBuilder: (context, state) => NoTransitionPage<void>(
-                key: state.pageKey,
-                child: const RegisterCompletePage(),
-              ),
+              pageBuilder: (context, state) =>
+                  _authPage(state, const RegisterCompletePage()),
             ),
           ],
         ),

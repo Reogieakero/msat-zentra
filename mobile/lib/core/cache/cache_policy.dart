@@ -153,8 +153,6 @@ final _policies = <(RegExp, CachePolicy)>[
   (RegExp(r'^/api/teacher/schedule$'), _detailDisk),
   (RegExp(r'^/api/teacher/schedule/teachers/me$'), _interactiveDisk),
   (RegExp(r'^/api/teacher/settings/profile$'), _lookupDisk),
-  (RegExp(r'^/api/teacher/settings/adviser-sections$'), _detailDisk),
-  (RegExp(r'^/api/teacher/settings/master-teacher$'), _detailMemory),
   (RegExp(r'^/api/teacher/grade-flags/options$'), _detailDisk),
 
   // ---- Staff: anecdotal ---------------------------------------------------

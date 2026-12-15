@@ -18,7 +18,7 @@ class ScreenSearchSpec {
     : mode = ScreenSearchMode.filter;
   const ScreenSearchSpec.pages(this.title)
     : mode = ScreenSearchMode.pages,
-      hint = 'Find a page…';
+      hint = 'Find a screen…';
 
   /// Title of the screen currently on top, shown where the brand used to be.
   final String title;

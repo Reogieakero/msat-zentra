@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zentra_mobile/core/api_client.dart';
-import 'package:zentra_mobile/core/session.dart';
 import 'package:zentra_mobile/design/theme.dart';
 import 'package:zentra_mobile/features/settings/settings_data.dart';
 import 'package:zentra_mobile/features/settings/settings_page.dart';
@@ -23,16 +22,9 @@ void main() {
       ProviderScope(
         overrides: [
           apiClientProvider.overrideWithValue(_Api()),
-          overviewProvider.overrideWith(
-            (ref) async => <String, dynamic>{
-              'isAdviser': true,
-              'advisorySection': {'name': 'Grade 7 - Rizal'},
-            },
-          ),
           teacherProfileProvider.overrideWith(
             (ref) async => const TeacherProfile(fullName: 'Test Teacher'),
           ),
-          adviserSectionsProvider.overrideWith((ref) async => []),
         ],
         child: MaterialApp(
           theme: zWorkspaceTheme(),

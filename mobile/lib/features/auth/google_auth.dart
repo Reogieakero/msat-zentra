@@ -1,8 +1,13 @@
 // Google sign-in/sign-up for the mobile app.
 //
-// The web app signs in with Supabase Auth (Google provider) in the browser and
-// then posts the Supabase access token to the backend. A native app cannot run
-// that browser page, so this client performs the same OAuth round-trip itself:
+// Primary path (Android/iOS): the in-app Google account picker returns a
+// Google ID token, which is swapped for a Supabase session at
+// `/auth/v1/token?grant_type=id_token`, then for the app's own JWT. See
+// `native_google_sign_in.dart`.
+//
+// Fallback path (web/desktop, no GOOGLE_WEB_CLIENT_ID, or a native client
+// configuration error): the same Supabase OAuth round-trip the web uses, run
+// from this client:
 //
 //   1. build the same Supabase `/auth/v1/authorize` URL with PKCE,
 //   2. open it in the system browser,
@@ -28,6 +33,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/api_client.dart';
 import '../../core/config.dart';
 import '../../shared/user_messages.dart';
+import 'native_google_sign_in.dart';
 
 enum GoogleAuthStatus { active, pending, needsProfile, noAccount, cancelled, error }
 
@@ -110,10 +116,16 @@ abstract class GoogleAuthService {
 
 final appLinksProvider = Provider<AppLinks>((ref) => AppLinks());
 
+/// Native picker implementation; tests override it with a fake.
+final nativeGoogleSignInProvider = Provider<NativeGoogleSignIn>(
+  (ref) => PluginGoogleSignIn(),
+);
+
 final googleAuthServiceProvider = Provider<GoogleAuthService>((ref) {
   final gateway = GoogleAuthGateway(
     ref.watch(apiClientProvider),
     linkStream: ref.watch(appLinksProvider).uriLinkStream,
+    native: ref.watch(nativeGoogleSignInProvider),
   );
   ref.onDispose(() {
     unawaited(gateway.dispose());
@@ -129,9 +141,11 @@ class GoogleAuthGateway implements GoogleAuthService {
     Dio? supabaseDio,
     String? supabaseUrl,
     String? supabaseAnonKey,
+    NativeGoogleSignIn? native,
   }) : _launch =
            launch ??
            ((url) => launchUrl(url, mode: LaunchMode.externalApplication)),
+       _native = native ?? PluginGoogleSignIn(),
        _supabaseUrl = supabaseUrl ?? AppConfig.supabaseUrl,
        _supabaseAnonKey = supabaseAnonKey ?? AppConfig.supabaseAnonKey,
        _supabaseDio =
@@ -155,6 +169,7 @@ class GoogleAuthGateway implements GoogleAuthService {
 
   final ApiClient _api;
   final Future<bool> Function(Uri url) _launch;
+  final NativeGoogleSignIn _native;
   final String _supabaseUrl;
   final String _supabaseAnonKey;
   final Dio _supabaseDio;
@@ -164,6 +179,7 @@ class GoogleAuthGateway implements GoogleAuthService {
   GoogleAuthResult? _buffered;
   String? _supabaseAccessToken;
   bool _starting = false;
+  int _flow = 0;
   Future<void>? _processing;
 
   @override
@@ -200,6 +216,72 @@ class GoogleAuthGateway implements GoogleAuthService {
     if (_starting) return;
     _starting = true;
     _buffered = null;
+    final flow = ++_flow;
+    try {
+      if (_native.available) {
+        await _startNative(intent: intent, portal: portal, flow: flow);
+      } else {
+        await _startBrowser(intent: intent, portal: portal);
+      }
+    } finally {
+      _starting = false;
+    }
+  }
+
+  /// In-app Google account picker → Supabase ID-token grant → app JWT.
+  Future<void> _startNative({
+    required String intent,
+    required String? portal,
+    required int flow,
+  }) async {
+    final NativeGoogleCredential credential;
+    try {
+      credential = await _native.authenticate();
+    } on NativeGoogleSignInCancelled {
+      if (flow == _flow) _emit(const GoogleAuthResult.cancelled());
+      return;
+    } on NativeGoogleSignInException catch (e) {
+      if (flow != _flow) return;
+      if (e.configurationError) {
+        // The native OAuth client is missing or wrong for this build. Do not
+        // strand the user: the browser PKCE flow still works.
+        await _startBrowser(intent: intent, portal: portal);
+        return;
+      }
+      _emit(GoogleAuthResult.failure(e.message));
+      return;
+    } catch (e) {
+      if (flow == _flow) _emit(GoogleAuthResult.failure(userMessage(e)));
+      return;
+    }
+    if (flow != _flow) return;
+
+    try {
+      final supabaseToken = await _exchangeIdTokenForSupabaseToken(credential);
+      final result = await _exchangeWithBackend(
+        supabaseToken,
+        intent: intent,
+        portal: portal,
+      );
+      if (flow != _flow) return;
+      // A pending student still owes us the LRN; keep the Supabase token so
+      // the complete step can prove ownership again.
+      _supabaseAccessToken = result.status == GoogleAuthStatus.needsProfile
+          ? supabaseToken
+          : null;
+      _emit(result);
+    } catch (e) {
+      if (flow != _flow) return;
+      _supabaseAccessToken = null;
+      _emit(GoogleAuthResult.failure(_messageFor(e)));
+    }
+  }
+
+  /// Existing browser PKCE round-trip, kept as the fallback.
+  Future<void> _startBrowser({
+    required String intent,
+    required String? portal,
+  }) async {
     try {
       final verifier = generateCodeVerifier();
       await _savePending(
@@ -230,8 +312,6 @@ class GoogleAuthGateway implements GoogleAuthService {
         );
       }
       rethrow;
-    } finally {
-      _starting = false;
     }
   }
 
@@ -329,6 +409,7 @@ class GoogleAuthGateway implements GoogleAuthService {
 
   @override
   Future<void> cancel() async {
+    _flow++;
     await _clearPending();
     _supabaseAccessToken = null;
     _emit(const GoogleAuthResult.cancelled());
@@ -350,6 +431,42 @@ class GoogleAuthGateway implements GoogleAuthService {
           },
         ),
         data: {'auth_code': code, 'code_verifier': verifier},
+      );
+      final token = res.data is Map ? res.data['access_token'] : null;
+      if (token is! String || token.isEmpty) {
+        throw const GoogleAuthException(
+          'Google sign-in could not be completed. Please try again.',
+        );
+      }
+      return token;
+    } on DioException {
+      throw const GoogleAuthException(
+        'Google sign-in could not be completed. Please try again.',
+      );
+    }
+  }
+
+  Future<String> _exchangeIdTokenForSupabaseToken(
+    NativeGoogleCredential credential,
+  ) async {
+    final base = _supabaseUrl.replaceAll(RegExp(r'/+$'), '');
+    final accessToken = credential.accessToken;
+    try {
+      final res = await _supabaseDio.post(
+        '$base/auth/v1/token',
+        queryParameters: {'grant_type': 'id_token'},
+        options: Options(
+          headers: {
+            'apikey': _supabaseAnonKey,
+            'Authorization': 'Bearer $_supabaseAnonKey',
+          },
+        ),
+        data: {
+          'provider': 'google',
+          'id_token': credential.idToken,
+          if (accessToken != null && accessToken.isNotEmpty)
+            'access_token': accessToken,
+        },
       );
       final token = res.data is Map ? res.data['access_token'] : null;
       if (token is! String || token.isEmpty) {

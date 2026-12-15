@@ -126,15 +126,18 @@ class AttendanceApi extends ApiClient {
             };
           } else if (o.path.endsWith('/subjects')) {
             data = {
-              'subjects': [
-                {
-                  'subjectId': 'subject',
-                  'canMark': true,
-                  'isMine': true,
-                  'assignmentId': 'other-assignment',
-                  'myAssignmentId': 'mine',
-                },
-              ],
+              'subjects': omitOffer
+                  ? []
+                  : [
+                      {
+                        'subjectId': 'subject',
+                        'canMark': !takenByOther,
+                        'takenByOther': takenByOther,
+                        'isMine': !takenByOther,
+                        'assignmentId': 'other-assignment',
+                        'myAssignmentId': takenByOther ? null : 'mine',
+                      },
+                    ],
             };
           } else if (o.path.endsWith('/advisory/attendance')) {
             if (failMarks) {
@@ -187,6 +190,7 @@ class AttendanceApi extends ApiClient {
   );
   bool linked = true, entered = true, verified = true, advisory = false;
   bool mine = true, failMarks = false, failSave = false, extraSection = false;
+  bool omitOffer = false, takenByOther = false;
   Completer<void>? holdRoster, holdSave;
   List<Map<String, dynamic>>? extraRoster;
   int? failSaveNumber;
@@ -307,6 +311,61 @@ void main() {
   });
   tearDownAll(() async {
     await Hive.close();
+  });
+
+  // The offer read must not be a second, stricter source of truth than the
+  // save endpoint: mobile mirrors the web desk (only `takenByOther` locks) and
+  // revalidates the gate reads so a link/advisory change made on the web
+  // reaches this device instead of waiting out the read cache.
+  group('sheet gating mirrors the web desk', () {
+    Future<(AttendanceSheet, AttendanceApi)> openSheetFor({
+      bool omitOffer = false,
+      bool takenByOther = false,
+    }) async {
+      final api = AttendanceApi()
+        ..omitOffer = omitOffer
+        ..takenByOther = takenByOther;
+      final service = AttendanceService(api);
+      final access = await service.access();
+      final pair = access.pairs.firstWhere((p) => p.key == 'section|subject');
+      final sheet = await service.sheet(
+        access,
+        pair,
+        '2026-11-17',
+        DateTime.utc(2026, 11, 17, 0, 30),
+      );
+      return (sheet, api);
+    }
+
+    test('a timetable-linked subject without an offer row stays markable',
+        () async {
+      expect((await openSheetFor(omitOffer: true)).$1.canMark, isTrue);
+    });
+
+    test('a subject the server says is held by another teacher locks',
+        () async {
+      expect((await openSheetFor(takenByOther: true)).$1.canMark, isFalse);
+    });
+
+    test('the gate reads are strict and revalidated', () async {
+      final (_, api) = await openSheetFor();
+      final me = api.requests.lastWhere((r) => r.path.endsWith('/teachers/me'));
+      expect(me.extra['cache'], 'reload');
+      final load =
+          api.requests.lastWhere((r) => r.path == '/api/teacher/my-load');
+      expect(load.queryParameters['strict'], '1');
+      expect(load.extra['cache'], 'reload');
+      for (final path in [
+        '/api/teacher/advisory/sections',
+        '/api/attendance/subjects',
+        '/api/attendance/subject-days',
+      ]) {
+        expect(
+          api.requests.lastWhere((r) => r.path == path).extra['cache'],
+          'reload',
+        );
+      }
+    });
   });
 
   test('PH date and schedule gates match web live/past/week/term rules', () {

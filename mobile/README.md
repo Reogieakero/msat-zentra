@@ -25,6 +25,13 @@ A `--dart-define` flag still wins over the file, so
 `flutter run --dart-define-from-file=.env --dart-define=API_BASE_URL=http://10.0.2.2:4000`
 works on the emulator.
 
+### Linux desktop device preview
+
+`flutter run -d linux` opens the app inside the `device_preview` emulator: pick a
+phone or tablet from the toolbar to see the app in that device's frame and
+screen size. The preview is Linux-only and off in release builds; opt out with
+`--dart-define=DEVICE_PREVIEW=false`.
+
 ### Google sign-in / sign-up
 
 Students and guardians can sign in or request an account with Google. The app

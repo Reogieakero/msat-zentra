@@ -160,35 +160,21 @@ class AuthFlowScaffold extends StatelessWidget {
 /// One persistent auth surface for `/login`, `/register` and the reset flow.
 ///
 /// The backdrop, theme and scroll shell are mounted once; navigating between
-/// those routes only cross-fades the content card (and the backdrop never
-/// slides). Reduced-motion users get an immediate swap.
+/// those routes only cross-fades the page content. The fade belongs to each
+/// route's [CustomTransitionPage] in `app_router.dart`. Do not wrap [child] in
+/// an `AnimatedSwitcher` here: [child] is the router's nested Navigator, and a
+/// transition would keep the outgoing and incoming Navigator alive at once,
+/// mounting the same global key twice (the red "Duplicate GlobalKey" screen).
 class AuthFlowShell extends StatelessWidget {
-  const AuthFlowShell({super.key, required this.location, required this.child});
+  const AuthFlowShell({super.key, required this.child});
 
-  final String location;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return AuthFlowScaffold(
-      centerContent: true,
-      child: _AuthFlowEmbedded(
-        child: AnimatedSwitcher(
-          duration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 180),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          layoutBuilder: (currentChild, previousChildren) => Stack(
-            alignment: Alignment.center,
-            children: [...previousChildren, ?currentChild],
-          ),
-          child: KeyedSubtree(key: ValueKey(location), child: child),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AuthFlowScaffold(
+    centerContent: true,
+    child: _AuthFlowEmbedded(child: child),
+  );
 }
 
 class _AuthFlowEmbedded extends InheritedWidget {

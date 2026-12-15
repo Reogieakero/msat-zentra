@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:device_preview/device_preview.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
@@ -28,7 +29,7 @@ import 'design/theme.dart';
 import 'design/splash_screen.dart';
 import 'design/theme_mode.dart'
     show openThemeSettingsBox, themeSettingsProvider;
-import 'dev_preview/device_preview_host.dart';
+import 'dev_preview/device_preview_config.dart';
 import 'features/app_router.dart';
 import 'services/portal_service.dart' show selectPortalChild;
 
@@ -48,7 +49,19 @@ Future<void> main() async {
     );
     return;
   }
-  runApp(const ProviderScope(child: ZentraApp()));
+  _runZentraApp();
+}
+
+/// On Linux the app is mounted inside the device emulator so the phone/tablet
+/// layout and frame can be inspected without a physical device. On every other
+/// target this builds the app directly.
+void _runZentraApp() {
+  runApp(
+    DevicePreview(
+      enabled: devicePreviewEnabled,
+      builder: (_) => const ProviderScope(child: ZentraApp()),
+    ),
+  );
 }
 
 /// Opens every local store the app needs before the first frame. Kept separate
@@ -111,7 +124,7 @@ Future<void> _openDisposableBox(String name) async {
 Future<void> _retryBootstrap() async {
   try {
     await _bootstrap();
-    runApp(const ProviderScope(child: ZentraApp()));
+    _runZentraApp();
   } catch (error, stack) {
     debugPrint('Zentra retry failed: $error\n$stack');
     runApp(
@@ -322,6 +335,13 @@ class _ZentraAppState extends ConsumerState<ZentraApp>
       builder: (context, _, _) => MaterialApp.router(
         title: 'Zentra',
         debugShowCheckedModeBanner: false,
+        // device_preview asserts this even though current Flutter ignores the
+        // flag and always inherits the simulated MediaQuery.
+        // ignore: deprecated_member_use
+        useInheritedMediaQuery: true,
+        // Follow the emulator's chosen device locale/theme. Both calls are
+        // inert when the Linux-only preview is disabled.
+        locale: DevicePreview.locale(context),
         // Web palette in both modes; the dark desk keeps the teacher shell
         // canvas (#050807) the web uses behind every staff board.
         theme: zLightTheme(),
@@ -332,16 +352,14 @@ class _ZentraAppState extends ConsumerState<ZentraApp>
           // The notice must live inside the app frame (and inside device
           // preview), otherwise it is positioned against the window and
           // spills past the screen edges, over the bottom navigation.
-          final app = child ?? const SizedBox.shrink();
-          // App-wide save queue: writes keep running while the user moves on,
-          // and the Drive-style notice survives every screen change.
-          final framed = devicePreviewEnabled
-              ? DevicePreviewHost(child: app)
-              : app;
+          final app = DevicePreview.appBuilder(
+            context,
+            child ?? const SizedBox.shrink(),
+          );
           // Facebook-style opening: the mark settles in while the first frame
           // is built underneath, then dissolves into the app. AutoSync drains
           // queued offline work as soon as the connection returns.
-          return SplashGate(child: AutoSync(child: framed));
+          return SplashGate(child: AutoSync(child: app));
         },
       ),
     );

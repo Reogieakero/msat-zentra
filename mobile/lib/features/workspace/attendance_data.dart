@@ -342,14 +342,30 @@ class AttendanceService {
   final ApiClient api;
 
   Future<AttendanceAccess> access() async {
+    // Attendance authorization changes on the web (linking a teacher code,
+    // verifying attendance, assigning an advisory/subject). Those writes do
+    // not touch this device's read cache, so the gate must revalidate or the
+    // sheet keeps the pre-link answer for minutes.
     final me =
-        (await api.dio.get('/api/teacher/schedule/teachers/me')).data as Map;
+        (await api.dio.get(
+          '/api/teacher/schedule/teachers/me',
+          options: Options(extra: {'cache': 'reload'}),
+        )).data as Map;
     if (me['teacherName'] == null || me['termGrant'] == null) {
       return AttendanceAccess(me, [], null, {});
     }
     final results = await Future.wait([
-      api.dio.get('/api/teacher/my-load'),
-      api.dio.get('/api/teacher/advisory/sections'),
+      // strict=1 matches the web attendance desk: a previous term's grid must
+      // not appear as a markable class in the selected term.
+      api.dio.get(
+        '/api/teacher/my-load',
+        queryParameters: {'strict': '1'},
+        options: Options(extra: {'cache': 'reload'}),
+      ),
+      api.dio.get(
+        '/api/teacher/advisory/sections',
+        options: Options(extra: {'cache': 'reload'}),
+      ),
     ]);
     final pairs = <String, AttendancePair>{};
     for (final row in (results[0].data as Map)['slots'] as List) {
@@ -405,6 +421,8 @@ class AttendanceService {
           'sectionId': pair.sectionId,
           'subjectId': pair.subjectId,
         },
+        // A timetable/advisory change made on the web must reach the sheet.
+        options: Options(extra: {'cache': 'reload'}),
       ),
     ]);
     final roster = results[0].data as Map;
@@ -436,6 +454,7 @@ class AttendanceService {
         api.dio.get(
           '/api/attendance/subjects',
           queryParameters: {'sectionId': pair.sectionId, 'termId': termId},
+          options: Options(extra: {'cache': 'reload'}),
         ),
       ),
       _offlineTolerant(
@@ -460,6 +479,11 @@ class AttendanceService {
     final marksBody = details[1]?.data;
     final data = marksBody is Map ? marksBody : const <String, dynamic>{};
     final marksUnavailable = details[1] == null;
+    // Match the web desk's lock rule: only a subject the server says is held
+    // by another teacher keeps the sheet read-only. A missing offer row (an
+    // offline read, or a timetable-linked subject the offer list omitted) is
+    // not a lock — the backend revalidates every save.
+    final takenByOther = offered?['takenByOther'] == true;
     final learners = [
       for (final s in roster['students'] as List) AttendanceLearner(s as Map),
     ]..sort((a, b) => a.name.compareTo(b.name));
@@ -477,17 +501,9 @@ class AttendanceService {
       noClass: noClass,
       mine: data['mine'] != false,
       owner: (data['submittedBy'] as Map?)?['name']?.toString(),
-      // Without the offer read (the offline warm has not run yet) the cached
-      // access rules still decide; the server revalidates every queued write.
-      canMark: offerBody is! Map
-          ? access.canMark(pair)
-          : access.canMark(pair) &&
-                offered != null &&
-                offered['canMark'] == true &&
-                offered['takenByOther'] != true &&
-                (offered['isMine'] != false ||
-                    (offered['myAssignmentId']?.toString().isNotEmpty ??
-                        false)),
+      // Without the offer read (offline warm has not run) the cached access
+      // rules still decide; the server revalidates every queued write.
+      canMark: access.canMark(pair) && !takenByOther,
       assignmentId: (offered?['myAssignmentId'] ?? offered?['assignmentId'])
           ?.toString(),
       marksUnavailable: marksUnavailable,

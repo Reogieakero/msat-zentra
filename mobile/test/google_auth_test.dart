@@ -4,11 +4,13 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:zentra_mobile/core/api_client.dart';
 import 'package:zentra_mobile/core/config.dart';
 import 'package:zentra_mobile/features/auth/google_auth.dart';
+import 'package:zentra_mobile/features/auth/native_google_sign_in.dart';
 
 class _GoogleApi extends ApiClient {
   _GoogleApi() {
@@ -58,8 +60,28 @@ class _SupabaseApi {
   final requests = <RequestOptions>[];
 }
 
+class _FakeNative implements NativeGoogleSignIn {
+  @override
+  bool available = false;
+  Object? error;
+  NativeGoogleCredential credential = const NativeGoogleCredential(
+    idToken: 'google-id-token',
+    accessToken: 'google-access-token',
+  );
+  int calls = 0;
+
+  @override
+  Future<NativeGoogleCredential> authenticate() async {
+    calls++;
+    final failure = error;
+    if (failure != null) throw failure;
+    return credential;
+  }
+}
+
 class _Harness {
-  _Harness() {
+  _Harness({bool nativeAvailable = false}) {
+    native.available = nativeAvailable;
     gateway = GoogleAuthGateway(
       api,
       linkStream: links.stream,
@@ -70,6 +92,7 @@ class _Harness {
       supabaseDio: supabase.dio,
       supabaseUrl: 'https://example.supabase.co',
       supabaseAnonKey: 'anon-key',
+      native: native,
     );
   }
 
@@ -77,6 +100,7 @@ class _Harness {
   final supabase = _SupabaseApi();
   final links = StreamController<Uri>.broadcast();
   final launched = <Uri>[];
+  final native = _FakeNative();
   late final GoogleAuthGateway gateway;
 
   Future<GoogleAuthResult> callback(String query) async {
@@ -84,6 +108,9 @@ class _Harness {
     links.add(Uri.parse('${AppConfig.googleRedirectUri}?$query'));
     return result.timeout(const Duration(seconds: 2));
   }
+
+  Future<GoogleAuthResult> nextResult() =>
+      gateway.results.first.timeout(const Duration(seconds: 2));
 
   Future<void> close() async {
     await links.close();
@@ -264,5 +291,131 @@ void main() {
 
     await harness.gateway.cancel();
     expect(Hive.box(AppConfig.portalBox).get('google.pending'), isNull);
+  });
+
+  test('native picker availability is limited to configured mobile builds', () {
+    expect(
+      PluginGoogleSignIn(
+        webClientId: '',
+        platform: TargetPlatform.android,
+      ).available,
+      isFalse,
+    );
+    expect(
+      PluginGoogleSignIn(
+        webClientId: 'web-client',
+        platform: TargetPlatform.android,
+      ).available,
+      isTrue,
+    );
+    expect(
+      PluginGoogleSignIn(
+        webClientId: 'web-client',
+        platform: TargetPlatform.iOS,
+      ).available,
+      isTrue,
+    );
+    expect(
+      PluginGoogleSignIn(
+        webClientId: 'web-client',
+        platform: TargetPlatform.linux,
+      ).available,
+      isFalse,
+    );
+  });
+
+  test('native sign-in exchanges the Google ID token for a Supabase session', () async {
+    final harness = _Harness(nativeAvailable: true);
+    addTearDown(harness.close);
+    harness.api.exchangeResponse = {
+      'status': 'active',
+      'accessToken': 'app-access',
+      'refreshToken': 'app-refresh',
+      'role': 'student',
+    };
+
+    final resultFuture = harness.nextResult();
+    await harness.gateway.startSignIn();
+    final result = await resultFuture;
+
+    expect(result.status, GoogleAuthStatus.active);
+    expect(result.role, 'student');
+    expect(result.accessToken, 'app-access');
+    expect(harness.launched, isEmpty, reason: 'no browser round-trip');
+
+    final supabaseRequest = harness.supabase.requests.single;
+    expect(supabaseRequest.path, endsWith('/auth/v1/token'));
+    expect(supabaseRequest.queryParameters['grant_type'], 'id_token');
+    expect(supabaseRequest.data, {
+      'provider': 'google',
+      'id_token': 'google-id-token',
+      'access_token': 'google-access-token',
+    });
+    expect(supabaseRequest.headers['apikey'], 'anon-key');
+
+    final exchange = harness.api.requests.single;
+    expect(exchange.path, '/api/mobile/auth/google/exchange');
+    expect(exchange.data['supabaseAccessToken'], 'supabase-token');
+    expect(exchange.data['intent'], 'login');
+    expect(exchange.data.containsKey('role'), isFalse);
+  });
+
+  test('native sign-up keeps the Supabase token for the LRN step', () async {
+    final harness = _Harness(nativeAvailable: true);
+    addTearDown(harness.close);
+    harness.api.exchangeResponse = {
+      'status': 'needsProfile',
+      'role': 'student',
+    };
+
+    final resultFuture = harness.nextResult();
+    await harness.gateway.startSignUp(portal: 'student');
+    final result = await resultFuture;
+
+    expect(result.status, GoogleAuthStatus.needsProfile);
+    expect(result.role, 'student');
+    expect(harness.api.requests.single.data['role'], 'student');
+    expect(harness.api.requests.single.data['intent'], 'signup');
+
+    await harness.gateway.completeStudentSignup(lrn: '209123456789');
+    final complete = harness.api.requests.last;
+    expect(complete.path, '/api/mobile/auth/google/complete');
+    expect(complete.data['supabaseAccessToken'], 'supabase-token');
+    expect(complete.data['lrn'], '209123456789');
+  });
+
+  test('native cancellation is not reported as an error', () async {
+    final harness = _Harness(nativeAvailable: true);
+    addTearDown(harness.close);
+    harness.native.error = const NativeGoogleSignInCancelled();
+
+    final resultFuture = harness.nextResult();
+    await harness.gateway.startSignIn();
+    final result = await resultFuture;
+
+    expect(result.status, GoogleAuthStatus.cancelled);
+    expect(harness.supabase.requests, isEmpty);
+    expect(harness.api.requests, isEmpty);
+    expect(harness.launched, isEmpty);
+  });
+
+  test('a native client-configuration error falls back to the browser', () async {
+    final harness = _Harness(nativeAvailable: true);
+    addTearDown(harness.close);
+    harness.native.error = const NativeGoogleSignInException(
+      'not configured',
+      configurationError: true,
+    );
+
+    await harness.gateway.startSignIn();
+
+    expect(harness.native.calls, 1);
+    expect(harness.launched, hasLength(1));
+    expect(
+      harness.launched.single.queryParameters['provider'],
+      'google',
+    );
+    expect(harness.supabase.requests, isEmpty);
+    expect(harness.api.requests, isEmpty);
   });
 }
