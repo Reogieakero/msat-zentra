@@ -455,7 +455,7 @@ export const chapters = [
       },
       {
         fig: "5.4",
-        image: "teacher/advisory/referrals",
+        image: "teacher/referrals",
         title: "Referrals",
         objective:
           "This board follows every referral the adviser filed for a learner: what happened after filing, who is handling it, and whether the case is still open.",
@@ -470,7 +470,7 @@ export const chapters = [
       },
       {
         fig: "5.5",
-        image: "teacher/advisory/interventions",
+        image: "teacher/interventions",
         title: "Interventions",
         objective:
           "Interventions shows the support the school is giving your advisees. The adviser sees the whole picture — who was flagged, what factors triggered it, and whether guidance has acted — without editing any of it.",
@@ -485,7 +485,7 @@ export const chapters = [
       },
       {
         fig: "5.6",
-        image: "teacher/advisory/adm-cases",
+        image: "teacher/adm-cases",
         title: "ADM cases",
         objective:
           "ADM cases is the adviser's monitoring board for learners in the section who are in the Alternative Delivery Mode. It shows each case's stage and how far the learner has got through the modules issued to them.",
@@ -501,7 +501,7 @@ export const chapters = [
       },
       {
         fig: "5.7",
-        image: "teacher/advisory/modules",
+        image: "teacher/modules",
         title: "Advisory modules",
         objective:
           "Advisers release schoolwork to the whole section and collect it here. It is the adviser's own version of the module system that learners see.",
@@ -516,7 +516,7 @@ export const chapters = [
       },
       {
         fig: "5.8",
-        image: "teacher/advisory/sf10-access",
+        image: "teacher/sf10-access",
         title: "SF10 access",
         objective:
           "An adviser needs the learners' permanent records (SF10) for auto-fill and for parent conferences, but those records belong to the records desk. This screen is how the adviser asks for access, and sees exactly what was granted.",
@@ -587,12 +587,12 @@ export const chapters = [
         image: "guidance/interventions",
         title: "Interventions",
         objective:
-          "Interventions is the working queue for learners the risk engine has flagged. Each card is a case: the learner, the factors that flagged them, and the plan of support.",
+          "Interventions is the working board for learners the risk engine has flagged. Each card is a case: the learner, their risk level, the state of the support, and how long they have been waiting.",
         bullets: [
-          "Open a case and confirm the factors before writing a plan.",
-          "Record the plan, assign follow-ups, and book counselling sessions.",
-          "Complete sessions and record the outcome.",
-          "Close the case when the support has actually happened — the system expects completed sessions, not an empty close.",
+          "Search a student by name, then narrow with the chips: All, No action yet, Booked session, Session done, Follow-up session, Done, Discontinued and No longer at risk — each shows its count.",
+          "Read a card: the learner, risk level and whether it is an Intervention or Follow-up; then Sessions completed, Booked, Live in (in progress) and Detected (how long since flagged, with a next-step note).",
+          "Open a card to write the plan, assign follow-ups and book counselling sessions.",
+          "Complete sessions and record the outcome; a learner who drops out of High or Moderate risk moves to No longer at risk.",
         ],
         note:
           "A learner's card can move through several sessions and reviews. The board refreshes itself when the case changes, so a booking made here appears immediately on the adviser's monitor.",
@@ -602,12 +602,12 @@ export const chapters = [
         image: "guidance/interventions-insights",
         title: "Intervention insights",
         objective:
-          "This screen looks at interventions over time rather than one case at a time, so the counsellor can see what is working and where cases are stalling.",
+          "This screen looks at interventions over time rather than one case at a time, so the counsellor can see what is working and where cases are stalling for the selected term.",
         bullets: [
-          "Read the monthly trend of cases opened and resolved.",
-          "Compare success across risk levels and grade levels.",
-          "Review which kinds of session are used most.",
-          "Use the section-by-outcome view to see which sections need a different approach.",
+          "Read the four tiles: Follow-ups this term (ongoing, resolved, unresolved), Intervention success rate, Avg. time to resolution (from triage to the last completed session) and Session completion.",
+          "Read the Pipeline trend chart — monthly follow-ups opened vs. resolved and counseling sessions held — with its 'What it means' note, and Sessions by type to see how the term's sessions were delivered.",
+          "Compare Success by risk level (closed vs. open follow-ups) and Success by grade (which grade levels resolve their cases).",
+          "Read the section-by-outcome heatmap at the bottom to see where a different approach is needed.",
         ],
         note:
           "A case counts as resolved when its last completed session has happened; the system has no separate closing date, so the last session is the record of success.",
@@ -617,12 +617,12 @@ export const chapters = [
         image: "guidance/referrals/adm",
         title: "ADM cases",
         objective:
-          "ADM cases reach guidance when a learner's circumstances call for the Alternative Delivery Mode. Guidance reviews, endorses and follows the case through its stages.",
+          "ADM Cases is the queue of referrals sent to guidance — or picked up from the risk engine — each with the concern behind it, its sessions and its status.",
         bullets: [
-          "Review the cases routed to guidance and their current stage.",
-          "Endorse a case or return it with a clear reason.",
-          "Book the parent conference, clinic visit or home visit the case needs.",
-          "Keep the timeline — the parent meeting, the documents, the certification — up to date.",
+          "Filter with the chips: All cases, Needs review, Endorse, Follow-up, Book session, Reject and Cancelled — each shows its count — or search with Search ADM cases.",
+          "Read each row: the Concern badge (for example Bullying or Attendance), Learner and LRN, Grade & section, Sessions (done / booked), Status (Needs action, Done) and how long ago it was Referred.",
+          "Open a row with the arrow at the right to review the case, book a session or move it to the next stage.",
+          "Endorse a case to bring the ADM coordinator in, or reject it with a clear reason.",
         ],
         note:
           "Endorsing a case notifies the adviser and the coordinator, and their desks ring a distinct sound. Rejecting also notifies them; it never closes silently.",
@@ -632,27 +632,27 @@ export const chapters = [
         image: "guidance/referrals/counseling",
         title: "Counselling cases",
         objective:
-          "This queue holds the referrals that are specifically for counselling: concerns about a learner's wellbeing, behaviour or home situation that a teacher or adviser has escalated.",
+          "Counselling Cases is the queue of referrals sent specifically to the counsellor: concerns about a learner's wellbeing, behaviour or home situation that a teacher or adviser has escalated.",
         bullets: [
+          "Search the queue with Search counseling cases, or open a card to work the case.",
           "Triage the case: accept it, escalate it, or reassign it to the nurse or another counsellor.",
           "Record notes as the case develops; every note is visible on the timeline.",
-          "Book sessions, attach documents, and keep the case's status accurate.",
-          "Close the case after at least one completed session, with the outcome recorded.",
+          "Book sessions, attach documents and keep the case's status accurate; close it after at least one completed session, with the outcome recorded.",
         ],
         note:
-          "Confidentiality is enforced by the system, not only by policy. Counselling detail is visible on this desk; the principal sees that a case exists and its status, without the sensitive write-ups.",
+          "When the queue is empty it says so plainly: 'No referrals found. New cases sent to you by advisers will appear here.' Confidentiality is enforced by the system, not only by policy — counselling detail is visible on this desk, while the principal sees that a case exists and its status, without the sensitive write-ups.",
       },
       {
         fig: "6.8",
         image: "guidance/anecdotal",
         title: "Anecdotal records",
         objective:
-          "Guidance reads the anecdotal records that teachers and advisers have filed and referred, so the earliest observations are available when a case is opened.",
+          "Anecdotal Records is the wall of learners whose anecdotal observations have been sent to guidance, shown as a folder card each so the desk can see which cases are still pending and which have been endorsed.",
         bullets: [
-          "Browse the referred records for the term.",
-          "Open a record to read the full observation and its history.",
-          "Use the records to understand a pattern across teachers and subjects.",
-          "Print or attach the relevant records to a case when it moves to a formal stage.",
+          "Filter with the chips: All types, ADM consultation or Counseling, or search with Search student, LRN, observer.",
+          "Read the top of each card: the concern category (for example Bullying or Attendance) and its status badge (Pending or Endorsed).",
+          "Read the learner's name, LRN, Grade level and Section; the folder colour reflects the status.",
+          "Click a folder card to open the learner's anecdotal record file.",
         ],
         note:
           "Only records actually routed to guidance appear here; unreferred filings stay in the teacher's folder. The desk never edits a teacher's observation — it reads and uses it.",
@@ -662,11 +662,11 @@ export const chapters = [
         image: "guidance/session-documents",
         title: "Session documents",
         objective:
-          "Every session can carry documents: counselling notes, consent forms, clinic reports. This screen is the library of those files, independent of which case they came from.",
+          "Session Documents is the library of pictures attached to counselling sessions — on referrals or interventions — gathered in one place, independent of which case they came from.",
         bullets: [
-          "Search the library by learner, case or date.",
-          "Open a document to read or download it.",
-          "Upload new documents against the case they belong to.",
+          "When nothing has been attached yet the page says so: 'No session files yet. Images attached to counselling sessions — on referrals or interventions — will appear here.'",
+          "Once files exist, open a document to read or download it.",
+          "Upload new documents from the session they belong to on the case desk.",
           "Use the library when you need a file for a conference and cannot remember which case it was filed under.",
         ],
       },
@@ -675,38 +675,42 @@ export const chapters = [
         image: "guidance/risk/heatmap",
         title: "Attendance and academic heatmap",
         objective:
-          "The heatmap crosses attendance against academic standing per section, which makes it obvious where a whole class, rather than a single learner, is struggling.",
+          "The Attendance × Academic Heatmap is a live section-by-risk matrix: which factor trips in each section, and how many flagged students each section carries for the selected term.",
         bullets: [
-          "Read each section's cell for the balance of attendance and average.",
-          "Compare sections within a grade level.",
-          "Open a section to see the learners behind the colour.",
-          "Use it to plan a group intervention instead of one case at a time.",
+          "Read the summary line under the title — for example 'Academic 1 · Attendance 1 · Anecdotal 6 flagged students across 12 sections' — where darker cells mean more students.",
+          "Read Flagged students by factor: each row is a section, each column a factor (Academic, Attendance, Anecdotal) with the total flagged count under the heading; darker cells mean more students.",
+          "Use Full cohort by level below the matrix to see the sections' full enrolled cohort.",
+          "Use Back to risk watch or At-risk queue at the top right to switch to the other risk boards.",
         ],
+        note:
+          "This is a live board for the selected term: factor columns count flagged students, while the level columns cover the full enrolled cohort.",
       },
       {
         fig: "6.11",
-        image: "guidance/risk/behavioral",
-        title: "Anecdotal signal feed",
+        image: "guidance/risk/records",
+        title: "Anecdotal records",
         objective:
-          "This screen shows the anecdotal side of risk: the categories teachers are filing, and which records were routed to guidance. It is the evidence behind the anecdotal risk flag.",
+          "This live board shows the anecdotal side of risk: the categories of records referred to guidance and the individual filings behind the anecdotal risk flag (one or more referred reports).",
         bullets: [
-          "Read the category counts for the term.",
-          "Scan the feed of referred filings, newest first.",
-          "Filter by category to see, for example, every attendance-related observation.",
-          "Follow a record into its case when it has been escalated.",
+          "Read the header — 'Live · 5 referred' — and the subtitle: Live category flags and counts from filings referred to guidance.",
+          "Read Referred filings by category: a donut with counts and shares for Attendance, Bullying, Academic, Anecdotal and Health, plus the summary note underneath.",
+          "Scroll to Anecdotal signal feed and filter with the Category dropdown or search by student, LRN or section.",
+          "Read each card — learner, LRN, category badge, section, grade, observed by, referred by, date filed, confidentiality, status badge and Open referral — to open the case. Cards show category and tier rows, no clinical text.",
         ],
+        note:
+          "Only records an adviser routed to guidance appear here. Unreferred filings never appear on this board.",
       },
       {
         fig: "6.12",
         image: "guidance/reports",
         title: "Referrals report",
         objective:
-          "The referrals report summarises case volume, status and outcomes for the term, which is what a counsellor needs for a conference, a case audit or the school's own reporting.",
+          "The Referrals Report turns the term's referral and risk data into a briefing: how many cases sit on the desk, how long they wait and how many were endorsed to ADM.",
         bullets: [
-          "Choose the term you want reported.",
-          "Read the counts by status and by kind of concern.",
-          "Review how many cases were resolved, dismissed or are still open.",
-          "Print or export the report for the principal or for the guidance file.",
+          "Read the four tiles: Referrals on your desk, Awaiting action, Avg. waiting time and ADM endorsement rate.",
+          "Choose Generate interpretation under Caseload Interpretation for a short written summary of the term.",
+          "Read the charts — Cases by category, Referred actions (a donut of needs review vs endorsed) and Referrals over time for the last 12 weeks — each with a 'What it means' note.",
+          "Check Waiting bottlenecks for the longest and average response, and Recommended actions for the next steps to take.",
         ],
       },
       {
@@ -714,12 +718,12 @@ export const chapters = [
         image: "guidance/settings",
         title: "Settings",
         objective:
-          "The guidance Settings page holds the counsellor's profile, the school year and term the desk follows, and the account security options.",
+          "General Settings holds the counsellor's profile, the school year and term the desk follows, appearance and account security.",
         bullets: [
-          "Review your profile details.",
-          "Pick the school year and term for the desk.",
-          "Change the appearance if the default is hard to read on your screen.",
-          "Update your password when needed.",
+          "In Profile, change the Display name and pick your mascot from the grid — your mascot shows across your workspace.",
+          "Scroll to Term & school year to pick the school year and term the desk follows.",
+          "Use the side tabs for appearance, profile details and password or account security.",
+          "Choose Save on a card after changing it.",
         ],
       },
     ],
@@ -737,12 +741,12 @@ export const chapters = [
         image: "nurse/overview",
         title: "Overview",
         objective:
-          "The nurse overview shows what the clinic is dealing with today: how many learners were seen, which cases are open, and what needs a follow-up.",
+          "The nurse overview is the clinic's daily picture: how many cases still need review, how many sessions are booked, how many were endorsed to the ADM coordinator, and how the caseload is spread.",
         bullets: [
-          "Read the day's clinic activity.",
-          "Scan the open cases and the learners waiting for a follow-up.",
-          "Jump into the clinic matters board for a full list.",
-          "Watch for ADM cases that need the health consultation.",
+          "Read the five tiles across the top: needs review, booked sessions, endorsed to ADM, follow-ups and completed.",
+          "Use Case load to see referred cases per day over the last 14 days.",
+          "Read Caseload by status and the Clinic matters / ADM cases panels to see where the desk's work sits.",
+          "Check Waiting time for the longest-waiting cases so nothing is left unattended.",
         ],
       },
       {
@@ -752,10 +756,10 @@ export const chapters = [
         objective:
           "The clinic alerts board uses the same working board as guidance, scoped to health cases, so the nurse can triage and book sessions with the same familiar tools.",
         bullets: [
-          "Work the board in card or table view.",
-          "Open a case drawer to read the referral and the learner's history.",
-          "Book, reschedule or cancel a clinic session.",
-          "Mark a session done once the learner has been seen.",
+          "Filter with All, ADM or Clinic to see one kind of case at a time.",
+          "Search by learner or case detail.",
+          "Open a case with the arrow to read the referral and the learner's history.",
+          "Book, reschedule or cancel a clinic session and mark it done once the learner has been seen.",
         ],
         note:
           "A case that is withdrawn by the teacher who filed it leaves this board and plays the cancelled-referral sound once, so a dropped case is never mistaken for a new one.",
@@ -767,10 +771,10 @@ export const chapters = [
         objective:
           "The clinic schedule is a month calendar of clinic sessions, ADM consultations and ADM meetings the nurse is invited to.",
         bullets: [
-          "Move between months and read each day's bookings.",
-          "Click a day to list its sessions and open the related case.",
-          "Check the no-class-day note before agreeing to a booking.",
-          "Use the track colours to tell clinic work from ADM work.",
+          "Move between months with the chevrons and click a date to list its bookings.",
+          "Use the legend colours to tell Clinic sessions, ADM cases and ADM meetings apart.",
+          "Reschedule a booked session right from the day panel, or open its case desk for notes, outcomes and cancellation.",
+          "Cancelled bookings stay crossed out until the month ends, so a dropped slot is visible at a glance.",
         ],
       },
       {
@@ -795,11 +799,13 @@ export const chapters = [
         objective:
           "Clinic matters holds the referrals sent to the clinic by teachers, advisers and guidance: a learner who was unwell, injured, or whose health is affecting attendance.",
         bullets: [
-          "Triage each case on arrival.",
-          "Record the visit, the complaint, and what was done.",
+          "Search clinic cases by learner or detail to find one quickly.",
+          "Open a case with its arrow to triage it and record the visit, complaint and what was done.",
           "Attach documents such as a parent's note or a medical certificate.",
-          "Close the case when the learner no longer needs clinic follow-up.",
+          "Close the case once the learner no longer needs clinic follow-up.",
         ],
+        note:
+          "Each term starts with an empty board; a case appears here as soon as a teacher, adviser or guidance refers it to the clinic.",
       },
       {
         fig: "7.6",
@@ -808,13 +814,12 @@ export const chapters = [
         objective:
           "Health records is the learner's clinical history in the clinic: every visit, whether it came from a referral or a walk-in.",
         bullets: [
-          "Search for a learner and read their visit history.",
-          "Record a walk-in visit that was never a referral.",
-          "Review what was treated and who attended.",
+          "Each card is one learner's record, gathered once a clinic session is finished or a case is resolved.",
+          "Open a card to read the visits, complaints and care given.",
           "Use the history when a learner returns with a recurring complaint.",
         ],
         note:
-          "Health records are confidential. They are kept on the clinic desk and are not shown to teachers or learners elsewhere in the system.",
+          "Health records are confidential. They stay on the clinic desk and are not shown to teachers or learners elsewhere in the system. A learner has no card until at least one clinic session is completed.",
       },
       {
         fig: "7.7",
@@ -857,12 +862,12 @@ export const chapters = [
         image: "coordinator/overview",
         title: "Overview",
         objective:
-          "The coordinator overview shows the state of the whole ADM pipeline: how many cases are open, where they sit, and what is waiting on the coordinator today.",
+          "The coordinator overview shows the state of the whole ADM pipeline: what needs attention, what is referred to you, what is certified, what awaits the principal and how many learners are enrolled.",
         bullets: [
-          "Read the pipeline counts by stage.",
-          "See which cases are ready for certification and which are waiting on the principal.",
-          "Check the enrolled learners and their modules.",
-          "Open a case straight from the summary.",
+          "Read the five tiles across the top: needs attention, referred to me, certifications issued, awaiting principal and active enrolled.",
+          "Review Endorsements - last 30 days to see ADM cases the clinic or guidance endorsed to you, day by day.",
+          "Use Needs you next to see consultation hand-offs waiting for the learner profile; switch between Grid and Table or choose See all.",
+          "Choose Open queue to jump into the ADM cases board.",
         ],
       },
       {
@@ -870,7 +875,7 @@ export const chapters = [
         image: "coordinator/referrals",
         title: "ADM cases",
         objective:
-          "This is the coordinator's case queue. Each case is a learner being assessed for, or already following, the ADM programme.",
+          "This is the coordinator's case queue: every ADM case endorsed by guidance or the clinic this school year, waiting for the coordinator to prepare it for the principal.",
         bullets: [
           "Open a case and read its history: the referral, the consultation, the parent meeting and the home visit.",
           "Book parent meetings and record who was invited and what was agreed.",
@@ -878,19 +883,19 @@ export const chapters = [
           "Certify the case when the requirements are complete, which sends it to the principal.",
         ],
         note:
-          "Certification is a promise that the case is complete. If the principal returns a case, it comes back to certification with the reason attached, and the coordinator must resolve it before re-certifying.",
+          "The queue covers the whole school year. Certification is a promise that the case is complete; if the principal returns a case, it comes back to certification with the reason attached, and the coordinator must resolve it before re-certifying.",
       },
       {
         fig: "8.3",
         image: "coordinator/enrolled",
         title: "Enrolled learners",
         objective:
-          "This screen tracks the learners already approved under ADM: their modules, their progress and their completion.",
+          "Enrolled learners shows every learner under live ADM monitoring this school year, with a count of their submitted modules on the left and a monitoring report on the right.",
         bullets: [
-          "See each enrolled learner and the stage of their programme.",
-          "Open a learner to review modules, submissions and devices.",
-          "Follow progress until the case reaches completion.",
-          "Escalate a learner who has stopped submitting.",
+          "Search by learner, LRN, grade or section, then open a row to see its progress.",
+          "Read each row's monitoring status — for example In progress — and module count, such as 2/6 modules.",
+          "Use the report tiles for Learners, Monitoring, Complete and Modules, with the percentage of modules submitted.",
+          "Check Latest enrollees for who was approved most recently.",
         ],
         note:
           "An approved learner is exempt from seat-time attendance. That exemption is switched on by the principal's signature and switched off if the case is returned.",
@@ -898,40 +903,44 @@ export const chapters = [
       {
         fig: "8.4",
         image: "coordinator/files",
-        title: "Files and forms",
+        title: "Files",
         objective:
-          "Every ADM case produces paperwork: consent forms, agreements, certifications and the principal's signed approval. This screen keeps them together.",
+          "Files is the coordinator's monitoring register: one row per ADM learner showing their eligibility, the status of their file and who signed it off, with the finished file ready to open.",
         bullets: [
-          "Browse the documents attached to each case.",
-          "Upload a new form against the case it belongs to.",
-          "Check which documents are still missing before certifying.",
-          "Download or print a complete file for a conference.",
+          "Filter with All, Prepared, Awaiting, Needs revision or Approved to see files at each stage.",
+          "Search by student, LRN or grade, or type into the quick search box.",
+          "Read each row: grade, eligibility, status and signatory — for example Approved, Signed by the principal.",
+          "Choose View file to open the learner's monitoring report.",
         ],
+        note:
+          "The Prepared column shows a dash until the file has been prepared; once a file is approved it is the signed document the school keeps on record.",
       },
       {
         fig: "8.5",
         image: "coordinator/devices",
         title: "Devices",
         objective:
-          "Some ADM learners are issued a device so they can study from home. This screen records what was issued, to whom, and when it came back.",
+          "Some ADM learners are issued a learning tablet so they can study from home. This screen records which device each learner holds, its serial number and when it was issued.",
         bullets: [
-          "See which devices are issued and to which learner.",
-          "Record a new issue with its date and identifying number.",
-          "Record a return or a replacement.",
-          "Use the list when a device needs to be recovered.",
+          "Filter with All, Issued or Returned, or search by serial, student or LRN.",
+          "Read each card: the learner, grade, device model and serial number, stage and issue date.",
+          "Choose Issue device when a learner receives a new tablet.",
+          "Choose Record return when a device comes back.",
         ],
+        note:
+          "Each card carries one tablet's serial number, so the register doubles as the recovery list if a learner leaves the programme.",
       },
       {
         fig: "8.6",
         image: "coordinator/settings",
         title: "Settings",
         objective:
-          "The coordinator Settings page holds your profile, the working school year and term, appearance and account security.",
+          "General Settings holds your profile, the school year and term the desk follows, appearance and account security.",
         bullets: [
-          "Review your profile details.",
-          "Pick the school year and term for the desk.",
-          "Adjust appearance for readability.",
-          "Change your password when needed.",
+          "In Profile, change the Display name and pick your mascot from the grid — your mascot shows across your workspace.",
+          "Scroll to Term & school year to pick the school year and term the desk follows.",
+          "Use the side tabs for appearance, profile details and password or account security.",
+          "Choose Save on a card after changing it.",
         ],
       },
     ],
@@ -949,12 +958,12 @@ export const chapters = [
         image: "record-keeper/overview",
         title: "Overview",
         objective:
-          "The records overview is the desk's attention board: records waiting for review, access requests awaiting a decision, and locked final grades waiting to be used.",
+          "The records overview is the desk's attention board: locked finals waiting for the desk, adviser access requests, SF10 records still to attach and enrolled learners with no SF10 on file.",
         bullets: [
-          "Read the attention deck to see what is waiting on the desk.",
-          "Check the grade panel for the band's latest finals.",
-          "Review outgoing and incoming access requests.",
-          "Follow the records ledger to the SF10 record you need.",
+          "Read the four tiles across the top: final grade approvals, adviser access, SF10 to attach and missing SF10.",
+          "Compare students per grade level by switching between Roster, Sections and Subjects, then open a grade.",
+          "Watch SF10 Access Requests over 7, 14 or 30 days and open the adviser access queue from the chart.",
+          "Follow Latest SF10 Files Attached and the Records Health and Final Locked Grades panels to see the band's whole picture.",
         ],
       },
       {
@@ -962,12 +971,12 @@ export const chapters = [
         image: "record-keeper/final-grades",
         title: "Final grades",
         objective:
-          "Final grades collects the locked grades that teachers have submitted for the band. It is the records desk's view of what is final for the term.",
+          "Final grades lists every learner in the band whose term grades are fully locked, with their general average and pass or fail remark, so the desk can confirm what is final.",
         bullets: [
-          "Filter by section, subject or status.",
-          "Check that a class is locked before treating its grades as final.",
-          "Open a subject to see the per-learner grades and remarks.",
-          "Flag anything that looks wrong back to the teacher who owns the class.",
+          "Switch between All grades and a single grade level to narrow the list.",
+          "Search by name, LRN or section.",
+          "Read each row: student and LRN, grade, section, number of subjects, average (circled) and remark.",
+          "Choose the eye action to open the learner's per-subject final grades.",
         ],
         note:
           "The desk does not edit grades; teachers own them. A correction has to come from the teacher's gradebook, which keeps the audit trail honest.",
@@ -977,27 +986,27 @@ export const chapters = [
         image: "record-keeper/adviser-access",
         title: "Adviser access requests",
         objective:
-          "Advisers need to see SF10 records to run auto-fill and prepare conferences, but the records themselves belong to this desk. This screen is where access is granted.",
+          "Advisers ask this desk for permission to use SF10 records. The workbench checks each requested learner: whether an SF10 exists, whether access can be granted, or whether the form must be reported missing.",
         bullets: [
-          "Read each request: who asked, for which learners, and why.",
-          "Approve the whole request, approve a single learner, or decline with a reason.",
-          "Review the grants already in force.",
-          "Grant only what the request actually needs.",
+          "Read the four tiles across the top: unchecked learners, approved, reported missing and total requested.",
+          "Filter the workbench with All learners, Unchecked, Awaiting decision, Approved or Reported, or search by name, LRN, section or adviser.",
+          "Read each row: learner and LRN, grade, section, adviser, SF10 record status and request status.",
+          "Choose Check on a row — or Check requests up top — to process the request; the adviser is notified of the outcome.",
         ],
         note:
-          "A grant is tied to the learner, not to the term, and a whole-request approval covers that section's roster. The adviser's desk rings a distinct sound when access is granted, so they know without refreshing.",
+          "A grant is tied to the learner's LRN, not to the term. When a learner has no SF10 on file, the desk marks the request reported missing and the adviser is told, rather than granting access to nothing. The adviser's desk rings a distinct sound when access is granted, so they know without refreshing.",
       },
       {
         fig: "9.4",
         image: "record-keeper/sf10",
         title: "SF10 records",
         objective:
-          "SF10 records is the index of the band's permanent learner records: which learners have a form, what state it is in, and where the file is.",
+          "SF10 records is the desk's filing cabinet: every learner's form as a card, showing whether it is attached, available or released, with its file and version.",
         bullets: [
-          "Search by learner name or LRN.",
-          "Read each record's status: unverified, verified, validated or released.",
-          "Open a record to work on it or to read its versions.",
-          "Start a new record by uploading an existing form.",
+          "Read the four tiles across the top: attached, available (validated and ready to release), released, and total records.",
+          "Filter with All, Attached, Available or Released, and search by name, LRN or section.",
+          "Read each card: status badge, learner name and LRN, file name and version number.",
+          "Choose Upload to file a new SF10 form, or open a card to inspect its versions.",
         ],
         note:
           "A record is keyed by the learner's LRN, not by their account, so a learner the school has never given a login can still have a record. One open record exists per learner per desk; older released forms move to the vault.",
@@ -1007,54 +1016,54 @@ export const chapters = [
         image: "record-keeper/sf10/review",
         title: "SF10 review",
         objective:
-          "This queue holds the records that need a human decision: new uploads to check, records that came back from a teacher's auto-fill, and forms waiting to be released.",
+          "SF10 review is the pending queue for forms an adviser rendered with auto-fill. Each row is waiting for the desk to check it before it becomes available for release.",
         bullets: [
-          "Open each record and compare the captured details with the uploaded form.",
-          "Correct anything the scan read wrongly.",
-          "Verify the record, then validate it when the details are certain.",
-          "Release the record when it is ready to become the official form.",
+          "Read the pending counter at the top left to see how many renders await review.",
+          "Search by name, LRN or section to find one learner.",
+          "Read each row: learner, grade, section, version, subjects filled, who sent it, when, and its status.",
+          "Open a row to compare the auto-filled form with the record, then approve or send it back.",
         ],
         note:
-          "Releasing is the serious step: a released record is never rewritten. If grades must be added for a new school year, the system carries the released form forward into a new record and leaves the vault copy untouched.",
+          "Adviser auto-fill renders land here automatically; nothing is waiting when the counter says 0 pending. Releasing is the serious step: a released record is never rewritten — for a new school year the system carries the released form forward into a new record and leaves the vault copy untouched.",
       },
       {
         fig: "9.6",
         image: "record-keeper/sf10/vault",
         title: "SF10 vault",
         objective:
-          "The vault holds released SF10 forms — the official, finished copies kept for the school's records.",
+          "The vault holds approved SF10 originals — the official, finished copies kept for the school's records. A form lands here the moment it is approved from the review desk.",
         bullets: [
-          "Browse the released forms for the band.",
-          "Open a form to read it or print a copy.",
-          "Check when it was released and who released it.",
+          "Read the approved counter at the top left to see how many originals the vault holds.",
+          "Search by name, LRN or section.",
+          "Open an original to read it or print a copy.",
           "Compare a vault copy with the working record when a question arises about a grade.",
-        ],
+        ]
       },
       {
         fig: "9.7",
         image: "record-keeper/sf10/upload",
         title: "Upload SF10",
         objective:
-          "This screen brings a paper or scanned SF10 into the system. Zentra reads the form, matches the learner by LRN, and files it for review.",
+          "This screen files SF10 forms on the desk: drag-and-drop a batch of PDF or XLSX files, and each one is read and stored under the LRN written on it.",
         bullets: [
-          "Choose the learner's existing form file, or a clear photo of it.",
-          "Let the system read the form and match the learner's LRN.",
-          "Review what was captured before saving.",
-          "Save the record, then continue in SF10 review.",
+          "Drag SF10 files onto the drop zone, or choose Add files or Browse to select many at once.",
+          "Let the system read each file and file it under the learner's LRN.",
+          "Open the folder to review the extracted subjects.",
+          "Uploads keep running in the dock at the bottom of the screen even if you leave the page; watch them in Recently filed.",
         ],
         note:
-          "The upload never creates a learner account and never rewrites learner details. If the LRN cannot be read, the form is refused rather than filed against the wrong learner. A form for a learner the school has never enrolled is stored and matched later.",
+          "The upload never creates a learner account and never rewrites learner details. A form for a learner the school has never given an account is still stored and matched later. One SF10 file exists per learner per desk — an upload never overwrites another desk's file.",
       },
       {
         fig: "9.8",
-        image: "record-keeper/academics",
+        image: "record-keeper/subjects",
         title: "Subjects",
         objective:
-          "This screen lists the subjects taught in the band, with the grade levels they belong to, so records staff know what a form's rows should contain.",
+          "Subjects is the band's subject catalog: every subject offered in the band's grade levels, with how many learners take it and how many passed or failed, so records staff know what a form's rows should contain.",
         bullets: [
-          "Read the subject list per grade level.",
-          "Check the subject names used on SF10 forms.",
-          "Confirm which subjects are core and which are specialised, for senior high forms.",
+          "Read the band's grade tabs at the top (All and one tab per grade level in the band), each showing its subject count; filter by grade or search code, learning area or category.",
+          "Read each row: subject name and code, grade, category (Core, with Offered beneath), learners Enrolled, Passed, Failed and an Outcome bar with a pass percentage.",
+          "Choose the eye action on a row to open the subject and see every learner's filed final grade.",
           "Use it when reviewing a form whose subject rows look wrong.",
         ],
       },
@@ -1063,12 +1072,12 @@ export const chapters = [
         image: "record-keeper/settings",
         title: "Settings",
         objective:
-          "The records Settings page holds your profile, the working school year and term, appearance and account security.",
+          "General Settings holds your profile, the school year and term the desk follows, appearance and account security.",
         bullets: [
-          "Review your profile details.",
-          "Pick the school year and term for the desk.",
-          "Adjust appearance for readability.",
-          "Change your password when needed.",
+          "In Profile, change the Display name and pick your mascot from the grid — the badge beside your name names your desk and grade band.",
+          "Scroll to Term & school year to pick the school year and term the desk follows.",
+          "Use the side tabs for appearance, profile details and password or account security.",
+          "Choose Save on a card after changing it.",
         ],
       },
     ],
@@ -1096,68 +1105,72 @@ export const chapters = [
         image: "principal/overview",
         title: "Overview",
         objective:
-          "The overview gathers the school's health into one page: enrolment, attendance, academic standing, risk and ADM activity for the selected term.",
+          "The overview gathers the school's health into one page: enrolment, sections, staff, anecdotal records, risk and the term's watch items.",
         bullets: [
-          "Read the summary strip for the term's key numbers.",
-          "See which sections and grade levels are slipping.",
-          "Follow a chart into the detailed board behind it.",
-          "Use it before a management meeting or a conference with the division office.",
+          "Read School at a glance for the eight school-wide figures: enrolled, sections, teachers, anecdotal records, at-risk learners, ADM referrals, attendance watch and honor roll qualifiers.",
+          "Use School health interpretation with Generate interpretation to turn the term's figures into a short written summary for a meeting.",
+          "Read the three charts: Risk at a glance (by factor), Students by risk level, and At-risk students by grade — each ends with a link into the detailed board.",
+          "Watch the notes under each chart for the school's own reading of the figures.",
         ],
         note:
-          "The principal sees school-wide figures and the fact that a confidential case exists, but not the counselling and health write-ups. That boundary is deliberate.",
+          "Only learners whose section adviser has turned on data sharing are counted here, so the totals can be smaller than the actual roll. The principal sees school-wide figures and that a confidential case exists, but not the counselling and health write-ups. That boundary is deliberate.",
       },
       {
         fig: "10.2",
         image: "principal/academics",
         title: "Academics",
         objective:
-          "This screen gives the principal a read-only view of the school's academic structure: sections, subjects, advisers and teaching assignments.",
+          "Academics shows the school's sections as cards. Where the adviser has shared learner data, the card shows the section's figures; where not, the card says the learner data is hidden.",
         bullets: [
-          "Review which sections exist for the school year and who advises each one.",
-          "See the subjects taught at each grade level.",
-          "Check which teacher is assigned to which class.",
-          "Open a section to see its learner count and timetable.",
+          "Search for a section with Find a section.",
+          "Read a shared section's card: learners, average, learners at risk and the passing bar, then choose View roster.",
+          "A card marked Not shared says Learner data is hidden because the adviser has not turned on data sharing — choose Open section to see its structure.",
+          "Compare sections side by side across grade levels.",
         ],
         note:
           "Sections, subjects and timetables are created and published by the system administrator. The principal's view is for checking, not for editing.",
       },
       {
         fig: "10.3",
-        image: "principal/academics/assign",
-        title: "Advisory board",
+        image: "principal/assigning",
+        title: "Assigning",
         objective:
-          "The advisory board shows each section as a card, with its adviser, its size and its term status, so the principal can see the shape of the school at a glance.",
+          "Assigning shows which sections have an adviser on record and which are still unassigned, along with the claim code each adviser uses to take their section.",
         bullets: [
-          "Scan the cards and filter them by status.",
-          "Search for a section by name or grade.",
-          "Open a card to read the section's details.",
-          "Compare sections of the same grade level.",
+          "Read the four tiles: sections, claimed, awaiting claim (code not used yet) and unassigned.",
+          "Filter by grade level or search for a section, adviser or code.",
+          "Read each card: adviser name, grade, claim status, counts of learners and subjects, and the claim code (copyable) — claimed cards also show the claim date.",
+          "Unassigned cards carry no adviser; the claim code is what the school gives the adviser to claim the section themselves.",
         ],
+        note:
+          "The principal's Assigning page is read-only: advisers claim their sections with the code, and the administrator manages accounts and sections.",
       },
       {
         fig: "10.4",
-        image: "principal/academics/schedule",
+        image: "principal/timetable",
         title: "Timetable",
         objective:
-          "The timetable shows the published section grids: which subject meets when, in which room, with which teacher.",
+          "The timetable lists every section with its adviser, learner count, number of timetable slots and whether its grid has been published, so the principal can check the school's schedule at a glance.",
         bullets: [
-          "Pick a section to see its week.",
-          "Read the published grid, which the administrator maintains.",
-          "Check for clashes or gaps before approving a change with the administrator.",
+          "Read each row: section and adviser, grade, learners, slots and timetable status.",
+          "A Published badge means the administrator's grid is live; Empty grid means no slots have been set.",
+          "Choose Open grid to see that section's week read-only.",
           "Use it when a teacher or a parent asks about a class schedule.",
         ],
+        note:
+          "Timetables are designed and published by the system administrator; the principal's view is read-only.",
       },
       {
         fig: "10.5",
         image: "principal/risk",
         title: "Risk monitoring",
         objective:
-          "This board shows live risk across the school. A principal can focus on a level, a factor or a section and every chart below follows.",
+          "Risk Monitoring shows live risk signals across adviser-shared sections. Focus a level, factor or section and every board below follows.",
         bullets: [
-          "Read the distribution of low, moderate and high risk learners.",
-          "Focus a level to see which learners sit there.",
-          "Compare sections to see where risk concentrates.",
-          "Follow a section into its learners and their interventions.",
+          "Read Learners at risk and the weekly checkpoints line, then the Risk levels (High, Moderate, Low) and Risk factors (Academic, Attendance, Anecdotal) tiles.",
+          "Click a risk level or a factor to focus the boards below it on that slice.",
+          "Read Risk by Section and switch between Sections and Grade levels to see where risk concentrates.",
+          "Follow the chart note into the at-risk learner board or choose Interventions for the case list.",
         ],
         note:
           "Risk is defined by the school's own rules: a subject average below 75, attendance below 80 percent, or at least one anecdotal record. The figures are live, so they can differ from an older printed report.",
@@ -1167,97 +1180,101 @@ export const chapters = [
         image: "principal/risk/students",
         title: "At-risk learners",
         objective:
-          "This list names the learners currently flagged, with the factors behind each flag, so the principal can see the individuals behind the numbers.",
+          "At-Risk Learners explains who is flagged across adviser-shared sections and why, following the school's rules: a subject average below 75, attendance below 80 percent, or at least one anecdotal record.",
         bullets: [
-          "Filter by risk level, grade or section.",
-          "Read each learner's factors and their current support.",
-          "Open a learner to see their risk history.",
-          "Check whether a flagged learner already has an intervention.",
+          "Read Risk at a glance: learners at risk, high and moderate counts, sections included, and the most common driver for the term.",
+          "Use Cohort composition and Flagged by to see the high/moderate split and how many learners each factor flags.",
+          "Check Sections needing attention, then click a section to filter the learners table below.",
+          "Use the Next steps links to jump to interventions, heatmaps, records and ADM referrals, and read the Section Factor Heatmap for per-section factor counts.",
         ],
         note:
           "This list only includes sections whose adviser has agreed to share learner data. A section missing from the board is a sharing setting, not a data error.",
       },
       {
         fig: "10.7",
-        image: "principal/risk/heatmaps/attendance",
+        image: "principal/heatmap-attendance",
         title: "Attendance heatmap",
         objective:
           "The attendance heatmap shows the daily present share per section for the term, which makes slipping attendance visible as a pattern rather than a single bad day.",
         bullets: [
-          "Read each section's row across the term.",
-          "Spot the sections below 80 percent attendance.",
-          "Open a section for its per-learner table.",
-          "Compare the same section across terms.",
+          "Read Attendance at a glance: sections tracked, sections below 80%, at-risk learners and the school average, with the term direction.",
+          "Choose Generate interpretation for a short written summary of the term's attendance.",
+          "In Subject Trends, read each section's daily bars — green present, red absent — and its overall attendance percentage.",
+          "Open a section's row for its per-student table.",
         ],
+        note:
+          "Only sections whose adviser has turned on data sharing are counted. A learner counts as present only when marked present in every subject held that day.",
       },
       {
         fig: "10.8",
-        image: "principal/risk/heatmaps/academics",
+        image: "principal/heatmap-academics",
         title: "Academic heatmap",
         objective:
           "The academic heatmap shows where grades are below 75, which sections are slipping, and where grades are still missing.",
         bullets: [
-          "Read the section averages for the term.",
-          "Pick a subject in the trend chart to rank its sections.",
-          "Highlight a needs-attention row to see it in context.",
-          "Follow a section into the learners who are failing.",
+          "Read Academics at a glance: students below 75, sections at risk and learners awaiting grades.",
+          "Choose Generate interpretation for a short written summary of the term's academic picture.",
+          "In Subject Trends, read one row per grade level: a bar per subject's average beside the grade average, with a dashed line at 75.",
+          "Click a subject bar to rank its sections below, or a needs-attention row to highlight it.",
         ],
         note:
-          "Missing grades appear as a gap on purpose: an unsubmitted class should look unfinished, not average.",
+          "Missing grades appear as 'No graded records yet' rather than zero: an unsubmitted class should look unfinished, not failing.",
       },
       {
         fig: "10.9",
-        image: "principal/risk/heatmaps/records",
-        title: "Anecdotal heatmap",
+        image: "principal/heatmap-records",
+        title: "Anecdotal records",
         objective:
-          "This board shows where anecdotal records are being filed, by section and category, which reveals behaviour and wellbeing patterns across the school.",
+          "This board shows where anecdotal records are being filed, by category and grade level, and which learners carry the heaviest record load for the term.",
         bullets: [
-          "Read the record counts by section.",
-          "Compare categories across grade levels.",
-          "Open a section to see the learners with active records.",
-          "Use it to decide where guidance support is needed most.",
+          "Read Records at a glance: records on file, learners tracked, high-severity records and filing days.",
+          "Use Category breakdown to compare categories by load, record count and share, and pick a category to filter the list below.",
+          "Check Needs attention for the heaviest record loads, then pick a learner to pull their records.",
+          "Read Records by grade level and Records filed over time to see where and when records are being filed.",
         ],
         note:
-          "The principal sees that records exist and which category they fall in, not the confidential text of the observation.",
+          "The principal sees that records exist, their category and severity, not the confidential text of the observation.",
       },
       {
         fig: "10.10",
-        image: "principal/risk/interventions",
+        image: "principal/interventions",
         title: "Interventions",
         objective:
-          "This screen summarises the support the school is providing to at-risk learners, and whether those cases are moving.",
+          "Interventions is a live briefing on the learners guidance is supporting: who was flagged this term, who still has no session booked, and how long the longest wait has been.",
         bullets: [
-          "Read how many cases are open, in follow-up or completed.",
-          "Compare the caseload across grade levels.",
-          "Check for learners who were flagged but have no plan yet.",
-          "Raise a case with guidance when support is overdue.",
+          "Read the headline — for example '7 learners waiting on guidance' — and the four tiles: No session yet, In progress, Recovering and All cases.",
+          "Search a learner by name, LRN or section, or filter by All levels, High, Moderate or Low.",
+          "Use the Case spotlight to step through flagged learners: why the system flagged them, their grades to watch and how long they have waited.",
+          "Read What the data says for plan coverage, what is driving the flags, sections carrying the load and waiting times, and use the select-to-filter links.",
         ],
       },
       {
         fig: "10.11",
-        image: "principal/adm/referrals/all",
+        image: "principal/adm-referrals",
         title: "ADM referrals",
         objective:
-          "This list shows every ADM referral in the school and where each one stands, so the principal can see the pipeline before cases reach the signature stage.",
+          "Endorsed ADM Cases lists every certified ADM case in the school with its stage, eligibility, status and dates, including the ones awaiting the principal's signature.",
         bullets: [
-          "Filter by stage or grade level.",
-          "Open a case to read its history and documents.",
-          "See which cases are certified and waiting for approval.",
-          "Follow up with the coordinator on a case that has stalled.",
+          "Filter with All, Awaiting signature, Returned for revision or Signed.",
+          "Search by name, LRN or ID.",
+          "Read each row: learner, LRN, section and grade, stage, eligibility, status and the prepared/signed dates.",
+          "Open a row to read the case's history and documents before deciding.",
         ],
       },
       {
         fig: "10.12",
-        image: "principal/adm",
-        title: "ADM report and approvals",
+        image: "principal/adm-report",
+        title: "ADM report",
         objective:
-          "This is where the principal approves or returns certified ADM cases, and where the term's ADM figures are reported.",
+          "The ADM report turns the school's ADM pipeline into a briefing: how many learners were referred, how many cases await the principal's signature, how many were signed and how the cases are spread across sections.",
         bullets: [
-          "Open a certified case and review its documents and history.",
-          "Sign to approve. Your saved signature is applied to the case.",
-          "Return a case with a reason if something is missing or wrong.",
-          "Read the report figures for the term.",
+          "Read Key findings: total referred, awaiting your signature, signed this term and active cases.",
+          "Choose Generate interpretation for a short written summary of the term's ADM picture.",
+          "Read the charts: Cases by stage, Section distribution and Cases over time (last 12 weeks).",
+          "Check Waiting bottlenecks for the longest and average waits, and Recommended actions for next steps.",
         ],
+        note:
+          "Use ADM Referrals to open an individual case and apply your signature to approve it, or return it with a reason.",
         note:
           "Approval requires a drawn signature saved in Settings first; without one the system asks you to add it. Approving switches on the learner's attendance exemption. A returned case goes back to the coordinator and stays in the returned lane until it is certified again.",
       },
@@ -1266,27 +1283,27 @@ export const chapters = [
         image: "principal/honor-roll",
         title: "Honor roll",
         objective:
-          "The honour roll is computed live from the term's grades, so the ranking reflects the grades as they stand rather than a list prepared weeks earlier.",
+          "Honor Roll ranks the term's awardees — learners whose locked term general average is at least 90 with no subject below 80 — in a card for each qualifier.",
         bullets: [
-          "Read the ranked list for the term.",
-          "Check each learner's average and the subjects behind it.",
-          "Filter by grade level to prepare an awarding list.",
-          "Print the list for a ceremony or a bulletin.",
+          "Read the awardees count and the rule under the heading.",
+          "Switch between All grades and a single grade level with the tabs, or filter students.",
+          "Read each ranked card: placement (#1, #2 …), learner and LRN, section and grade, locked term average and the Advancing badge.",
+          "Choose Export to download the list for a ceremony or bulletin.",
         ],
         note:
-          "Only locked grades count as final, so an award list prepared before a class is locked will change once that teacher finishes.",
+          "Counts only sections where the adviser shares student data, and only locked grades count as final — so an award list prepared before a class is locked will change once that teacher finishes.",
       },
       {
         fig: "10.14",
         image: "principal/settings",
         title: "Settings",
         objective:
-          "The principal Settings page holds your profile, your signature, the school-wide scope the desk follows, and account security.",
+          "General Settings holds your profile, your signature, the school-wide scope the desk follows, appearance and account security.",
         bullets: [
-          "Review your profile and contact details.",
-          "Save your drawn signature, which is reused on ADM approvals.",
-          "Pick the school year and term for every principal page.",
-          "Change your password when needed.",
+          "In Profile, change the Display name and pick your mascot from the grid — your mascot shows across your workspace.",
+          "Save your drawn signature, which is reused on ADM approvals; without one the principal cannot approve a certified ADM case.",
+          "Scroll to Term & school year to pick the school year and term every principal page follows, and use the side tabs for appearance, profile details and password or account security.",
+          "Choose Save on a card after changing it.",
         ],
       },
     ],
@@ -1304,155 +1321,155 @@ export const chapters = [
         image: "admin/overview",
         title: "Overview",
         objective:
-          "The administrator overview shows who is using Zentra right now and what the school's activity looks like, which is the fastest way to notice a problem or confirm a rollout.",
+          "The administrator overview shows who is using Zentra right now — a live presence globe with sign-in activity — which is the fastest way to notice a problem or confirm a rollout.",
         bullets: [
-          "See active users in the last few minutes on the presence globe.",
-          "Read sign-in activity by role for the day.",
-          "Check the account counts and pending approvals.",
-          "Jump into the area that needs attention.",
+          "Pick the school year and term in the top bar; every admin page follows it.",
+          "Read Logins & sign-outs for the last 24 hours — counts for logins and sign-outs and the hourly curve — with the role colour legend.",
+          "Use Latest logins and Latest sign-outs to see who signed in or out most recently, with role and time.",
+          "Watch the presence globe for active users (the 'N active now' pill at the bottom); some markers are approximate when a session came from a private network.",
         ],
       },
       {
         fig: "11.2",
-        image: "admin/academics/schedule",
+        image: "admin/schedule",
         title: "Schedule board",
         objective:
-          "The schedule board is the control room for the school timetable. From here the administrator prepares a term's grids, edits drafts, and publishes them.",
+          "The schedule board is the control room for the school timetable. From here the administrator prepares a term's grids, sees which sections are published and opens each section's timetable.",
         bullets: [
-          "Choose the school year and term you are preparing.",
-          "Open a section to work on its grid.",
-          "Keep work as a draft until it is right.",
-          "Publish when the grid is final, which makes it visible to teachers and principals.",
+          "Read the four tiles: sections, published (live for teachers), in draft and no slots.",
+          "Filter by grade level or search for a section, adviser or code.",
+          "Read each card: adviser, status, claim code, how many slots are published, and counts of slots, learners and subjects.",
+          "Choose Open timetable to work on that section's grid; a Published card says Live for teachers.",
         ],
         note:
           "Teachers see only published grids. Publishing is the moment a class becomes real for grading and attendance, so publish deliberately.",
       },
       {
         fig: "11.3",
-        image: "admin/academics/schedule/timetable",
-        title: "Timetable grid",
+        image: "admin/timetable",
+        title: "Timetable workspace",
         objective:
-          "The timetable grid is where a section's week is actually laid out: subjects, teachers, rooms and periods.",
+          "The timetable workspace lists every section with its adviser, learner count, number of timetable slots and whether its grid is published, and is where the grid is opened.",
         bullets: [
-          "Drag or add entries into the periods of the week.",
-          "Assign the subject and the teacher for each entry.",
-          "Use the conflict check before saving.",
-          "Save the draft and return to the board when the week is complete.",
+          "Read each row: section and adviser, grade, learners, slots and timetable status.",
+          "A Published badge means the grid is live; Empty grid means no slots have been placed yet.",
+          "Use New section, Add subject and Add teacher to set up the pieces a timetable needs.",
+          "Choose Open grid to lay out or edit that section's timetable.",
         ],
       },
       {
         fig: "11.4",
-        image: "admin/academics/schedule/sections",
+        image: "admin/sections",
         title: "Sections",
         objective:
-          "Sections are the class groups learners belong to and advisers look after. The administrator creates them, names them and assigns their adviser.",
+          "Sections are the class groups learners belong to and advisers look after. The administrator creates a section, hands its advisory code to the adviser who will claim it, and manages its timetable.",
         bullets: [
-          "Create a section with its name, grade level and school year.",
-          "Assign an adviser from the staff list.",
-          "Review how many learners each section currently holds.",
-          "Prepare sections for a future school year before it opens.",
+          "Choose Add section to create one for a grade level; filter by grade or search by section, adviser or code.",
+          "Read each card: adviser, status (Claimed or Awaiting claim), the advisory code and counts of learners, slots and records.",
+          "Share the advisory code with the adviser so they can claim the section — claimed cards name who claimed it and when.",
+          "Use Open grid to work on its timetable; delete is offered only while a section holds no records.",
         ],
       },
       {
         fig: "11.5",
-        image: "admin/academics/schedule/subjects",
+        image: "admin/subjects",
         title: "Subjects",
         objective:
           "The subject list is the catalogue the timetable and the gradebook draw from. Every subject taught needs an entry here.",
         bullets: [
-          "Add a subject with its code, title and grade level.",
-          "Set the category the records desks use on senior high forms.",
-          "Review which subjects are in use this term.",
-          "Retire a subject that is no longer taught.",
+          "Choose Add subject to add one; each subject is created for a grade level and becomes pickable on that grade's section timetables.",
+          "Filter by grade or search by subject or code.",
+          "Read each row: subject name, grade, category (Core or specialised), code and availability.",
+          "Use the pencil or trash icons to edit or delete; subjects already in use show Locked and cannot be deleted.",
         ],
       },
       {
         fig: "11.6",
-        image: "admin/academics/schedule/teachers",
+        image: "admin/teachers",
         title: "Teachers",
         objective:
-          "This screen lists the teaching staff available for timetable entries, so that a class can be assigned to a real person rather than a placeholder.",
+          "Teachers is the shared list of teacher names every section timetable draws from — add the name once, then pick it in a slot.",
         bullets: [
-          "Search for a teacher by name or employee ID.",
-          "See each teacher's current load for the term.",
-          "Check whether a teacher already has a class in a given period.",
-          "Assign the teacher to entries from the timetable grid.",
+          "Filter with All teachers, Name only or With account, or search by name or code.",
+          "Read each row: teacher name, code, account status (Linked or Name only), timetable slots in use and availability.",
+          "Use Add teacher to add a name; a name-only teacher can later be linked to an account.",
+          "Teachers with slots show Locked; delete is offered only for names with no slots.",
         ],
       },
       {
         fig: "11.7",
-        image: "admin/academics/schedule/configure",
-        title: "School-day configuration",
+        image: "admin/configure",
+        title: "School-day configurations",
         objective:
-          "The configuration screen defines the shape of a school day: how many periods there are, when the lunch break falls, and which periods count as morning and afternoon.",
+          "Configure holds the school-day shape in use for the school year, plus any alternates kept ready — a shortened El Niño day, exam week, a half day — which can be switched when the times change.",
         bullets: [
-          "Set the number of periods and their times.",
-          "Place the lunch break between periods.",
-          "Confirm the day shape before building grids.",
-          "Save, then apply it to the term.",
+          "If no configuration is saved yet, choose New configuration to set the start time, subject length, lunch and breaks.",
+          "Once one exists, it is the shape every timetable, attendance slot and principal view for the year follows.",
+          "Keep alternate shapes for special schedules and switch to them when needed.",
+          "Save when the times are right.",
         ],
         note:
-          "This configuration decides what counts as morning and afternoon for attendance and for partial no-class days, so change it only between terms.",
+          "One shape is in use across the school year at a time. The configuration decides what counts as morning and afternoon for attendance and for partial no-class days, so change it only when the times really change.",
       },
       {
         fig: "11.8",
-        image: "admin/academics/schedule/school-year",
+        image: "admin/school-year",
         title: "School years and terms",
         objective:
-          "School years and terms are the backbone of the whole system. This screen creates them, dates them and decides which one is active.",
+          "School years is the backbone of the whole system: each year is shown as a card with three terms, their dates and whether the year is in use.",
         bullets: [
-          "Create a school year and its three terms, with start and end dates.",
-          "Set the active school year for the school.",
-          "Prepare a future year without making it active.",
-          "Repair a term whose dates were entered wrongly.",
+          "Choose Add school year to create a year; each card shows its date range and how many of its three terms have dates set.",
+          "Badges tell the year's state — In use, Year in use, Current, Locked — and whether it can be deleted.",
+          "Use Set dates or Edit dates to fill in or correct the three terms; dates are set per term.",
+          "Click a term to work on it — the whole desk follows the school year and term you pick. The footer names the term picked automatically from today's date when you have not picked one.",
         ],
         note:
           "The active school year decides what most desks show by default. Selecting an older or future year is allowed and is the correct way to prepare or review it — the system does not override your choice.",
       },
       {
         fig: "11.9",
-        image: "admin/academics/schedule/publish",
+        image: "admin/publish",
         title: "Publish",
         objective:
-          "Publishing is the step that turns a prepared timetable into the live one teachers and principals work from.",
+          "Publishing is the step that turns a prepared timetable into the live one: published grids are what teachers see in grading and attendance, while drafts stay private to this workspace.",
         bullets: [
-          "Review the sections ready to publish.",
-          "Check that each grid has no unresolved conflict.",
-          "Publish the term's grids.",
-          "Confirm on the teachers' desks that their classes appear.",
+          "Filter with All sections, Draft or Published, or search for a section, adviser or grade.",
+          "Read each card: whether the grid is Published (Live for teachers - grading and attendance read this grid), has no slots yet, or is a working draft.",
+          "Use Open grid to build or edit, then Publish on the card — or Publish all drafts / Unpublish all at the top right.",
+          "Move a grid back to draft with Move to draft if it needs more work.",
         ],
         note:
           "Publishing does not issue teacher verification codes; those are separate. If a teacher sees no classes after publishing, check the teacher's name on the grid first.",
       },
       {
         fig: "11.10",
-        image: "admin/attendance/no-class-days",
+        image: "admin/no-class-days",
         title: "No-class days",
         objective:
-          "Declaring a no-class day keeps it out of attendance and out of the attendance rates, so a suspension or a holiday does not look like mass absence.",
+          "No-Class Days is a month calendar for declaring days when classes are cancelled, whole day or partly, so they are kept out of attendance and attendance rates.",
         bullets: [
-          "Add a date and say whether the whole day or only part of it has no classes.",
-          "Give the reason, for example a holiday, a typhoon, or a school event.",
-          "Check the list of declared days for the term.",
-          "Remove a declaration that was added by mistake.",
+          "Move between months with the chevrons and click a date to declare it.",
+          "Use the legend colours: Whole day, Morning or Afternoon — a half-day declaration cancels only that half of the schedule.",
+          "Read the counter at the bottom right for how many days are declared this school year.",
+          "Click a declared day to remove the declaration if it was added by mistake.",
         ],
         note:
-          "Attendance submission is refused on a declared no-class day, and the day is excluded from rates and from the automatic absence sweep.",
+          "A declared no-class day cancels its meetups: teachers cannot take attendance for them, attendance submission is refused, and the day is left out of attendance rates, risk checks and the automatic absence sweep.",
       },
       {
         fig: "11.11",
         image: "admin/users",
         title: "User accounts",
         objective:
-          "This is the directory of every live account in the school, with its role and status, and the place to suspend an account that should not be used.",
+          "User accounts is the directory of every live account in the school, with its role, status and creation date, and the place to suspend or restore access.",
         bullets: [
-          "Search by name, email or role.",
-          "Read each account's role and current status.",
-          "Suspend an account that must be stopped immediately.",
-          "Restore an account once the reason is resolved.",
+          "Read the four tiles: total accounts, active, suspended and pending approval.",
+          "Filter with All accounts, Active or Suspended, or use Filter accounts to search by name, email or role.",
+          "Read each row: account (name and email, with its mascot), role, status and the date it was created.",
+          "Use Suspend to block an account at once; on a suspended account the button reads Restore. Choose Create account to add one directly.",
         ],
         note:
-          "Suspending takes effect at once and requires signing in again. The administrator role itself cannot be created from this console, which prevents accidental extra administrators.",
+          "Suspending takes effect at once and the person must sign in again once restored. Pending sign-ups are reviewed on Pending Approvals, and the administrator role itself cannot be created from this console, which prevents accidental extra administrators.",
       },
       {
         fig: "11.12",
@@ -1461,25 +1478,25 @@ export const chapters = [
         objective:
           "Every self-registered account waits here. The administrator is the only person who approves learners, parents and teachers.",
         bullets: [
-          "Work the lanes: learners, parents and teachers.",
-          "Open a request and check the details against the school's records.",
-          "For learners, confirm the LRN matches the right person.",
+          "Read the four tiles: students (needing LRN verification), parents (guardian sign-ups), teachers (self-registered staff) and the total pending sign-ups.",
+          "Work the Student, Parent and Teacher tabs, and search by name or email.",
+          "Open a request and check the details against the school's records; for students, confirm the LRN matches the right person.",
           "Approve or reject. An approved account becomes active and can sign in.",
         ],
         note:
-          "Rejecting is not permanent: the person can be asked to register again with correct details. Approving a learner creates the profile the desks rely on, so check the LRN before approving.",
+          "When nothing is waiting, each tab says so plainly. Rejecting is not permanent: the person can be asked to register again with correct details. Approving a learner creates the profile the desks rely on, so check the LRN before approving.",
       },
       {
         fig: "11.13",
         image: "admin/users/create",
         title: "Create account",
         objective:
-          "Not everyone registers themselves. This screen creates accounts directly for staff, teachers, learners and parents, which is how most staff accounts come into being.",
+          "Create account is the form for provisioning staff, teachers, learners and parents directly — new accounts are active immediately, because the administrator is the approver.",
         bullets: [
-          "Choose the role you are creating.",
-          "Fill in the required details: name, email, employee ID for staff, or LRN and grade level for learners.",
-          "Link a parent to their children by LRN when creating a parent account.",
-          "Save. The account is active at once, because the administrator is the approver.",
+          "Choose the role under Role: Registrar, Record Keeper, Nurse, Guidance, Coordinator, Principal, Subject Teacher, Adviser, Student or Parent; the short note under the row explains what that desk handles.",
+          "Fill in the full name, suffix (optional), email address and an initial password of at least 8 characters — share it with the account holder out-of-band.",
+          "Optionally add a contact number, an employee ID (blank mints a placeholder the staff member can keep) and a department or teaching area.",
+          "For a student, supply the LRN and grade level, with an optional section; for a parent, link children by LRN. Save to create the account active.",
         ],
       },
       {
@@ -1487,25 +1504,27 @@ export const chapters = [
         image: "admin/audit",
         title: "Audit log",
         objective:
-          "The audit log records the actions that matter: who changed a grade, who released a record, who approved a case, who suspended an account.",
+          "The audit log is the school's paper trail: every recorded write, newest first — who did it, in what role, and on which record.",
         bullets: [
-          "Filter by person, action or date.",
-          "Read the summary strip first to see the shape of the activity.",
-          "Open an entry to see what changed and when.",
-          "Use it to answer a question about a disputed change.",
+          "Read each row of the Audit trail: Action (Create, Update, S10 Update, Anecdotal Edit, Attendance Submit and similar), Actor (email and mascot), Role and Source.",
+          "Use the search box for Search reason, source, or actor to narrow the list.",
+          "Open a row to see the full before-and-after payload behind the change.",
+          "Use it to answer a question about a disputed change or to check who touched a record.",
         ],
+        note:
+          "The log is read-only: nothing in the console edits or deletes audit entries.",
       },
       {
         fig: "11.15",
         image: "admin/settings",
         title: "Settings",
         objective:
-          "The administrator Settings page holds the console's own preferences, including the school year and term the console follows.",
+          "The administrator Settings page holds the console's own preferences: the mascot and display name, the school year and term the console follows, appearance and account security.",
         bullets: [
-          "Review the administrator profile.",
-          "Pick the school year and term for the console.",
-          "Adjust appearance for readability.",
-          "Change the administrator password when needed.",
+          "In Profile, change the Display name and pick your mascot from the grid — your mascot shows across the console.",
+          "Scroll to School year and term to pick the year and term every admin page follows.",
+          "Use the side tabs for appearance and password or account security.",
+          "Choose Save on a card after changing it.",
         ],
       },
     ],
@@ -1536,9 +1555,9 @@ export const chapters = [
           "Book a counselling session — guidance desk, Alerts or Interventions.",
           "Record a clinic visit — nurse desk, Health records.",
           "Certify an ADM case — coordinator desk, ADM cases.",
-          "Approve an ADM case — principal desk, ADM report and approvals.",
-          "Grant an adviser access to SF10 — records desk, Adviser access requests.",
-          "Release an SF10 form — records desk, SF10 review.",
+          "Approve an ADM case — principal desk, ADM Referrals (certified cases await your signature) or ADM Report.",
+          "Grant an adviser access to SF10 — records desk, Adviser Access Requests.",
+          "Release an SF10 form — records desk, SF10 Vault (approved originals) and SF10 Review (pending).",
           "Approve a new account — administrator console, Pending approvals.",
           "Declare a no-class day — administrator console, No-class days.",
           "Publish a timetable — administrator console, Schedule board, then Publish.",

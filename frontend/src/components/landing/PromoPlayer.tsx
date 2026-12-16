@@ -4,7 +4,7 @@ import * as React from "react";
 import { Volume2, VolumeX, Play, Pause } from "lucide-react";
 import styles from "./PromoPlayer.module.css";
 
-const VIDEO_SRC = "/Zentra%20Promo%20Final.mp4";
+const VIDEO_SRC = "/Zentra%20Promo%20Vercel.mp4";
 
 /**
  * 48-second product film, framed for the hero. The film autoplays as soon as

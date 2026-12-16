@@ -37,7 +37,10 @@ function renderBlocks(blocks = []) {
 }
 
 function renderScreen(chapterNumber, screen) {
-  const imagePath = path.join(shots, `${screen.image}.jpg`);
+  // Capture stores screenshots as <desk>/<slug with dashes>.jpg, while content
+  // paths may include nested slashes (e.g. "guidance/referrals/adm").
+  const [desk, ...rest] = screen.image.split("/");
+  const imagePath = path.join(shots, desk, `${rest.join("-")}.jpg`);
   const relative = pathToFileURL(imagePath).href;
   const figureNumber = screen.fig;
 
