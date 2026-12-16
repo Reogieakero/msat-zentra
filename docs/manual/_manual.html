@@ -1,0 +1,1132 @@
+<!doctype html><html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Zentra Web User Manual</title>
+<style>
+  @page {
+    size: A4;
+    margin: 20mm 18mm 18mm 18mm;
+  }
+
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  body {
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-size: 11pt;
+    line-height: 1.55;
+    color: #111;
+    margin: 0;
+  }
+
+  .cover {
+    height: 247mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    break-after: page;
+  }
+  .cover .school { font-size: 12pt; letter-spacing: 0.12em; text-transform: uppercase; }
+  .cover h1 { font-size: 30pt; margin: 14mm 0 4mm; line-height: 1.2; }
+  .cover .subtitle { font-size: 13pt; font-style: italic; margin: 0 12mm 18mm; }
+  .cover .system { font-size: 11.5pt; margin-bottom: 26mm; }
+  .cover .meta { font-size: 11pt; line-height: 2; }
+
+  .toc { break-after: page; }
+  .toc h1 { font-size: 18pt; margin: 0 0 8mm; }
+  .toc ol { list-style: none; padding: 0; margin: 0; }
+  .toc li { font-size: 11.5pt; margin-bottom: 3.2mm; }
+  .toc-num { display: inline-block; width: 9mm; }
+
+  .chapter { break-before: page; }
+  .chapter h1 {
+    font-size: 17pt;
+    margin: 0 0 5mm;
+    padding-bottom: 2.5mm;
+    border-bottom: 1px solid #333;
+  }
+  .chapter h3 { font-size: 11.5pt; margin: 7mm 0 2mm; }
+
+  p { margin: 0 0 3.2mm; text-align: justify; }
+  .intro { font-style: italic; margin-bottom: 6mm; }
+  ul { margin: 0 0 3.5mm; padding-left: 6mm; }
+  li { margin-bottom: 1.6mm; text-align: left; }
+
+  .screen { break-inside: avoid-page; margin-bottom: 9mm; }
+  .screen h2 {
+    font-size: 13pt;
+    margin: 7mm 0 2.5mm;
+    break-after: avoid-page;
+  }
+  .screen h2 .num {
+    display: inline-block;
+    min-width: 14mm;
+    color: #444;
+  }
+  .lead { font-weight: bold; }
+  .label {
+    font-size: 10pt;
+    font-weight: bold;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin: 3mm 0 1.5mm;
+    color: #333;
+  }
+
+  figure { margin: 5mm 0 0; break-inside: avoid-page; text-align: center; }
+  figure img {
+    width: 100%;
+    max-width: 174mm;
+    border: 1px solid #b9b9b9;
+    display: block;
+    margin: 0 auto;
+  }
+  figcaption {
+    font-size: 9.5pt;
+    font-style: italic;
+    margin-top: 2.2mm;
+    color: #222;
+  }
+
+  .note {
+    margin-top: 3.5mm;
+    padding-left: 4mm;
+    border-left: 2px solid #999;
+    font-size: 10.5pt;
+    text-align: left;
+  }
+</style>
+</head>
+<body>
+  <div class="cover">
+    <p class="school">Mati School of Arts and Trades</p>
+    <h1>Zentra Web User Manual</h1>
+    <p class="subtitle">A plain-language guide for staff, teachers, advisers, learners and administrators</p>
+    <p class="system">Zentra — Student Information and Management System</p>
+    <p class="meta">Version 1.0<br />December 2026</p>
+  </div>
+
+  <section class="toc">
+    <h1>Contents</h1>
+    <ol><li><span class="toc-num">1.</span> About this manual</li><li><span class="toc-num">2.</span> Getting started</li><li><span class="toc-num">3.</span> Learner desk</li><li><span class="toc-num">4.</span> Teacher workspace</li><li><span class="toc-num">5.</span> Class adviser desk</li><li><span class="toc-num">6.</span> Guidance counsellor desk</li><li><span class="toc-num">7.</span> School nurse desk</li><li><span class="toc-num">8.</span> ADM coordinator desk</li><li><span class="toc-num">9.</span> Records desks: record keeper and registrar</li><li><span class="toc-num">10.</span> Principal desk</li><li><span class="toc-num">11.</span> System administrator console</li><li><span class="toc-num">12.</span> Everyday tasks and troubleshooting</li></ol>
+  </section>
+
+  
+    <section class="chapter">
+      <h1>1. About this manual</h1>
+      
+      <p>This manual explains how to use the Zentra web application. It is written for the people who use the system every day — learners, teachers, class advisers, guidance counsellors, the school nurse, the ADM coordinator, the records staff, the principal and the system administrator.</p>
+<p>Nothing here assumes that you are a computer specialist. Each chapter describes one desk in the system. Every screen is shown as a picture, followed by a short explanation of what the screen is for, what you can do on it, and the few rules that matter when you use it.</p>
+<h3>How each screen is described</h3>
+<ul><li>The picture shows the screen exactly as it appears when you sign in. The layout, colours and wording match the live system.</li><li>The opening paragraph tells you, in one or two sentences, why the screen exists and when you would open it.</li><li>What you can do lists the everyday actions on that screen, in the order most people use them.</li></ul>
+<h3>A few words you will see</h3>
+<ul><li>Desk — your home area in Zentra. Each role has its own desk, with its own menu. The menu is the floating panel on the left of every screen.</li><li>School year and term — Zentra follows the school calendar. A school year has three trimesters, called terms. Most screens show one term at a time, and the term you pick in Settings follows you across the desk.</li><li>Section — a class group, such as a Grade 7 section. A learner belongs to one section, and an adviser looks after that section.</li><li>Learner — a student, whether or not that student has a login for Zentra.</li><li>Anecdotal record — a short, confidential written observation about a learner, filed by a teacher or adviser.</li><li>Referral — a request to another desk for help with a learner, for example a referral from a teacher to guidance or to the clinic.</li><li>ADM — Alternative Delivery Mode. A formal arrangement that lets a learner continue schooling with adjusted attendance and modules, and which needs the principal's signature.</li><li>SF10 — the learner's permanent record form (the school form that carries grades across school years).</li><li>Module — a piece of schoolwork released to a section, which learners answer by link, file upload, or a physical output handed in.</li></ul>
+<h3>How to get help</h3>
+<p>If a screen does not behave as this manual describes, note the name of the screen, the learner or case involved, and the time it happened, then tell your records desk or the system administrator. Nothing you do is hidden: the system keeps an audit trail of important actions, which helps the administrator find out what happened.</p>
+      
+      
+    </section>
+
+    <section class="chapter">
+      <h1>2. Getting started</h1>
+      <p class="intro">This chapter covers signing in for the first time, creating an account, recovering a forgotten password, and the small set of behaviours that apply to every desk: terms, notifications and sound alerts.</p>
+      
+      
+    <section class="screen">
+      <h2><span class="num">2.1</span>The landing page</h2>
+      <p class="objective">The landing page is the front door of Zentra. It introduces the system to visitors and gives every user one obvious place to start: the Sign in button.</p>
+      <p class="label">What you can do</p><ul><li>Read a short description of what Zentra does for the school.</li><li>Choose Sign in to reach the sign-in form.</li><li>Reach the privacy notice if you want to know how school data is handled.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/public/landing.jpg" alt="The landing page" />
+        <figcaption>The landing page screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">2.2</span>Signing in</h2>
+      <p class="objective">One sign-in form serves the whole school. Zentra reads your account and takes you to the desk that belongs to your role, so you do not need to know which portal to use.</p>
+      <p class="label">What you can do</p><ul><li>Type the school email address that the school has on file for you.</li><li>Type your password. Use the eye button if you want to check what you typed.</li><li>Tick the box agreeing to the Terms of Use and Privacy Policy. The Sign in button becomes available once the form is complete. Tick Remember me only on a computer that is yours.</li><li>Choose Sign in. You land on your own desk automatically.</li><li>If you have forgotten your password, choose the Forgot password link beside the password field.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/public/login.jpg" alt="Signing in" />
+        <figcaption>Signing in screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">2.3</span>Administrator sign in</h2>
+      <p class="objective">The system administrator has a separate, restricted door. Administrator accounts cannot sign in through the ordinary form, and staff cannot sign in through this one.</p>
+      <p class="label">What you can do</p><ul><li>Open the administrator address given to you by the school.</li><li>Enter the administrator email and password.</li><li>Choose Sign in to open the administrator console.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/public/login-admin.jpg" alt="Administrator sign in" />
+        <figcaption>Administrator sign in screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">2.4</span>Teacher sign-up</h2>
+      <p class="objective">Teachers can ask for an account themselves. Zentra collects the details the administrator needs to verify who you are, and creates nothing until you finish every step.</p>
+      <p class="label">What you can do</p><ul><li>Choose how to sign up: with a Google account, or with an email address and password.</li><li>With the email option, check your inbox for a six-digit code and type it in to prove the address is yours.</li><li>Fill in your full name, contact number, employee ID and teaching area.</li><li>Submit the request and wait for the administrator to approve it.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/public/register.jpg" alt="Teacher sign-up" />
+        <figcaption>Teacher sign-up screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">2.5</span>Forgot password</h2>
+      <p class="objective">This screen lets you set a new password without asking anyone for help, using a code sent to your school email address.</p>
+      <p class="label">What you can do</p><ul><li>Enter your email address and ask for a code.</li><li>Type the six-digit code from your inbox.</li><li>Choose a new password, type it twice, and save.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/public/forgot-password.jpg" alt="Forgot password" />
+        <figcaption>Forgot password screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+      <h3>Terms and school years</h3>
+<p>Zentra is organised by school year and by trimester. A school year has three terms. Almost every list, report and dashboard shows the term you have chosen, so two people looking at the same desk can be looking at two different terms without either of them being wrong.</p>
+<ul><li>Teachers and advisers: the term you pick in Settings is remembered and follows you across the whole desk.</li><li>Principal and administrator: you pick one school year and term in Settings, and every page of the desk follows it.</li><li>Guidance, nurse, coordinator and records desks: the same Settings card picks your working term.</li><li>Learners and parents: the system chooses the current term for you.</li></ul>
+<h3>Notifications and sound alerts</h3>
+<p>The bell in the top bar collects everything addressed to you: a new referral, a learner who has just been detected as at risk, an SF10 access decision, a booked counselling session. Each entry opens the case it belongs to.</p>
+<p>Some desks also play a short sound when something arrives that needs a quick reaction — the guidance, nurse, coordinator, principal, adviser and records desks all have their own alerts. The sound plays once, is different for different kinds of news, and is chosen so you can tell a new referral from a cancellation without looking at the screen. If your browser has not been clicked yet, Zentra waits for your first click and then plays the sound, so you never miss it.</p>
+<p>Lists also refresh on their own. When a related record changes anywhere in the school, the screen you are looking at updates without you pressing anything. Each desk also re-checks quietly in the background every few seconds, which covers the rare change that arrives without an announcement.</p>
+    </section>
+
+    <section class="chapter">
+      <h1>3. Learner desk</h1>
+      <p class="intro">Learners have one working screen: the modules released to their section. Everything else about a learner — grades, attendance, records — is kept by the teachers and the records desks, and is shared with the learner through the school, not through this desk.</p>
+      
+      
+    <section class="screen">
+      <h2><span class="num">3.1</span>My modules</h2>
+      <p class="objective">This is where a learner sees the schoolwork released to their section and hands it in. Each module shows whether it is still waiting, already submitted, or late.</p>
+      <p class="label">What you can do</p><ul><li>Read the module title, the subject, the teacher and the due date.</li><li>Use the filters to see everything, only what is still pending, or only what is done.</li><li>Open a module and choose how to submit: paste a link to online work, upload a PDF or Word file, or mark the work as handed in physically.</li><li>Check the status chip afterwards. A submitted module changes to Submitted and is visible to the teacher and adviser for checking.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/student/modules.jpg" alt="My modules" />
+        <figcaption>My modules screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+      
+    </section>
+
+    <section class="chapter">
+      <h1>4. Teacher workspace</h1>
+      <p class="intro">The teacher workspace holds everything a subject teacher does for the classes they handle: the class list, the gradebook, grade locking, attendance and confidential anecdotal records. Class advisers have an additional chapter of their own, because the advisory screens go beyond teaching.</p>
+      
+      
+    <section class="screen">
+      <h2><span class="num">4.1</span>Dashboard</h2>
+      <p class="objective">The dashboard is the first thing you see after signing in. It answers one question quickly: what needs my attention today?</p>
+      <p class="label">What you can do</p><ul><li>Read the risk mix and the students-by-risk-factor panels to see how many of your advisees are flagged, and by what.</li><li>Follow the at-risk detection and attendance charts day by day.</li><li>Use the needs-attention list on the right, which can be reordered by dragging, to keep the most urgent work at the top.</li><li>Use the quick actions in the top bar: enter grades, take attendance, chat with Bama, or open V-Room.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/overview.jpg" alt="Dashboard" />
+        <figcaption>Dashboard screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">4.2</span>My classes</h2>
+      <p class="objective">My classes is your weekly timetable. It shows the classes you actually meet, period by period and day by day, taken from the timetable the administrator publishes.</p>
+      <p class="label">What you can do</p><ul><li>Read the week at a glance: each block names the subject, the section and the grade level.</li><li>Find today quickly — the current day and its column are highlighted.</li><li>Open a class block to work with that section.</li><li>Note the period times and the lunch break, which come from the school-day configuration.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/classes.jpg" alt="My classes" />
+        <figcaption>My classes screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">4.3</span>Gradebook</h2>
+      <p class="objective">The gradebook is where you record written work, performance tasks and exams, and where Zentra computes each learner's grade for the term.</p>
+      <p class="label">What you can do</p><ul><li>Find the subject card for the class you are grading. Each card shows the section, grade level, how many learners are graded, and whether encoding is still in progress.</li><li>Choose Open gradebook to work on that subject.</li><li>In the gradebook, choose a component: written work, performance task or exam.</li><li>Add an assessment, then type each learner's score. Blank rows simply mean the work has not been scored yet.</li><li>Watch the computed grade update as scores are entered. Zentra applies the DepEd transmutation and the subject's weights for you.</li><li>Enter the teacher's remarks where they are needed before the grading period closes.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/grading.jpg" alt="Gradebook" />
+        <figcaption>Gradebook screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">4.4</span>Lock grades</h2>
+      <p class="objective">Locking is the last step of grading. It tells the rest of the school that the grades for that class are finished and may be used on report cards, the SF10 and the records desks' final list.</p>
+      <p class="label">What you can do</p><ul><li>Switch between the Subjects tab (the classes you teach) and the Advisees tab (the learners in your advisory section).</li><li>Read each class card: how many finals are locked, how many are computed, and how many are ready to lock.</li><li>Use the learner table to see, learner by learner, how many subjects are graded and how many are locked.</li><li>Choose Open gradebook to finish a class, then lock it from there once every learner is computed.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/lock-grades.jpg" alt="Lock grades" />
+        <figcaption>Lock grades screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">4.5</span>Attendance</h2>
+      <p class="objective">This is the daily attendance desk. It lays out the week's actual class slots, and tapping a slot opens that class's attendance sheet for that date.</p>
+      <p class="label">What you can do</p><ul><li>Find the class in the weekly grid: each block names the subject, the section and the grade level.</li><li>Tap a slot to open its attendance sheet, then mark each learner present, late, absent or excused.</li><li>Save the sheet and follow its status. The dots under the grid mean draft, submitted and approved.</li><li>Reopen a sheet to correct it while the class is still open.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/attendance.jpg" alt="Attendance" />
+        <figcaption>Attendance screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">4.6</span>Student list</h2>
+      <p class="objective">The student list starts one level above the learners: it shows every class you are connected to, as a card, and opens the learner list for whichever card you choose.</p>
+      <p class="label">What you can do</p><ul><li>Read each card: how many learners it holds, the grade level, the section, and whether it is your advisory section or a subject class.</li><li>Click a card to open that class's list of learners.</li><li>Open a learner from the list to reach their records.</li><li>Use it when a learner asks about a class that is not the one you are currently grading.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/overview/students.jpg" alt="Student list" />
+        <figcaption>Student list screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">4.7</span>Teaching reports</h2>
+      <p class="objective">This screen turns the term's class records into one readable report: your load, your learners' average and attendance, the spread of final grades, and the records and referrals you filed.</p>
+      <p class="label">What you can do</p><ul><li>Read the strip at the top for your load: subject assignments, sections, grade levels and your teacher code.</li><li>Read the summary tiles for class average, attendance, assessments graded and high-risk learners.</li><li>Use the DepEd band chart to see how final grades are spread, and the case panel to see your anecdotal records and referrals for the term.</li><li>Choose Generate interpretation when you want a short written article for a conference or a file.</li><li>Scroll to class performance for each class's completion, average, pass rate and attendance.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/overview/reports.jpg" alt="Teaching reports" />
+        <figcaption>Teaching reports screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">4.8</span>Anecdotal records</h2>
+      <p class="objective">This is the adviser's board of filed anecdotal records. Each card is a learner's confidential record file, labelled by category, so the adviser can see at a glance who has an active file and in what area.</p>
+      <p class="label">What you can do</p><ul><li>Filter with the category tabs — anecdotal, bullying, academic, attendance, health — each with its count for the term.</li><li>Search folders by learner name.</li><li>Open a folder card to read that learner's records.</li><li>Use the pencil and trash icons to edit or remove a record, and Archive records for files that are no longer active.</li><li>Choose Chat with Bama to file a brand new record conversationally.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/anecdotal.jpg" alt="Anecdotal records" />
+        <figcaption>Anecdotal records screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">4.9</span>Record folders</h2>
+      <p class="objective">Record folders is the plain folder view of the same confidential files: one folder for each learner who has a filed record. It is the quickest way to reach a single learner's repository.</p>
+      <p class="label">What you can do</p><ul><li>Choose the learner's folder to open their repository of records.</li><li>Read the records in order and compare what different staff observed over the term.</li><li>Add a record from inside the folder, or return to the filing chat to write a new one.</li><li>Print a folder or a single record when a case conference needs a paper copy.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/anecdotal/folders.jpg" alt="Record folders" />
+        <figcaption>Record folders screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">4.10</span>V-Room</h2>
+      <p class="objective">V-Room is a visual classroom. Each learner appears at a desk, coloured by their attendance status, so an adviser can read the whole room at a glance instead of scanning a list.</p>
+      <p class="label">What you can do</p><ul><li>Pick a date and choose whether to read the daily sheet or one subject's sheet.</li><li>Read the room colours: present, late, excused, absent, or not yet marked.</li><li>Open a single room full screen for a class discussion or a quick check.</li><li>Use the counters to compare how many learners were present in each class.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/v-room.jpg" alt="V-Room" />
+        <figcaption>V-Room screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">4.11</span>Chat with Bama</h2>
+      <p class="objective">Bama is the adviser's guided assistant. It walks you through three jobs that are easier as a conversation than as a form: writing an anecdotal record, asking for SF10 access, and running the SF10 auto-fill.</p>
+      <p class="label">What you can do</p><ul><li>Choose Anecdotal record and pick the learner. Answer Bama's questions one at a time: what happened, where, what you recommend, how the learner is doing in class, and their attendance.</li><li>Review the draft Bama prepares, edit anything you disagree with, and save it as a normal anecdotal record.</li><li>Choose SF10 access to file a read-access request for a learner or the section.</li><li>Choose SF10 auto-fill to copy the section's locked grades into the learners' SF10 forms.</li><li>Start another chat at any time with New chat; old chats stay in the list on the left, grouped by type.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/chat.jpg" alt="Chat with Bama" />
+        <figcaption>Chat with Bama screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">4.12</span>Settings</h2>
+      <p class="objective">Settings holds the personal choices that shape your whole desk: your profile, the school year and term you are working in, and your appearance and security options.</p>
+      <p class="label">What you can do</p><ul><li>Review your name, contact details and teacher code.</li><li>Pick the school year and term the desk should follow.</li><li>Choose whether your section data may be shared with the principal's dashboards when you are an adviser.</li><li>Change your password or sign out of other sessions.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/settings.jpg" alt="Settings" />
+        <figcaption>Settings screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+      
+    </section>
+
+    <section class="chapter">
+      <h1>5. Class adviser desk</h1>
+      <p class="intro">An adviser looks after one section as a whole: its roster, its attendance, its academics, and everything that happens when a learner in that section needs help. These screens appear in the same teacher workspace, in the Advisory group of the menu.</p>
+      
+      
+    <section class="screen">
+      <h2><span class="num">5.1</span>Advisory list</h2>
+      <p class="objective">The advisory list is the adviser's home board: every learner in the section, with the three signals that normally prompt a conversation — risk level, attendance and general average.</p>
+      <p class="label">What you can do</p><ul><li>Read the row for each learner: risk level, attendance rate, general average and how many anecdotal records are on file.</li><li>Filter with the risk tabs — all learners, low, moderate or high — or search by name or LRN.</li><li>Choose the eye action at the end of a row to open that learner's insight panel, which pulls their live risk details into one drawer.</li><li>Use Add student, the pencil and the trash icons to manage the roster, and Archive for learners who have left the section.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/advisory/list.jpg" alt="Advisory list" />
+        <figcaption>Advisory list screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">5.2</span>Advisory attendance</h2>
+      <p class="objective">This screen summarises how regularly the section attends, so an adviser can spot a learner whose absences are becoming a pattern before the term is lost.</p>
+      <p class="label">What you can do</p><ul><li>Read each learner's present rate, then the meetups behind it — how many classes they attended out of how many were held.</li><li>Check the subjects column to see how many of the learner's subjects already carry attendance marks.</li><li>Use the search box to find one learner quickly.</li><li>Choose the eye action to open a learner's detail, then follow up with a call, a note, or an anecdotal record.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/advisory/attendance.jpg" alt="Advisory attendance" />
+        <figcaption>Advisory attendance screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">5.3</span>Advisory academics</h2>
+      <p class="objective">This screen shows each advisee's academic standing for the term: their general average and how much of their subject load has been graded, so the adviser can see who is failing and where grading is simply unfinished.</p>
+      <p class="label">What you can do</p><ul><li>Read each learner's general average beside their risk level.</li><li>Check the subjects column — for example 5 of 8 with grades — to tell a poor average from a class that has not been graded yet.</li><li>Use the search box to find one learner quickly.</li><li>Choose the eye action to open a learner's detail, then raise a concern with the subject teacher when a class is far behind.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/advisory/academics.jpg" alt="Advisory academics" />
+        <figcaption>Advisory academics screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">5.4</span>Referrals</h2>
+      <p class="objective">This board follows every referral the adviser filed for a learner: what happened after filing, who is handling it, and whether the case is still open.</p>
+      <p class="label">What you can do</p><ul><li>Read each case's current status and the desk that owns it now.</li><li>Open a case to follow its timeline of triage, sessions and notes.</li><li>File a new referral when an anecdotal record needs escalation.</li><li>Watch for cases that are waiting on you, such as one returned for more information.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/advisory/referrals.jpg" alt="Referrals" />
+        <figcaption>Referrals screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">5.5</span>Interventions</h2>
+      <p class="objective">Interventions shows the support the school is giving your advisees. The adviser sees the whole picture — who was flagged, what factors triggered it, and whether guidance has acted — without editing any of it.</p>
+      <p class="label">What you can do</p><ul><li>Read each row: the learner, their risk level, and the factors behind it, such as academic, attendance or anecdotal.</li><li>Check the pipeline column to see whether guidance has a plan, and the sessions column for how many sessions are booked and done.</li><li>Read the flagged column to see how long the learner has been waiting for support.</li><li>Search by advisee, LRN or section, and open the eye action for the full case detail.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/advisory/interventions.jpg" alt="Interventions" />
+        <figcaption>Interventions screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">5.6</span>ADM cases</h2>
+      <p class="objective">ADM cases is the adviser's monitoring board for learners in the section who are in the Alternative Delivery Mode. It shows each case's stage and how far the learner has got through the modules issued to them.</p>
+      <p class="label">What you can do</p><ul><li>Read the case list: the learner, their ADM stage and their module progress, for example 3 of 6 modules.</li><li>Search by learner, LRN, section or stage.</li><li>Open a case to reach its full workspace — meetings, forms, devices and modules.</li><li>Use the ADM overview panel on the right to see how many cases are live, how many are signed by the principal, how many modules are in and how many devices are out.</li><li>Choose New referral when a new learner needs to be assessed for ADM.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/advisory/adm-cases.jpg" alt="ADM cases" />
+        <figcaption>ADM cases screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">5.7</span>Advisory modules</h2>
+      <p class="objective">Advisers release schoolwork to the whole section and collect it here. It is the adviser's own version of the module system that learners see.</p>
+      <p class="label">What you can do</p><ul><li>Create a module with a title, instructions, a due date and any attachment.</li><li>Release it to the section. Every learner in the section sees it on their module screen.</li><li>Follow the aggregate status to see how much of the section has submitted.</li><li>Open the per-learner table to check individual submissions, including links, files and physical outputs.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/advisory/modules.jpg" alt="Advisory modules" />
+        <figcaption>Advisory modules screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">5.8</span>SF10 access</h2>
+      <p class="objective">An adviser needs the learners' permanent records (SF10) for auto-fill and for parent conferences, but those records belong to the records desk. This screen is how the adviser asks for access, and sees exactly what was granted.</p>
+      <p class="label">What you can do</p><ul><li>Request access for the section, or for a single learner, with a short reason.</li><li>Follow the request's status while the records desk reviews it.</li><li>Once approved, open the records that were granted and use them for auto-fill or printing.</li><li>Check the list of approved learners before running an auto-fill, so nothing is skipped silently.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/teacher/advisory/sf10-access.jpg" alt="SF10 access" />
+        <figcaption>SF10 access screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+      
+    </section>
+
+    <section class="chapter">
+      <h1>6. Guidance counsellor desk</h1>
+      <p class="intro">The guidance desk is where learner welfare is coordinated: at-risk learners, referrals, interventions, counselling sessions, and the confidential records behind them. Most of what happens elsewhere in the school arrives here as a case to be handled.</p>
+      
+      
+    <section class="screen">
+      <h2><span class="num">6.1</span>Overview</h2>
+      <p class="objective">Guidance overview is a command centre. It puts the caseload, the risk picture and the detection flow on one screen so a counsellor can decide what to open first.</p>
+      <p class="label">What you can do</p><ul><li>Read the six-figure strip across the top: cases referred to you, high-risk students, open interventions, pending counselling, pending ADM and ADM hand-offs.</li><li>Use the grade-level table to see which grades and sections carry the most at-risk learners, with the most common risk level.</li><li>Review the risk level, risk factor and at-risk-by-grade boards below the table.</li><li>Choose Generate interpretation for a short written summary of the caseload.</li><li>Click through any row or figure to jump into the matching queue.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/guidance/overview.jpg" alt="Overview" />
+        <figcaption>Overview screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">6.2</span>Alerts</h2>
+      <p class="objective">Alerts is one working list of everything that needs a counsellor's attention, whether it came in as a referral or was created by the risk engine, with the age of each case shown so nothing is left waiting silently.</p>
+      <p class="label">What you can do</p><ul><li>Filter by case type: all, ADM, counselling or intervention.</li><li>Search by learner or case detail.</li><li>Read each row's status (no action yet, needs action, done) and risk level, and how long ago it was referred.</li><li>Open a row with the arrow to work the case, book a session or record the outcome.</li><li>Choose Create referral to start a new case directly from this board.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/guidance/alerts.jpg" alt="Alerts" />
+        <figcaption>Alerts screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">6.3</span>Schedule</h2>
+      <p class="objective">The schedule is a month calendar of every session booked by the desk: counselling sessions, clinic sessions and ADM meetings.</p>
+      <p class="label">What you can do</p><ul><li>Move between months with the arrows.</li><li>Read each day's bookings, coloured by the kind of session.</li><li>Click a day to see that date's sessions in a side panel and open the related case.</li><li>Watch the note at the bottom for declared no-class days, which affect when sessions can be booked.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/guidance/schedule.jpg" alt="Schedule" />
+        <figcaption>Schedule screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">6.4</span>Interventions</h2>
+      <p class="objective">Interventions is the working queue for learners the risk engine has flagged. Each card is a case: the learner, the factors that flagged them, and the plan of support.</p>
+      <p class="label">What you can do</p><ul><li>Open a case and confirm the factors before writing a plan.</li><li>Record the plan, assign follow-ups, and book counselling sessions.</li><li>Complete sessions and record the outcome.</li><li>Close the case when the support has actually happened — the system expects completed sessions, not an empty close.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/guidance/interventions.jpg" alt="Interventions" />
+        <figcaption>Interventions screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">6.5</span>Intervention insights</h2>
+      <p class="objective">This screen looks at interventions over time rather than one case at a time, so the counsellor can see what is working and where cases are stalling.</p>
+      <p class="label">What you can do</p><ul><li>Read the monthly trend of cases opened and resolved.</li><li>Compare success across risk levels and grade levels.</li><li>Review which kinds of session are used most.</li><li>Use the section-by-outcome view to see which sections need a different approach.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/guidance/interventions-insights.jpg" alt="Intervention insights" />
+        <figcaption>Intervention insights screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">6.6</span>ADM cases</h2>
+      <p class="objective">ADM cases reach guidance when a learner's circumstances call for the Alternative Delivery Mode. Guidance reviews, endorses and follows the case through its stages.</p>
+      <p class="label">What you can do</p><ul><li>Review the cases routed to guidance and their current stage.</li><li>Endorse a case or return it with a clear reason.</li><li>Book the parent conference, clinic visit or home visit the case needs.</li><li>Keep the timeline — the parent meeting, the documents, the certification — up to date.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/guidance/referrals/adm.jpg" alt="ADM cases" />
+        <figcaption>ADM cases screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">6.7</span>Counselling cases</h2>
+      <p class="objective">This queue holds the referrals that are specifically for counselling: concerns about a learner's wellbeing, behaviour or home situation that a teacher or adviser has escalated.</p>
+      <p class="label">What you can do</p><ul><li>Triage the case: accept it, escalate it, or reassign it to the nurse or another counsellor.</li><li>Record notes as the case develops; every note is visible on the timeline.</li><li>Book sessions, attach documents, and keep the case's status accurate.</li><li>Close the case after at least one completed session, with the outcome recorded.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/guidance/referrals/counseling.jpg" alt="Counselling cases" />
+        <figcaption>Counselling cases screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">6.8</span>Anecdotal records</h2>
+      <p class="objective">Guidance reads the anecdotal records that teachers and advisers have filed and referred, so the earliest observations are available when a case is opened.</p>
+      <p class="label">What you can do</p><ul><li>Browse the referred records for the term.</li><li>Open a record to read the full observation and its history.</li><li>Use the records to understand a pattern across teachers and subjects.</li><li>Print or attach the relevant records to a case when it moves to a formal stage.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/guidance/anecdotal.jpg" alt="Anecdotal records" />
+        <figcaption>Anecdotal records screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">6.9</span>Session documents</h2>
+      <p class="objective">Every session can carry documents: counselling notes, consent forms, clinic reports. This screen is the library of those files, independent of which case they came from.</p>
+      <p class="label">What you can do</p><ul><li>Search the library by learner, case or date.</li><li>Open a document to read or download it.</li><li>Upload new documents against the case they belong to.</li><li>Use the library when you need a file for a conference and cannot remember which case it was filed under.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/guidance/session-documents.jpg" alt="Session documents" />
+        <figcaption>Session documents screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">6.10</span>Attendance and academic heatmap</h2>
+      <p class="objective">The heatmap crosses attendance against academic standing per section, which makes it obvious where a whole class, rather than a single learner, is struggling.</p>
+      <p class="label">What you can do</p><ul><li>Read each section's cell for the balance of attendance and average.</li><li>Compare sections within a grade level.</li><li>Open a section to see the learners behind the colour.</li><li>Use it to plan a group intervention instead of one case at a time.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/guidance/risk/heatmap.jpg" alt="Attendance and academic heatmap" />
+        <figcaption>Attendance and academic heatmap screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">6.11</span>Anecdotal signal feed</h2>
+      <p class="objective">This screen shows the anecdotal side of risk: the categories teachers are filing, and which records were routed to guidance. It is the evidence behind the anecdotal risk flag.</p>
+      <p class="label">What you can do</p><ul><li>Read the category counts for the term.</li><li>Scan the feed of referred filings, newest first.</li><li>Filter by category to see, for example, every attendance-related observation.</li><li>Follow a record into its case when it has been escalated.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/guidance/risk/behavioral.jpg" alt="Anecdotal signal feed" />
+        <figcaption>Anecdotal signal feed screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">6.12</span>Referrals report</h2>
+      <p class="objective">The referrals report summarises case volume, status and outcomes for the term, which is what a counsellor needs for a conference, a case audit or the school's own reporting.</p>
+      <p class="label">What you can do</p><ul><li>Choose the term you want reported.</li><li>Read the counts by status and by kind of concern.</li><li>Review how many cases were resolved, dismissed or are still open.</li><li>Print or export the report for the principal or for the guidance file.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/guidance/reports.jpg" alt="Referrals report" />
+        <figcaption>Referrals report screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">6.13</span>Settings</h2>
+      <p class="objective">The guidance Settings page holds the counsellor's profile, the school year and term the desk follows, and the account security options.</p>
+      <p class="label">What you can do</p><ul><li>Review your profile details.</li><li>Pick the school year and term for the desk.</li><li>Change the appearance if the default is hard to read on your screen.</li><li>Update your password when needed.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/guidance/settings.jpg" alt="Settings" />
+        <figcaption>Settings screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+      
+    </section>
+
+    <section class="chapter">
+      <h1>7. School nurse desk</h1>
+      <p class="intro">The clinic desk handles the health side of learner welfare: clinic visits, health records, the ADM health consultation, and the clinic cases that arrive as referrals.</p>
+      
+      
+    <section class="screen">
+      <h2><span class="num">7.1</span>Overview</h2>
+      <p class="objective">The nurse overview shows what the clinic is dealing with today: how many learners were seen, which cases are open, and what needs a follow-up.</p>
+      <p class="label">What you can do</p><ul><li>Read the day's clinic activity.</li><li>Scan the open cases and the learners waiting for a follow-up.</li><li>Jump into the clinic matters board for a full list.</li><li>Watch for ADM cases that need the health consultation.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/nurse/overview.jpg" alt="Overview" />
+        <figcaption>Overview screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">7.2</span>Alerts</h2>
+      <p class="objective">The clinic alerts board uses the same working board as guidance, scoped to health cases, so the nurse can triage and book sessions with the same familiar tools.</p>
+      <p class="label">What you can do</p><ul><li>Work the board in card or table view.</li><li>Open a case drawer to read the referral and the learner's history.</li><li>Book, reschedule or cancel a clinic session.</li><li>Mark a session done once the learner has been seen.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/nurse/alerts.jpg" alt="Alerts" />
+        <figcaption>Alerts screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">7.3</span>Schedule</h2>
+      <p class="objective">The clinic schedule is a month calendar of clinic sessions, ADM consultations and ADM meetings the nurse is invited to.</p>
+      <p class="label">What you can do</p><ul><li>Move between months and read each day's bookings.</li><li>Click a day to list its sessions and open the related case.</li><li>Check the no-class-day note before agreeing to a booking.</li><li>Use the track colours to tell clinic work from ADM work.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/nurse/schedule.jpg" alt="Schedule" />
+        <figcaption>Schedule screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">7.4</span>ADM cases</h2>
+      <p class="objective">When an ADM case needs health input, it appears on this board. The nurse reviews the learner's health situation and records the consultation.</p>
+      <p class="label">What you can do</p><ul><li>Review the cases that name the nurse as consult reviewer.</li><li>Record the consultation and any findings that matter for the learner's programme.</li><li>Book a clinic session when the learner needs to be seen in person.</li><li>Endorse or reject the case with a clear reason, so the adviser and coordinator know what happened.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/nurse/referrals/adm.jpg" alt="ADM cases" />
+        <figcaption>ADM cases screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">7.5</span>Clinic matters</h2>
+      <p class="objective">Clinic matters holds the referrals sent to the clinic by teachers, advisers and guidance: a learner who was unwell, injured, or whose health is affecting attendance.</p>
+      <p class="label">What you can do</p><ul><li>Triage each case on arrival.</li><li>Record the visit, the complaint, and what was done.</li><li>Attach documents such as a parent's note or a medical certificate.</li><li>Close the case when the learner no longer needs clinic follow-up.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/nurse/referrals/clinic.jpg" alt="Clinic matters" />
+        <figcaption>Clinic matters screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">7.6</span>Health records</h2>
+      <p class="objective">Health records is the learner's clinical history in the clinic: every visit, whether it came from a referral or a walk-in.</p>
+      <p class="label">What you can do</p><ul><li>Search for a learner and read their visit history.</li><li>Record a walk-in visit that was never a referral.</li><li>Review what was treated and who attended.</li><li>Use the history when a learner returns with a recurring complaint.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/nurse/health-records.jpg" alt="Health records" />
+        <figcaption>Health records screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">7.7</span>Referrals report</h2>
+      <p class="objective">The clinic's referrals report summarises how many learners were referred, what for, and how the cases ended, which is what the school needs for its health reporting.</p>
+      <p class="label">What you can do</p><ul><li>Read the case counts for the term.</li><li>See the balance of resolved, dismissed and still-open cases.</li><li>Review the learners whose health is affecting their schooling.</li><li>Print or export the report for the school's records.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/nurse/reports.jpg" alt="Referrals report" />
+        <figcaption>Referrals report screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">7.8</span>Settings</h2>
+      <p class="objective">The nurse Settings page holds your profile, the working school year and term, appearance and account security.</p>
+      <p class="label">What you can do</p><ul><li>Review your profile details.</li><li>Pick the school year and term for the desk.</li><li>Adjust appearance for readability.</li><li>Change your password when needed.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/nurse/settings.jpg" alt="Settings" />
+        <figcaption>Settings screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+      
+    </section>
+
+    <section class="chapter">
+      <h1>8. ADM coordinator desk</h1>
+      <p class="intro">The ADM coordinator manages the Alternative Delivery Mode pipeline from the first case meeting to the learner's completion: parents, home visits, documents, devices and modules.</p>
+      
+      
+    <section class="screen">
+      <h2><span class="num">8.1</span>Overview</h2>
+      <p class="objective">The coordinator overview shows the state of the whole ADM pipeline: how many cases are open, where they sit, and what is waiting on the coordinator today.</p>
+      <p class="label">What you can do</p><ul><li>Read the pipeline counts by stage.</li><li>See which cases are ready for certification and which are waiting on the principal.</li><li>Check the enrolled learners and their modules.</li><li>Open a case straight from the summary.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/coordinator/overview.jpg" alt="Overview" />
+        <figcaption>Overview screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">8.2</span>ADM cases</h2>
+      <p class="objective">This is the coordinator's case queue. Each case is a learner being assessed for, or already following, the ADM programme.</p>
+      <p class="label">What you can do</p><ul><li>Open a case and read its history: the referral, the consultation, the parent meeting and the home visit.</li><li>Book parent meetings and record who was invited and what was agreed.</li><li>Record home visitations with their findings and attachments.</li><li>Certify the case when the requirements are complete, which sends it to the principal.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/coordinator/referrals.jpg" alt="ADM cases" />
+        <figcaption>ADM cases screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">8.3</span>Enrolled learners</h2>
+      <p class="objective">This screen tracks the learners already approved under ADM: their modules, their progress and their completion.</p>
+      <p class="label">What you can do</p><ul><li>See each enrolled learner and the stage of their programme.</li><li>Open a learner to review modules, submissions and devices.</li><li>Follow progress until the case reaches completion.</li><li>Escalate a learner who has stopped submitting.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/coordinator/enrolled.jpg" alt="Enrolled learners" />
+        <figcaption>Enrolled learners screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">8.4</span>Files and forms</h2>
+      <p class="objective">Every ADM case produces paperwork: consent forms, agreements, certifications and the principal's signed approval. This screen keeps them together.</p>
+      <p class="label">What you can do</p><ul><li>Browse the documents attached to each case.</li><li>Upload a new form against the case it belongs to.</li><li>Check which documents are still missing before certifying.</li><li>Download or print a complete file for a conference.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/coordinator/files.jpg" alt="Files and forms" />
+        <figcaption>Files and forms screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">8.5</span>Devices</h2>
+      <p class="objective">Some ADM learners are issued a device so they can study from home. This screen records what was issued, to whom, and when it came back.</p>
+      <p class="label">What you can do</p><ul><li>See which devices are issued and to which learner.</li><li>Record a new issue with its date and identifying number.</li><li>Record a return or a replacement.</li><li>Use the list when a device needs to be recovered.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/coordinator/devices.jpg" alt="Devices" />
+        <figcaption>Devices screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">8.6</span>Settings</h2>
+      <p class="objective">The coordinator Settings page holds your profile, the working school year and term, appearance and account security.</p>
+      <p class="label">What you can do</p><ul><li>Review your profile details.</li><li>Pick the school year and term for the desk.</li><li>Adjust appearance for readability.</li><li>Change your password when needed.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/coordinator/settings.jpg" alt="Settings" />
+        <figcaption>Settings screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+      
+    </section>
+
+    <section class="chapter">
+      <h1>9. Records desks: record keeper and registrar</h1>
+      <p class="intro">The record keeper and the registrar run the same desk for different grade bands: the record keeper looks after Grades 7 to 10, the registrar after Grades 11 and 12. The screens are identical — the pictures in this chapter are from the record keeper's desk and apply equally to the registrar's.</p>
+      
+      
+    <section class="screen">
+      <h2><span class="num">9.1</span>Overview</h2>
+      <p class="objective">The records overview is the desk's attention board: records waiting for review, access requests awaiting a decision, and locked final grades waiting to be used.</p>
+      <p class="label">What you can do</p><ul><li>Read the attention deck to see what is waiting on the desk.</li><li>Check the grade panel for the band's latest finals.</li><li>Review outgoing and incoming access requests.</li><li>Follow the records ledger to the SF10 record you need.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/record-keeper/overview.jpg" alt="Overview" />
+        <figcaption>Overview screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">9.2</span>Final grades</h2>
+      <p class="objective">Final grades collects the locked grades that teachers have submitted for the band. It is the records desk's view of what is final for the term.</p>
+      <p class="label">What you can do</p><ul><li>Filter by section, subject or status.</li><li>Check that a class is locked before treating its grades as final.</li><li>Open a subject to see the per-learner grades and remarks.</li><li>Flag anything that looks wrong back to the teacher who owns the class.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/record-keeper/final-grades.jpg" alt="Final grades" />
+        <figcaption>Final grades screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">9.3</span>Adviser access requests</h2>
+      <p class="objective">Advisers need to see SF10 records to run auto-fill and prepare conferences, but the records themselves belong to this desk. This screen is where access is granted.</p>
+      <p class="label">What you can do</p><ul><li>Read each request: who asked, for which learners, and why.</li><li>Approve the whole request, approve a single learner, or decline with a reason.</li><li>Review the grants already in force.</li><li>Grant only what the request actually needs.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/record-keeper/adviser-access.jpg" alt="Adviser access requests" />
+        <figcaption>Adviser access requests screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">9.4</span>SF10 records</h2>
+      <p class="objective">SF10 records is the index of the band's permanent learner records: which learners have a form, what state it is in, and where the file is.</p>
+      <p class="label">What you can do</p><ul><li>Search by learner name or LRN.</li><li>Read each record's status: unverified, verified, validated or released.</li><li>Open a record to work on it or to read its versions.</li><li>Start a new record by uploading an existing form.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/record-keeper/sf10.jpg" alt="SF10 records" />
+        <figcaption>SF10 records screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">9.5</span>SF10 review</h2>
+      <p class="objective">This queue holds the records that need a human decision: new uploads to check, records that came back from a teacher's auto-fill, and forms waiting to be released.</p>
+      <p class="label">What you can do</p><ul><li>Open each record and compare the captured details with the uploaded form.</li><li>Correct anything the scan read wrongly.</li><li>Verify the record, then validate it when the details are certain.</li><li>Release the record when it is ready to become the official form.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/record-keeper/sf10/review.jpg" alt="SF10 review" />
+        <figcaption>SF10 review screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">9.6</span>SF10 vault</h2>
+      <p class="objective">The vault holds released SF10 forms — the official, finished copies kept for the school's records.</p>
+      <p class="label">What you can do</p><ul><li>Browse the released forms for the band.</li><li>Open a form to read it or print a copy.</li><li>Check when it was released and who released it.</li><li>Compare a vault copy with the working record when a question arises about a grade.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/record-keeper/sf10/vault.jpg" alt="SF10 vault" />
+        <figcaption>SF10 vault screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">9.7</span>Upload SF10</h2>
+      <p class="objective">This screen brings a paper or scanned SF10 into the system. Zentra reads the form, matches the learner by LRN, and files it for review.</p>
+      <p class="label">What you can do</p><ul><li>Choose the learner's existing form file, or a clear photo of it.</li><li>Let the system read the form and match the learner's LRN.</li><li>Review what was captured before saving.</li><li>Save the record, then continue in SF10 review.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/record-keeper/sf10/upload.jpg" alt="Upload SF10" />
+        <figcaption>Upload SF10 screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">9.8</span>Subjects</h2>
+      <p class="objective">This screen lists the subjects taught in the band, with the grade levels they belong to, so records staff know what a form's rows should contain.</p>
+      <p class="label">What you can do</p><ul><li>Read the subject list per grade level.</li><li>Check the subject names used on SF10 forms.</li><li>Confirm which subjects are core and which are specialised, for senior high forms.</li><li>Use it when reviewing a form whose subject rows look wrong.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/record-keeper/academics.jpg" alt="Subjects" />
+        <figcaption>Subjects screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">9.9</span>Settings</h2>
+      <p class="objective">The records Settings page holds your profile, the working school year and term, appearance and account security.</p>
+      <p class="label">What you can do</p><ul><li>Review your profile details.</li><li>Pick the school year and term for the desk.</li><li>Adjust appearance for readability.</li><li>Change your password when needed.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/record-keeper/settings.jpg" alt="Settings" />
+        <figcaption>Settings screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+      <h3>The grade band rule</h3>
+<p>The two desks split the school by grade band. A record keeper works on Grades 7 to 10; a registrar works on Grades 11 and 12. The system enforces this, so a record from the other band will answer that you do not have access. That answer is normal — it is not a fault, and it does not need reporting.</p>
+    </section>
+
+    <section class="chapter">
+      <h1>10. Principal desk</h1>
+      <p class="intro">The principal's desk is for oversight rather than data entry. It shows how the school is doing academically, how attendance is holding up, where risk is concentrated, and which ADM cases are waiting on a signature.</p>
+      
+      
+    <section class="screen">
+      <h2><span class="num">10.1</span>Overview</h2>
+      <p class="objective">The overview gathers the school's health into one page: enrolment, attendance, academic standing, risk and ADM activity for the selected term.</p>
+      <p class="label">What you can do</p><ul><li>Read the summary strip for the term's key numbers.</li><li>See which sections and grade levels are slipping.</li><li>Follow a chart into the detailed board behind it.</li><li>Use it before a management meeting or a conference with the division office.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/principal/overview.jpg" alt="Overview" />
+        <figcaption>Overview screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">10.2</span>Academics</h2>
+      <p class="objective">This screen gives the principal a read-only view of the school's academic structure: sections, subjects, advisers and teaching assignments.</p>
+      <p class="label">What you can do</p><ul><li>Review which sections exist for the school year and who advises each one.</li><li>See the subjects taught at each grade level.</li><li>Check which teacher is assigned to which class.</li><li>Open a section to see its learner count and timetable.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/principal/academics.jpg" alt="Academics" />
+        <figcaption>Academics screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">10.3</span>Advisory board</h2>
+      <p class="objective">The advisory board shows each section as a card, with its adviser, its size and its term status, so the principal can see the shape of the school at a glance.</p>
+      <p class="label">What you can do</p><ul><li>Scan the cards and filter them by status.</li><li>Search for a section by name or grade.</li><li>Open a card to read the section's details.</li><li>Compare sections of the same grade level.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/principal/academics/assign.jpg" alt="Advisory board" />
+        <figcaption>Advisory board screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">10.4</span>Timetable</h2>
+      <p class="objective">The timetable shows the published section grids: which subject meets when, in which room, with which teacher.</p>
+      <p class="label">What you can do</p><ul><li>Pick a section to see its week.</li><li>Read the published grid, which the administrator maintains.</li><li>Check for clashes or gaps before approving a change with the administrator.</li><li>Use it when a teacher or a parent asks about a class schedule.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/principal/academics/schedule.jpg" alt="Timetable" />
+        <figcaption>Timetable screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">10.5</span>Risk monitoring</h2>
+      <p class="objective">This board shows live risk across the school. A principal can focus on a level, a factor or a section and every chart below follows.</p>
+      <p class="label">What you can do</p><ul><li>Read the distribution of low, moderate and high risk learners.</li><li>Focus a level to see which learners sit there.</li><li>Compare sections to see where risk concentrates.</li><li>Follow a section into its learners and their interventions.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/principal/risk.jpg" alt="Risk monitoring" />
+        <figcaption>Risk monitoring screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">10.6</span>At-risk learners</h2>
+      <p class="objective">This list names the learners currently flagged, with the factors behind each flag, so the principal can see the individuals behind the numbers.</p>
+      <p class="label">What you can do</p><ul><li>Filter by risk level, grade or section.</li><li>Read each learner's factors and their current support.</li><li>Open a learner to see their risk history.</li><li>Check whether a flagged learner already has an intervention.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/principal/risk/students.jpg" alt="At-risk learners" />
+        <figcaption>At-risk learners screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">10.7</span>Attendance heatmap</h2>
+      <p class="objective">The attendance heatmap shows the daily present share per section for the term, which makes slipping attendance visible as a pattern rather than a single bad day.</p>
+      <p class="label">What you can do</p><ul><li>Read each section's row across the term.</li><li>Spot the sections below 80 percent attendance.</li><li>Open a section for its per-learner table.</li><li>Compare the same section across terms.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/principal/risk/heatmaps/attendance.jpg" alt="Attendance heatmap" />
+        <figcaption>Attendance heatmap screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">10.8</span>Academic heatmap</h2>
+      <p class="objective">The academic heatmap shows where grades are below 75, which sections are slipping, and where grades are still missing.</p>
+      <p class="label">What you can do</p><ul><li>Read the section averages for the term.</li><li>Pick a subject in the trend chart to rank its sections.</li><li>Highlight a needs-attention row to see it in context.</li><li>Follow a section into the learners who are failing.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/principal/risk/heatmaps/academics.jpg" alt="Academic heatmap" />
+        <figcaption>Academic heatmap screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">10.9</span>Anecdotal heatmap</h2>
+      <p class="objective">This board shows where anecdotal records are being filed, by section and category, which reveals behaviour and wellbeing patterns across the school.</p>
+      <p class="label">What you can do</p><ul><li>Read the record counts by section.</li><li>Compare categories across grade levels.</li><li>Open a section to see the learners with active records.</li><li>Use it to decide where guidance support is needed most.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/principal/risk/heatmaps/records.jpg" alt="Anecdotal heatmap" />
+        <figcaption>Anecdotal heatmap screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">10.10</span>Interventions</h2>
+      <p class="objective">This screen summarises the support the school is providing to at-risk learners, and whether those cases are moving.</p>
+      <p class="label">What you can do</p><ul><li>Read how many cases are open, in follow-up or completed.</li><li>Compare the caseload across grade levels.</li><li>Check for learners who were flagged but have no plan yet.</li><li>Raise a case with guidance when support is overdue.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/principal/risk/interventions.jpg" alt="Interventions" />
+        <figcaption>Interventions screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">10.11</span>ADM referrals</h2>
+      <p class="objective">This list shows every ADM referral in the school and where each one stands, so the principal can see the pipeline before cases reach the signature stage.</p>
+      <p class="label">What you can do</p><ul><li>Filter by stage or grade level.</li><li>Open a case to read its history and documents.</li><li>See which cases are certified and waiting for approval.</li><li>Follow up with the coordinator on a case that has stalled.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/principal/adm/referrals/all.jpg" alt="ADM referrals" />
+        <figcaption>ADM referrals screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">10.12</span>ADM report and approvals</h2>
+      <p class="objective">This is where the principal approves or returns certified ADM cases, and where the term's ADM figures are reported.</p>
+      <p class="label">What you can do</p><ul><li>Open a certified case and review its documents and history.</li><li>Sign to approve. Your saved signature is applied to the case.</li><li>Return a case with a reason if something is missing or wrong.</li><li>Read the report figures for the term.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/principal/adm.jpg" alt="ADM report and approvals" />
+        <figcaption>ADM report and approvals screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">10.13</span>Honor roll</h2>
+      <p class="objective">The honour roll is computed live from the term's grades, so the ranking reflects the grades as they stand rather than a list prepared weeks earlier.</p>
+      <p class="label">What you can do</p><ul><li>Read the ranked list for the term.</li><li>Check each learner's average and the subjects behind it.</li><li>Filter by grade level to prepare an awarding list.</li><li>Print the list for a ceremony or a bulletin.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/principal/honor-roll.jpg" alt="Honor roll" />
+        <figcaption>Honor roll screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">10.14</span>Settings</h2>
+      <p class="objective">The principal Settings page holds your profile, your signature, the school-wide scope the desk follows, and account security.</p>
+      <p class="label">What you can do</p><ul><li>Review your profile and contact details.</li><li>Save your drawn signature, which is reused on ADM approvals.</li><li>Pick the school year and term for every principal page.</li><li>Change your password when needed.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/principal/settings.jpg" alt="Settings" />
+        <figcaption>Settings screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+      
+    </section>
+
+    <section class="chapter">
+      <h1>11. System administrator console</h1>
+      <p class="intro">The administrator keeps the school's structure and accounts in order: school years, sections, subjects, timetables, staff and learner accounts, no-class days, and the audit log. This console has its own sign-in and is not reachable from the staff site.</p>
+      
+      
+    <section class="screen">
+      <h2><span class="num">11.1</span>Overview</h2>
+      <p class="objective">The administrator overview shows who is using Zentra right now and what the school's activity looks like, which is the fastest way to notice a problem or confirm a rollout.</p>
+      <p class="label">What you can do</p><ul><li>See active users in the last few minutes on the presence globe.</li><li>Read sign-in activity by role for the day.</li><li>Check the account counts and pending approvals.</li><li>Jump into the area that needs attention.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/overview.jpg" alt="Overview" />
+        <figcaption>Overview screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">11.2</span>Schedule board</h2>
+      <p class="objective">The schedule board is the control room for the school timetable. From here the administrator prepares a term's grids, edits drafts, and publishes them.</p>
+      <p class="label">What you can do</p><ul><li>Choose the school year and term you are preparing.</li><li>Open a section to work on its grid.</li><li>Keep work as a draft until it is right.</li><li>Publish when the grid is final, which makes it visible to teachers and principals.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/academics/schedule.jpg" alt="Schedule board" />
+        <figcaption>Schedule board screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">11.3</span>Timetable grid</h2>
+      <p class="objective">The timetable grid is where a section's week is actually laid out: subjects, teachers, rooms and periods.</p>
+      <p class="label">What you can do</p><ul><li>Drag or add entries into the periods of the week.</li><li>Assign the subject and the teacher for each entry.</li><li>Use the conflict check before saving.</li><li>Save the draft and return to the board when the week is complete.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/academics/schedule/timetable.jpg" alt="Timetable grid" />
+        <figcaption>Timetable grid screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">11.4</span>Sections</h2>
+      <p class="objective">Sections are the class groups learners belong to and advisers look after. The administrator creates them, names them and assigns their adviser.</p>
+      <p class="label">What you can do</p><ul><li>Create a section with its name, grade level and school year.</li><li>Assign an adviser from the staff list.</li><li>Review how many learners each section currently holds.</li><li>Prepare sections for a future school year before it opens.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/academics/schedule/sections.jpg" alt="Sections" />
+        <figcaption>Sections screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">11.5</span>Subjects</h2>
+      <p class="objective">The subject list is the catalogue the timetable and the gradebook draw from. Every subject taught needs an entry here.</p>
+      <p class="label">What you can do</p><ul><li>Add a subject with its code, title and grade level.</li><li>Set the category the records desks use on senior high forms.</li><li>Review which subjects are in use this term.</li><li>Retire a subject that is no longer taught.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/academics/schedule/subjects.jpg" alt="Subjects" />
+        <figcaption>Subjects screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">11.6</span>Teachers</h2>
+      <p class="objective">This screen lists the teaching staff available for timetable entries, so that a class can be assigned to a real person rather than a placeholder.</p>
+      <p class="label">What you can do</p><ul><li>Search for a teacher by name or employee ID.</li><li>See each teacher's current load for the term.</li><li>Check whether a teacher already has a class in a given period.</li><li>Assign the teacher to entries from the timetable grid.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/academics/schedule/teachers.jpg" alt="Teachers" />
+        <figcaption>Teachers screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">11.7</span>School-day configuration</h2>
+      <p class="objective">The configuration screen defines the shape of a school day: how many periods there are, when the lunch break falls, and which periods count as morning and afternoon.</p>
+      <p class="label">What you can do</p><ul><li>Set the number of periods and their times.</li><li>Place the lunch break between periods.</li><li>Confirm the day shape before building grids.</li><li>Save, then apply it to the term.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/academics/schedule/configure.jpg" alt="School-day configuration" />
+        <figcaption>School-day configuration screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">11.8</span>School years and terms</h2>
+      <p class="objective">School years and terms are the backbone of the whole system. This screen creates them, dates them and decides which one is active.</p>
+      <p class="label">What you can do</p><ul><li>Create a school year and its three terms, with start and end dates.</li><li>Set the active school year for the school.</li><li>Prepare a future year without making it active.</li><li>Repair a term whose dates were entered wrongly.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/academics/schedule/school-year.jpg" alt="School years and terms" />
+        <figcaption>School years and terms screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">11.9</span>Publish</h2>
+      <p class="objective">Publishing is the step that turns a prepared timetable into the live one teachers and principals work from.</p>
+      <p class="label">What you can do</p><ul><li>Review the sections ready to publish.</li><li>Check that each grid has no unresolved conflict.</li><li>Publish the term's grids.</li><li>Confirm on the teachers' desks that their classes appear.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/academics/schedule/publish.jpg" alt="Publish" />
+        <figcaption>Publish screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">11.10</span>No-class days</h2>
+      <p class="objective">Declaring a no-class day keeps it out of attendance and out of the attendance rates, so a suspension or a holiday does not look like mass absence.</p>
+      <p class="label">What you can do</p><ul><li>Add a date and say whether the whole day or only part of it has no classes.</li><li>Give the reason, for example a holiday, a typhoon, or a school event.</li><li>Check the list of declared days for the term.</li><li>Remove a declaration that was added by mistake.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/attendance/no-class-days.jpg" alt="No-class days" />
+        <figcaption>No-class days screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">11.11</span>User accounts</h2>
+      <p class="objective">This is the directory of every live account in the school, with its role and status, and the place to suspend an account that should not be used.</p>
+      <p class="label">What you can do</p><ul><li>Search by name, email or role.</li><li>Read each account's role and current status.</li><li>Suspend an account that must be stopped immediately.</li><li>Restore an account once the reason is resolved.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/users.jpg" alt="User accounts" />
+        <figcaption>User accounts screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">11.12</span>Pending approvals</h2>
+      <p class="objective">Every self-registered account waits here. The administrator is the only person who approves learners, parents and teachers.</p>
+      <p class="label">What you can do</p><ul><li>Work the lanes: learners, parents and teachers.</li><li>Open a request and check the details against the school's records.</li><li>For learners, confirm the LRN matches the right person.</li><li>Approve or reject. An approved account becomes active and can sign in.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/users/pending.jpg" alt="Pending approvals" />
+        <figcaption>Pending approvals screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">11.13</span>Create account</h2>
+      <p class="objective">Not everyone registers themselves. This screen creates accounts directly for staff, teachers, learners and parents, which is how most staff accounts come into being.</p>
+      <p class="label">What you can do</p><ul><li>Choose the role you are creating.</li><li>Fill in the required details: name, email, employee ID for staff, or LRN and grade level for learners.</li><li>Link a parent to their children by LRN when creating a parent account.</li><li>Save. The account is active at once, because the administrator is the approver.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/users/create.jpg" alt="Create account" />
+        <figcaption>Create account screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">11.14</span>Audit log</h2>
+      <p class="objective">The audit log records the actions that matter: who changed a grade, who released a record, who approved a case, who suspended an account.</p>
+      <p class="label">What you can do</p><ul><li>Filter by person, action or date.</li><li>Read the summary strip first to see the shape of the activity.</li><li>Open an entry to see what changed and when.</li><li>Use it to answer a question about a disputed change.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/audit.jpg" alt="Audit log" />
+        <figcaption>Audit log screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screen">
+      <h2><span class="num">11.15</span>Settings</h2>
+      <p class="objective">The administrator Settings page holds the console's own preferences, including the school year and term the console follows.</p>
+      <p class="label">What you can do</p><ul><li>Review the administrator profile.</li><li>Pick the school year and term for the console.</li><li>Adjust appearance for readability.</li><li>Change the administrator password when needed.</li></ul>
+      <figure>
+        <img src="file:///C:/Users/Akiro/OneDrive/Desktop/Capstone/msat-zentra/docs/assets/manual/admin/settings.jpg" alt="Settings" />
+        <figcaption>Settings screen of the Zentra web application.</figcaption>
+      </figure>
+    </section>
+      
+    </section>
+
+    <section class="chapter">
+      <h1>12. Everyday tasks and troubleshooting</h1>
+      <p class="intro">This chapter is the quick reference. It lists the tasks people ask about most often, and the plain answers to the messages that appear most often.</p>
+      <h3>Common tasks and where they live</h3>
+<ul><li>Hand in schoolwork — learner desk, My modules.</li><li>Enter scores for a class — teacher workspace, Gradebook.</li><li>Finish a class for the term — teacher workspace, Lock grades.</li><li>Take the day's attendance — teacher workspace, Attendance.</li><li>Write a confidential observation — teacher workspace, Anecdotal records.</li><li>Ask guidance for help with a learner — teacher workspace, Anecdotal, then refer.</li><li>Follow a learner's advisory progress — class adviser desk, Advisory list.</li><li>Triage a referral — guidance desk, Counselling cases or Alerts.</li><li>Book a counselling session — guidance desk, Alerts or Interventions.</li><li>Record a clinic visit — nurse desk, Health records.</li><li>Certify an ADM case — coordinator desk, ADM cases.</li><li>Approve an ADM case — principal desk, ADM report and approvals.</li><li>Grant an adviser access to SF10 — records desk, Adviser access requests.</li><li>Release an SF10 form — records desk, SF10 review.</li><li>Approve a new account — administrator console, Pending approvals.</li><li>Declare a no-class day — administrator console, No-class days.</li><li>Publish a timetable — administrator console, Schedule board, then Publish.</li></ul>
+<h3>When something does not work</h3>
+<ul><li>The screen says my account is pending — the administrator has not approved it yet. Approval is not done by your teacher, adviser or records desk.</li><li>I was sent to an error page — your session ended. Sign in again; if it happens repeatedly, tell the administrator.</li><li>The page shows the wrong term — open Settings and check the term card. Teachers, advisers and staff desks all follow it.</li><li>A learner is missing from my list — check the section and term, and remember that a learner on the roster without an account is still a learner, just without a login.</li><li>I cannot close a referral — at least one session must be completed first.</li><li>I cannot approve an ADM case — save a drawn signature in Settings first.</li><li>A module is not visible to a learner — it has not been released to their section, or it belongs to another term.</li><li>I get forbidden on a records page — the record belongs to the other grade band. That is the band rule working.</li><li>A change appears a few seconds late — lists refresh on their own within seconds. Wait briefly, or open the screen again.</li><li>I hear no sound alerts — click once anywhere on the page. Browsers block sound until the page has been interacted with.</li><li>The grade I entered did not change the average — check that the assessment belongs to the right component and that the learner's other scores are entered.</li><li>The SF10 auto-fill skipped a learner — the adviser has no access grant for that learner, or no SF10 record exists for them yet.</li></ul>
+<h3>Who owns what</h3>
+<ul><li>Grades belong to the subject teacher. The adviser and the records desks can read them, not change them.</li><li>Attendance belongs to the subject teacher or adviser who met the class.</li><li>Anecdotal records belong to the person who filed them; guidance reads the ones referred to it.</li><li>Referrals belong to the desk they were sent to, which decides their outcome.</li><li>Interventions belong to guidance.</li><li>SF10 records belong to the records desk for the learner's grade band.</li><li>ADM cases belong to the coordinator, and are approved by the principal.</li><li>Sections, subjects, timetables, school years and accounts belong to the administrator.</li></ul>
+<h3>If you still need help</h3>
+<p>Write down three things before you ask: the name of the screen, the learner or case you were working on, and the time it happened. With those three details the administrator can find the exact moment in the audit log and tell you what happened. That is much faster than describing the problem from memory.</p>
+      
+      
+    </section>
+</body>
+</html>

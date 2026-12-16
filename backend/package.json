@@ -62,6 +62,7 @@
     "prisma:seed:sections-per-grade": "tsx prisma/seed-sections-per-grade.ts",
     "prisma:seed:teacher-names": "tsx prisma/seed-teacher-names-12.ts",
     "prisma:seed:sample5": "tsx prisma/seed-sample-five.ts",
+    "prisma:seed:pilot20": "tsx prisma/seed-pilot-20.ts",
     "prisma:seed:teacher-grade11": "tsx prisma/seed-teacher-grade11.ts",
     "prisma:seed:teacher-grade12": "tsx prisma/seed-teacher-grade12.ts",
     "cleanup:sf10-provisioned": "tsx scripts/cleanup-sf10-provisioned-students.ts",
