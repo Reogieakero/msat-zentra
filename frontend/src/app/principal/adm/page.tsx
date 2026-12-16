@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useTerm } from "@/lib/term/TermContext";
 import { fetchAdmDashboard } from "@/services/principal/adm.service";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
+import { ReportInterpretation } from "@/components/report-interpretation/report-interpretation";
+import { buildPrincipalAdmArticle } from "../components/principal-articles";
 import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import { AdmPageSkeleton } from "./components/AdmPageSkeleton";
 import { AdmStats } from "./components/AdmStats";
@@ -14,7 +16,8 @@ import layoutStyles from "./components/admAttentionRail.module.css";
 import styles from "../../guidance/adm/components/guidance-adm.module.css";
 
 export default function PrincipalAdmPage() {
-  const { termReady } = useTerm();
+  const { activeTerm, termReady } = useTerm();
+  const termKey = `${activeTerm?.schoolYearId ?? ""}:${activeTerm?.termId ?? ""}`;
   const { data, isPending } = useQuery({
     queryKey: ["adm-dashboard"],
     queryFn: ({ signal }) => fetchAdmDashboard(signal),
@@ -40,6 +43,17 @@ export default function PrincipalAdmPage() {
         <ShimmerGroup>
           <div className={layoutStyles.stack}>
             <AdmStats />
+            {data ? (
+              <ReportInterpretation
+                termKey={termKey}
+                pending={!data}
+                pendingMessage="Reading the ADM dashboard so the interpretation can cover the pipeline…"
+                title="ADM interpretation"
+                hint="Turn this term's ADM pipeline and case figures into a short, easy-to-read article."
+                sourceNote="Generated from the principal ADM dashboard for this term. Figures reflect the moment the interpretation was generated."
+                buildArticle={() => buildPrincipalAdmArticle(data)}
+              />
+            ) : null}
             <AdmReports />
             <AdmInsights dashboard={data} />
             <AdmRisk />

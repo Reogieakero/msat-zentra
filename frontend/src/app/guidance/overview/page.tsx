@@ -33,6 +33,7 @@ import {
   DetectionFlowPanel,
   type DetectionLaneId,
 } from "@/components/risk-dashboard/detection-flow-panel";
+import { GuidanceInterpretation } from "../components/GuidanceInterpretation";
 import styles from "./components/guidance-overview.module.css";
 
 /** The guidance shell's shared interventions cache key (same as the shell poll). */
@@ -208,6 +209,8 @@ export default function GuidanceOverviewPage() {
           },
         ]}
       />
+
+      <GuidanceInterpretation />
 
       <div className={styles.body}>
         <div className={styles.mainCol}>

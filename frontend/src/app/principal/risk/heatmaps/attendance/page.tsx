@@ -12,6 +12,7 @@ import {
   type AttendanceRateFilter,
 } from "./components/AttendanceStatsDeck";
 import { SectionTrends } from "./components/SectionTrends";
+import { AttendanceInterpretation } from "./components/AttendanceInterpretation";
 import styles from "./components/attendance.module.css";
 
 const SHARED_PARAMS = { sharedOnly: true } as const;
@@ -74,6 +75,8 @@ export default function PrincipalAttendanceHeatmapsPage() {
               onSelectFilter={setRateFilter}
               onOpenSections={scrollToSections}
             />
+
+            <AttendanceInterpretation />
 
             <div ref={sectionsRef} className={styles.sectionsAnchor}>
               <SectionTrends />

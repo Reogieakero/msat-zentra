@@ -4,16 +4,28 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
 import { useTeacherReports } from "@/services/teacher/reports.service";
+import {
+  useTeacherOverview,
+  useTeacherOverviewInsights,
+} from "@/services/teacher/overview.service";
+import { useTerm } from "@/lib/term/TermContext";
 import { ReportsLoadStrip } from "./components/reports-load-strip";
 import { ReportsKpiStrip } from "./components/reports-kpi-strip";
 import { ReportsClassTable } from "./components/reports-class-table";
 import { ReportsDistribution } from "./components/reports-distribution";
 import { ReportsActivity } from "./components/reports-activity";
+import { ReportsInterpretation } from "./components/reports-interpretation";
 import { ReportsSkeleton } from "./components/reports-skeleton";
 import styles from "./components/reports.module.css";
 
 export default function TeacherReportsPage() {
   const report = useTeacherReports();
+  // The interpretation article reads both desks, so pull the overview figures
+  // (shared query keys keep this free when the teacher already opened it).
+  const overview = useTeacherOverview();
+  const insights = useTeacherOverviewInsights(14);
+  const { activeTerm } = useTerm();
+  const termKey = `${activeTerm?.schoolYearId ?? ""}:${activeTerm?.termId ?? ""}`;
 
   // Shimmer skeleton for the first paint and for a scope switch (a term change
   // starts a brand-new query with no data yet). Background live refetches keep
@@ -67,6 +79,14 @@ export default function TeacherReportsPage() {
         <>
           <ReportsLoadStrip teacher={data.teacher} classes={data.classes} />
           <ReportsKpiStrip summary={data.summary} />
+
+          <ReportsInterpretation
+            report={data}
+            overview={overview.data ?? null}
+            insights={insights.data ?? null}
+            termKey={termKey}
+            overviewPending={overview.isPending && !overview.data}
+          />
 
           <div className={styles.panels}>
             <ReportsDistribution distribution={data.distribution} />

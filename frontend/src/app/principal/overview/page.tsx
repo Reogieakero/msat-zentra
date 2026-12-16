@@ -4,12 +4,15 @@ import { useQuery } from "@tanstack/react-query";
 import { useTerm } from "@/lib/term/TermContext";
 import { fetchOverview } from "@/services/principal/overview.service";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
+import { ReportInterpretation } from "@/components/report-interpretation/report-interpretation";
+import { buildPrincipalOverviewArticle } from "../components/principal-articles";
 import { OverviewRisk } from "./components/OverviewRisk";
 import { PrincipalOverviewStats } from "./components/PrincipalOverviewStats";
 import styles from "./components/overview.module.css";
 
 export default function PrincipalOverviewPage() {
   const { activeTerm, termReady } = useTerm();
+  const termKey = `${activeTerm?.schoolYearId ?? ""}:${activeTerm?.termId ?? ""}`;
   const { data, isPending } = useQuery({
     queryKey: ["overview", activeTerm?.termId ?? null],
     queryFn: fetchOverview,
@@ -50,6 +53,18 @@ export default function PrincipalOverviewPage() {
         <div className={styles.layout}>
           <div className={styles.stack}>
             <PrincipalOverviewStats />
+
+            {data ? (
+              <ReportInterpretation
+                termKey={termKey}
+                pending={isPending}
+                pendingMessage="Reading the school health figures so the interpretation can cover the whole page…"
+                title="School health interpretation"
+                hint="Turn this term's enrollment, risk and queue figures into a short, easy-to-read article."
+                sourceNote="Generated from the principal overview for this term. Figures reflect the moment the interpretation was generated."
+                buildArticle={() => buildPrincipalOverviewArticle(data)}
+              />
+            ) : null}
 
             <OverviewRisk />
           </div>

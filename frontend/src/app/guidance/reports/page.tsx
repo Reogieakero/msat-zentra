@@ -24,6 +24,7 @@ import {
 import { GuidanceAdmRisk } from "../adm/components/GuidanceAdmRisk";
 import { GuidanceAdmReports } from "../adm/components/guidance-adm-reports";
 import { GuidanceAdmSkeleton } from "../adm/components/GuidanceAdmSkeleton";
+import { GuidanceInterpretation } from "../components/GuidanceInterpretation";
 import pageStyles from "../pages.module.css";
 import styles from "../adm/components/guidance-adm.module.css";
 
@@ -139,6 +140,7 @@ export default function GuidanceReportsPage() {
           {insights ? (
             <>
               <GuidanceAdmStats data={insights} />
+              <GuidanceInterpretation />
               <GuidanceAdmReports data={data} insights={insights} />
               <GuidanceAdmInsights data={insights} />
               <GuidanceAdmRisk />

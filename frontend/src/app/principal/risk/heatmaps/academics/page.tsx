@@ -11,6 +11,7 @@ import { KpiStrip } from "./components/KpiStrip";
 import { SubjectTrendChart } from "./components/SubjectTrendChart";
 import { SubjectSectionBreakdown } from "./components/SubjectSectionBreakdown";
 import { NeedsAttentionList } from "./components/NeedsAttentionList";
+import { AcademicsInterpretation } from "./components/AcademicsInterpretation";
 import {
   ALL_GRADES,
   gradeSortKey,
@@ -267,6 +268,17 @@ export default function PrincipalAcademicHeatmapsPage() {
                 sharedTotal={sharedStudents}
                 isPending={isPending}
               />
+              {data ? (
+                <AcademicsInterpretation
+                  summary={data}
+                  below={below}
+                  gradedTotal={gradedStudents.length}
+                  ungraded={ungraded}
+                  riskySections={riskySections}
+                  sharedTotal={sharedStudents}
+                  attention={attention}
+                />
+              ) : null}
               <div ref={trendsRef} style={{ scrollMarginTop: "5rem" }}>
                 <SubjectTrendChart
                   sections={sections}
