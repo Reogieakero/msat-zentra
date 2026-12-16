@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   termFindUnique: vi.fn(),
   scheduleConfigFindFirst: vi.fn(),
   noClassDayFindMany: vi.fn(),
+  teacherNameFindUnique: vi.fn(),
 }));
 
 vi.mock("../src/lib/prisma.js", () => ({
@@ -17,6 +18,7 @@ vi.mock("../src/lib/prisma.js", () => ({
     term: { findUnique: mocks.termFindUnique },
     scheduleConfig: { findFirst: mocks.scheduleConfigFindFirst },
     noClassDay: { findMany: mocks.noClassDayFindMany },
+    teacherName: { findUnique: mocks.teacherNameFindUnique },
   },
 }));
 
@@ -44,6 +46,7 @@ beforeEach(() => {
     endDate: new Date("2027-02-10T00:00:00Z"),
   });
   mocks.scheduleConfigFindFirst.mockResolvedValue(null);
+  mocks.teacherNameFindUnique.mockResolvedValue({ id: "teacher-name-1" });
   mocks.noClassDayFindMany.mockResolvedValue([
     {
       date: new Date("2026-12-03T00:00:00Z"),
@@ -68,6 +71,7 @@ describe("teacher published load", () => {
     });
 
     expect(load.classes).toHaveLength(1);
+    expect(load.linked).toBe(true);
     expect(load.classes[0]).toMatchObject({
       subjectName: "Mathematics",
       sectionName: "G7-A",
