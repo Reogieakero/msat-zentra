@@ -178,9 +178,6 @@ export function RecordAssessmentsTable({
               <TableHead className="h-8 px-3 text-[12px] text-muted-foreground">
                 Date given
               </TableHead>
-              <TableHead className="h-8 px-3 text-[12px] text-muted-foreground">
-                Encoding
-              </TableHead>
               <TableHead className="h-8 px-3 text-right text-[12px] text-muted-foreground">
                 <span className="sr-only">Actions</span>
               </TableHead>
@@ -188,13 +185,9 @@ export function RecordAssessmentsTable({
           </TableHeader>
           <TableBody>
             {rows.map(({ assessment: a, type }) => {
-              const poolSize = poolOf(a).length;
               const scored = poolOf(a).filter(
                 (s) => a.scores[s.id] != null,
               ).length;
-              const pct =
-                poolSize > 0 ? Math.round((scored / poolSize) * 100) : 0;
-              const complete = poolSize > 0 && scored >= poolSize;
               const busy = deletingId === a.id;
               return (
                 <TableRow key={a.id}>
@@ -223,45 +216,6 @@ export function RecordAssessmentsTable({
                   </TableCell>
                   <TableCell className="px-3 py-2 align-middle text-[12px] whitespace-nowrap text-muted-foreground tabular-nums">
                     {dateLabel(a.dateGiven)}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 align-middle text-[12px]">
-                    <div className="flex min-w-32 flex-col gap-1">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-muted"
-                          role="progressbar"
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                          aria-valuenow={pct}
-                          aria-label={`${scored} of ${poolSize} scored`}
-                        >
-                          <span
-                            className={`block h-full rounded-full ${
-                              complete ? "bg-emerald-500" : "bg-amber-500"
-                            }`}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </span>
-                        <span
-                          className={`whitespace-nowrap ${
-                            complete
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : scored > 0
-                                ? "text-amber-600 dark:text-amber-400"
-                                : "text-muted-foreground"
-                          }`}
-                        >
-                          {complete
-                            ? "Complete"
-                            : scored > 0
-                              ? "In progress"
-                              : "Not started"}
-                        </span>
-                      </div>
-                      <span className="text-[12px] whitespace-nowrap text-muted-foreground tabular-nums">
-                        {scored} of {poolSize} scored
-                      </span>
-                    </div>
                   </TableCell>
                   <TableCell className="px-3 py-2 text-right align-middle">
                     <div className="flex items-center justify-end gap-1">

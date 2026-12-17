@@ -159,8 +159,8 @@ export function RecordTools({
                 Assessments
               </h2>
               <p className="mt-0.5 text-[12px] leading-snug text-muted-foreground">
-                Review encoding progress, jump to a score column, or delete an
-                assessment that has no scores yet.
+                Review the class&apos;s assessments, jump to a score column, or
+                delete an assessment that has no scores yet.
               </p>
             </div>
             <button
