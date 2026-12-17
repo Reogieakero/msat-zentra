@@ -3,11 +3,15 @@
 # Zentra backend image.
 #
 # The SF10 PDF path shells out to LibreOffice (`services/sf10/xlsx-to-pdf.service.ts`),
-# so the runtime stage installs `libreoffice-calc` plus metric-compatible fonts:
-# Carlito stands in for Calibri and Liberation Sans Narrow for Arial Narrow (the
-# template's fonts). Without them the converted form reflows — and Liberation
-# Mono (from fonts-liberation2 alone) is what LibreOffice otherwise substitutes
-# for Arial Narrow, printing the whole SF10 in a wide monospace face.
+# so the runtime stage installs `libreoffice-calc` plus Carlito (metric-compatible
+# with Calibri) and Liberation (Arial). Arial Narrow is NOT an apt package on
+# Debian bookworm (`fonts-liberation-sans-narrow` only exists from trixie on), so
+# `services/sf10/assets/fonts/` ships LiberationSansNarrow TTFs and the converter
+# points fontconfig at them (`fontConfigEnv` in xlsx-to-pdf.service.ts). Without
+# that face LibreOffice substitutes Liberation Mono and the whole SF10 prints in
+# a wide monospace face. The TTFs are also installed system-wide at the end of
+# this file so anything LibreOffice runs outside the converter resolves the same
+# metrics.
 #
 # The Prisma client is committed under `src/generated/prisma`, so the build does
 # not run `prisma generate` — and CI/migrations are applied by hand, not here.
@@ -42,7 +46,6 @@ RUN apt-get update \
       fontconfig \
       fonts-crosextra-carlito \
       fonts-liberation2 \
-      fonts-liberation-sans-narrow \
       libreoffice-calc \
  && printf '%s\n' \
       '<?xml version="1.0"?>' \
@@ -60,6 +63,11 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+# The bundled SF10 fonts (Carlito + Liberation Sans Narrow) that ship in dist are
+# also installed system-wide: the alias below and any LibreOffice path that does
+# not inherit the converter's FONTCONFIG_FILE then resolve to the same metrics.
+COPY --from=build /app/dist/services/sf10/assets/fonts /usr/share/fonts/truetype/zentra
+RUN fc-cache -f
 
 USER node
 EXPOSE 4000
