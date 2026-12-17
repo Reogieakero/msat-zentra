@@ -80,6 +80,19 @@ export interface Sf10TemplateSubjectRow {
   remarks: "PASSED" | "FAILED";
   /** Stored Core/Applied/Specialized tag (SF10-SHS column A). */
   category?: string;
+  /**
+   * Grade block the row belongs to (G7..G12). Rows from previous grades are
+   * written into their own block so an auto-fill never erases earlier years;
+   * omitted/null means the learner's current grade.
+   */
+  gradeLevel?: string | null;
+}
+
+/** Normalize "G7", "g7", "Grade 7" → "G7"; null when it is not a grade key. */
+export function normalizeGradeKey(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const key = value.trim().toUpperCase().replace(/^GRADE\s*/, "G").replace(/\s+/g, "");
+  return /^G(7|8|9|10|11|12)$/.test(key) ? key : null;
 }
 
 export interface Sf10TemplateInput {
@@ -591,6 +604,7 @@ export function writeJhsBlockHeader(
   block: { schoolRow: number; gradeRow: number },
   gradeKey: string,
   values: Sf10JhsHeaderValues,
+  options?: { enrollment?: boolean },
 ): void {
   writeCell(ws, block.schoolRow, 5, SCHOOL_NAME);
   writeCell(ws, block.schoolRow, 21, SCHOOL_ID);
@@ -598,9 +612,11 @@ export function writeJhsBlockHeader(
   writeCell(ws, block.schoolRow, 42, SCHOOL_DIVISION);
   writeCell(ws, block.schoolRow, 54, SCHOOL_REGION);
   writeCell(ws, block.gradeRow, 9, gradeKey.replace(/^G/, ""));
-  writeCell(ws, block.gradeRow, 14, values.section);
-  writeCell(ws, block.gradeRow, 22, values.schoolYear);
-  writeCell(ws, block.gradeRow, 35, values.adviserName ?? "");
+  if (options?.enrollment !== false) {
+    writeCell(ws, block.gradeRow, 14, values.section);
+    writeCell(ws, block.gradeRow, 22, values.schoolYear);
+    writeCell(ws, block.gradeRow, 35, values.adviserName ?? "");
+  }
 
   // The template's Section cell is a size smaller than the grade/adviser
   // values; print every filled header value in the adviser value's font.
@@ -615,7 +631,7 @@ export async function fillSf10Template(input: Sf10TemplateInput): Promise<Buffer
   await wb.xlsx.load((await loadTemplate()) as unknown as ArrayBuffer);
 
   const L = input.learner;
-  const gradeKey = L.gradeLevel.toUpperCase().replace(/^GRADE\s*/i, "G");
+  const gradeKey = normalizeGradeKey(L.gradeLevel) ?? L.gradeLevel.toUpperCase().replace(/^GRADE\s*/i, "G");
   const block = GRADE_BLOCKS[gradeKey];
   if (!block) {
     throw new Error(`SF10-JHS template has no grade block for ${L.gradeLevel}`);
@@ -635,57 +651,81 @@ export async function fillSf10Template(input: Sf10TemplateInput): Promise<Buffer
   writeCell(identity, 7, 34, L.birthdate ?? "");
   writeCell(identity, 7, 48, L.sex ?? "");
 
-  // Scholastic header for the learner's own grade block only. Other blocks stay
-  // blank — the form is filled by hand as the learner reaches those grades, and
-  // the current section/adviser does not apply to them.
-  writeJhsBlockHeader(ws, block, gradeKey, {
-    section: L.section,
-    schoolYear: L.schoolYear,
-    adviserName: L.adviserName ?? null,
-  });
-
-  const slots = assignSubjectRows(input.rows, (row) => row.subject);
-
-  // Subject rows run from the block's first row to the row before its General
-  // Average band (12 learning areas on every JHS block).
-  const touchedRows: number[] = [];
-  for (let i = 0; i < 12; i += 1) touchedRows.push(block.subjectStart + i);
-  touchedRows.push(block.generalAverageRow);
-  flattenRowsFormulas(ws, touchedRows, ws.columnCount);
-
-  // The school template ships with the LEARNING AREAS column blank, so the
-  // learning area is written from the learner's own subject, not a printed
-  // DepEd default that would not match Zentra's subject names.
-  for (const [offset, filled] of slots) {
-    const rowNumber = block.subjectStart + offset;
-    writeCell(ws, rowNumber, 2, filled.subject);
-    QUARTER_COLS.forEach((col, i) => {
-      writeCell(ws, rowNumber, col, filled.quarters[i] ?? null);
-    });
-    writeCell(ws, rowNumber, FINAL_COL, filled.rating);
-    writeCell(ws, rowNumber, REMARKS_COL, filled.remarks);
+  // Rows carry their own grade so previous-year grades stay on the form; a row
+  // without a grade belongs to the current grade block.
+  const rowsByGrade = new Map<string, Sf10TemplateSubjectRow[]>();
+  for (const row of input.rows) {
+    const key = normalizeGradeKey(row.gradeLevel) ?? gradeKey;
+    if (!GRADE_BLOCKS[key]) continue;
+    const list = rowsByGrade.get(key) ?? [];
+    list.push(row);
+    rowsByGrade.set(key, list);
   }
 
-  // General average over the rows actually written. The template's own formula
-  // expects four quarters per subject; Zentra runs trimesters, so the captured
-  // rating is the correct basis. Cleared when nothing was written — the blank
-  // template pre-prints a 100 in this cell, which is not the learner's average.
-  const average =
-    slots.size > 0
-      ? Math.round(
-          [...slots.values()].reduce((total, r) => total + r.rating, 0) / slots.size,
-        )
-      : null;
-  writeCell(ws, block.generalAverageRow, FINAL_COL, average);
+  for (const [key, gradeBlock] of Object.entries(GRADE_BLOCKS)) {
+    const blockWs = wb.getWorksheet(gradeBlock.sheet);
+    if (!blockWs) continue;
+    const isOwn = key === gradeKey;
+    const rows = rowsByGrade.get(key) ?? [];
+    if (isOwn) {
+      // Scholastic header for the learner's own grade block; earlier grade
+      // blocks keep only the school/grade line, never the current section,
+      // school year and adviser.
+      writeJhsBlockHeader(blockWs, gradeBlock, key, {
+        section: L.section,
+        schoolYear: L.schoolYear,
+        adviserName: L.adviserName ?? null,
+      });
+    } else if (rows.length > 0) {
+      writeJhsBlockHeader(
+        blockWs,
+        gradeBlock,
+        key,
+        { section: "", schoolYear: "", adviserName: null },
+        { enrollment: false },
+      );
+    }
 
-  // Every other grade block is left blank, as the form is filled by hand — but
-  // the template pre-prints a 100 average in each, which would print as if the
-  // learner had earned it. Clear those placeholder averages.
-  for (const [key, other] of Object.entries(GRADE_BLOCKS)) {
-    if (key === gradeKey) continue;
-    const otherSheet = wb.getWorksheet(other.sheet);
-    if (!otherSheet) continue;
-    writeCell(otherSheet, other.generalAverageRow, FINAL_COL, null);
+    const slots = assignSubjectRows(rows, (row) => row.subject);
+
+    // Subject rows run from the block's first row to the row before its General
+    // Average band (12 learning areas on every JHS block).
+    const touchedRows: number[] = [];
+    for (let i = 0; i < 12; i += 1) touchedRows.push(gradeBlock.subjectStart + i);
+    touchedRows.push(gradeBlock.generalAverageRow);
+    flattenRowsFormulas(blockWs, touchedRows, blockWs.columnCount);
+
+    // The school template ships with the LEARNING AREAS column blank, so the
+    // learning area is written from the learner's own subject, not a printed
+    // DepEd default that would not match Zentra's subject names.
+    for (const [offset, filled] of slots) {
+      const rowNumber = gradeBlock.subjectStart + offset;
+      writeCell(blockWs, rowNumber, 2, filled.subject);
+      QUARTER_COLS.forEach((col, i) => {
+        writeCell(blockWs, rowNumber, col, filled.quarters[i] ?? null);
+      });
+      writeCell(blockWs, rowNumber, FINAL_COL, filled.rating);
+      writeCell(blockWs, rowNumber, REMARKS_COL, filled.remarks);
+    }
+
+    // General average over the rows actually written. The template's own formula
+    // expects four quarters per subject; Zentra runs trimesters, so the captured
+    // rating is the correct basis. Cleared when nothing was written — the blank
+    // template pre-prints a 100 in this cell, which is not the learner's average.
+    const average =
+      slots.size > 0
+        ? Math.round(
+            [...slots.values()].reduce((total, r) => total + r.rating, 0) / slots.size,
+          )
+        : null;
+    if (isOwn || slots.size > 0) {
+      writeCell(blockWs, gradeBlock.generalAverageRow, FINAL_COL, average);
+    } else {
+      // Untouched grade blocks stay blank (as the form is filled by hand), but
+      // the template pre-prints a 100 average there which must not print as if
+      // the learner had earned it.
+      writeCell(blockWs, gradeBlock.generalAverageRow, FINAL_COL, null);
+    }
   }
 
   // Applied last so the print area and scale cover the filled content.
@@ -822,15 +862,27 @@ function writeShsHeaders(
   ws: Worksheet,
   sheet: ShsRecordSheet,
   learner: Sf10TemplateLearner,
+  options?: { enrollment?: boolean },
 ): void {
+  const enrollment = options?.enrollment !== false;
   for (const block of sheet.semesters) {
     writeCell(ws, block.headerRow, SHS_HEADER_CELLS.school, SCHOOL_NAME);
     writeCell(ws, block.headerRow, SHS_HEADER_CELLS.schoolId, SCHOOL_ID);
     writeCell(ws, block.headerRow, SHS_HEADER_CELLS.gradeLevel, sheet.gradeNumber);
-    writeCell(ws, block.headerRow, SHS_HEADER_CELLS.schoolYear, learner.schoolYear);
+    writeCell(
+      ws,
+      block.headerRow,
+      SHS_HEADER_CELLS.schoolYear,
+      enrollment ? learner.schoolYear : null,
+    );
     writeCell(ws, block.headerRow, SHS_HEADER_CELLS.semester, block.semester);
     writeCell(ws, block.trackRow, SHS_HEADER_CELLS.track, null);
-    writeCell(ws, block.trackRow, SHS_HEADER_CELLS.section, learner.section);
+    writeCell(
+      ws,
+      block.trackRow,
+      SHS_HEADER_CELLS.section,
+      enrollment ? learner.section : null,
+    );
   }
 }
 
@@ -1207,14 +1259,39 @@ export async function fillShsSf10Template(input: Sf10TemplateInput): Promise<Buf
 
   clearShsSheet(ws, own);
   clearShsSheet(otherWs, other);
-  writeShsHeaders(ws, own, L);
 
-  // Zentra runs trimesters: terms 1–2 are the first semester, term 3 the
-  // second. Q4 is always blank on a trimestral record.
-  const firstSem = input.rows.filter((r) => r.quarters[0] != null || r.quarters[1] != null);
-  const secondSem = input.rows.filter((r) => r.quarters[2] != null || r.quarters[3] != null);
-  writeShsSemester(ws, own.semesters[0], firstSem, 0);
-  writeShsSemester(ws, own.semesters[1], secondSem, 2);
+  // Rows carry their own grade: the current grade writes the full enrollment
+  // header, while a previous grade's rows (G11 on the BACK sheet when filling
+  // G12) keep their grade block without the current section/school year.
+  const rowsByGrade = new Map<string, Sf10TemplateSubjectRow[]>();
+  for (const row of input.rows) {
+    const key = normalizeGradeKey(row.gradeLevel) ?? gradeKey;
+    if (!SHS_RECORD_SHEETS[key]) continue;
+    const list = rowsByGrade.get(key) ?? [];
+    list.push(row);
+    rowsByGrade.set(key, list);
+  }
+
+  const writeGradeSheet = (
+    sheetWs: Worksheet,
+    recordSheet: ShsRecordSheet,
+    rows: Sf10TemplateSubjectRow[],
+    enrollment: boolean,
+  ) => {
+    if (enrollment || rows.length > 0) {
+      writeShsHeaders(sheetWs, recordSheet, L, { enrollment });
+    }
+    // Zentra runs trimesters: terms 1–2 are the first semester, term 3 the
+    // second. Q4 is always blank on a trimestral record.
+    const firstSem = rows.filter((r) => r.quarters[0] != null || r.quarters[1] != null);
+    const secondSem = rows.filter((r) => r.quarters[2] != null || r.quarters[3] != null);
+    writeShsSemester(sheetWs, recordSheet.semesters[0], firstSem, 0);
+    writeShsSemester(sheetWs, recordSheet.semesters[1], secondSem, 2);
+  };
+
+  writeGradeSheet(ws, own, rowsByGrade.get(gradeKey) ?? [], true);
+  const otherKey = gradeKey === "G11" ? "G12" : "G11";
+  writeGradeSheet(otherWs, other, rowsByGrade.get(otherKey) ?? [], false);
 
   // One width, one scale and one page per record sheet; the print areas keep
   // the workbook's stray helper cells off the paper.

@@ -17,6 +17,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 import { logger } from "../../lib/pino.js";
@@ -91,6 +92,55 @@ async function sharedProfile(): Promise<string> {
   return sharedProfileDir;
 }
 
+/**
+ * Bundled template fonts. The SF10 workbook uses Calibri and Arial Narrow; when
+ * a Linux host does not have those (or their metric-compatible replacements
+ * installed and aliased), LibreOffice falls back to Liberation Mono and the
+ * whole form prints in a wide monospace face that clips every label. The fonts
+ * under `assets/fonts` are Carlito (metric-compatible with Calibri) and
+ * Liberation Sans Narrow (metric-compatible with Arial Narrow); this fontconfig
+ * file puts them first and aliases the template family names to them, so the
+ * conversion is independent of what the host has installed.
+ */
+const BUNDLED_FONTS_DIR = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "assets",
+  "fonts",
+);
+
+let fontConfigPath: string | null = null;
+
+async function fontConfigEnv(): Promise<NodeJS.ProcessEnv> {
+  if (process.platform === "win32") return process.env;
+  if (!fontConfigPath) {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "zentra-sf10-fonts-"));
+    fontConfigPath = path.join(dir, "fonts.conf");
+    const cacheDir = path.join(dir, "cache");
+    const escape = (value: string) =>
+      value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const conf = `<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <dir>${escape(BUNDLED_FONTS_DIR)}</dir>
+  <dir>/usr/share/fonts</dir>
+  <dir>/usr/local/share/fonts</dir>
+  <dir>/usr/X11R6/lib/X11/fonts</dir>
+  <cachedir>${escape(cacheDir)}</cachedir>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Calibri</string></test>
+    <edit name="family" mode="assign" binding="same"><string>Carlito</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Arial Narrow</string></test>
+    <edit name="family" mode="assign" binding="same"><string>Liberation Sans Narrow</string></edit>
+  </match>
+</fontconfig>
+`;
+    await writeFile(fontConfigPath, conf, "utf8");
+  }
+  return { ...process.env, FONTCONFIG_FILE: fontConfigPath };
+}
+
 function enqueue<T>(job: () => Promise<T>): Promise<T> {
   const run = queue.then(job, job);
   queue = run.then(
@@ -147,6 +197,7 @@ export async function convertXlsxToPdf(xlsx: Buffer): Promise<Buffer | null> {
     if (raced) return raced;
     const dir = await mkdtemp(path.join(os.tmpdir(), "zentra-sf10-pdf-"));
     const profile = await sharedProfile();
+    const env = await fontConfigEnv();
     try {
       const input = path.join(dir, "sf10.xlsx");
       const output = path.join(dir, "sf10.pdf");
@@ -166,7 +217,7 @@ export async function convertXlsxToPdf(xlsx: Buffer): Promise<Buffer | null> {
           dir,
           input,
         ],
-        { timeout: CONVERT_TIMEOUT_MS, windowsHide: true },
+        { timeout: CONVERT_TIMEOUT_MS, windowsHide: true, env },
       );
 
       if (!(await waitForFile(output, OUTPUT_WAIT_MS))) {

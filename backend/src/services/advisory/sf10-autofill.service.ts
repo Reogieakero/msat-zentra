@@ -16,7 +16,12 @@ import {
   createAutoPopulatedRecord,
   type OcrSubjectPayload,
 } from "../sf10/records.service.js";
-import { fillSf10Template, fillShsSf10Template, renderSf10Pdf } from "../sf10/template-file.service.js";
+import {
+  fillSf10Template,
+  fillShsSf10Template,
+  renderSf10Pdf,
+  type Sf10TemplateSubjectRow,
+} from "../sf10/template-file.service.js";
 import type { Sf10Context } from "../sf10/sf10.types.js";
 
 export interface GradeFact {
@@ -572,11 +577,69 @@ export async function getPreview(
  * Fill the school's SF10 template with the learner's auto-fill rows. The JHS
  * book covers Grades 7–10, the Strengthened SHS book Grades 11–12.
  */
+/** Current-grade auto-fill rows mapped to the template's row shape. */
+function currentTemplateRows(
+  rows: AutofillRow[],
+  grade: string,
+): Sf10TemplateSubjectRow[] {
+  return rows.map((r) => ({
+    subject: r.subject,
+    quarters: r.quarters,
+    rating: r.rating,
+    remarks: r.remarks,
+    category: r.category,
+    gradeLevel: grade,
+  }));
+}
+
+/**
+ * Everything the rendered form must print: the previous grades already on the
+ * record plus this run's current-grade rows. Mirrors the merge in
+ * `applyAutoFilledSubjects` — prior rows of the same grade are replaced by the
+ * current locked grades (by normalized subject name), every other row is kept —
+ * so the printed SF10 matches the stored subject payload instead of replacing
+ * earlier years with a blank template block.
+ */
+async function mergedTemplateRows(
+  recordId: string | null,
+  grade: string,
+  rows: AutofillRow[],
+): Promise<Sf10TemplateSubjectRow[]> {
+  const current = currentTemplateRows(rows, grade);
+  if (!recordId) return current;
+  const record = await prisma.sf10Record.findUnique({
+    where: { id: recordId },
+    select: { ocrExtractedData: true },
+  });
+  const payload = record?.ocrExtractedData as unknown as { subjects?: OcrSubjectPayload[] } | null;
+  const prior = Array.isArray(payload?.subjects) ? payload.subjects : [];
+  const currentNorms = new Set(rows.map((r) => r.norm));
+  const kept: Sf10TemplateSubjectRow[] = [];
+  for (const s of prior) {
+    const sameGrade = (s.gradeLevel ?? null) === grade;
+    if (sameGrade && currentNorms.has(s.norm)) continue;
+    const rating = s.rating ?? s.grade ?? null;
+    if (rating == null || !Number.isFinite(rating)) continue;
+    const quarters =
+      Array.isArray(s.quarters) && s.quarters.length > 0
+        ? ([0, 1, 2, 3].map((i) => s.quarters?.[i] ?? null) as Array<number | null>)
+        : ([rating, null, null, null] as Array<number | null>);
+    kept.push({
+      subject: s.rawName || s.norm,
+      quarters,
+      rating: Math.round(rating),
+      remarks: s.remarks === "FAILED" || rating < 75 ? "FAILED" : "PASSED",
+      gradeLevel: s.gradeLevel ?? grade,
+    });
+  }
+  return [...kept, ...current];
+}
+
 async function renderTemplateWorkbook(
   learner: SectionLearner,
   ctx: SectionContext,
   grade: string,
-  rows: AutofillRow[],
+  rows: Sf10TemplateSubjectRow[],
   adviserName: string | null,
 ): Promise<Buffer> {
   const fill = (GRADE_BAND_7_10 as string[]).includes(grade)
@@ -599,6 +662,7 @@ async function renderTemplateWorkbook(
       rating: r.rating,
       remarks: r.remarks,
       category: r.category,
+      gradeLevel: r.gradeLevel ?? grade,
     })),
   });
 }
@@ -615,7 +679,7 @@ async function renderTemplateFiles(
   learner: SectionLearner,
   ctx: SectionContext,
   grade: string,
-  rows: AutofillRow[],
+  rows: Sf10TemplateSubjectRow[],
   adviserName: string | null,
 ): Promise<{ pdf: Buffer; xlsx: Buffer }> {
   const workbook = await renderTemplateWorkbook(learner, ctx, grade, rows, adviserName);
@@ -643,7 +707,7 @@ async function createRecordForLearner(
     learner,
     ctx,
     grade,
-    student.rows,
+    currentTemplateRows(student.rows, grade),
     adviserName,
   );
   const [fileUrl, xlsxUrl] = await Promise.all([
@@ -728,6 +792,13 @@ export async function runAutofill(
         generatedFileUrl = created.fileUrl;
         generatedXlsxUrl = created.xlsxUrl;
       } else {
+        // Previous grades already on the record print beside this year's rows,
+        // so an auto-fill keeps the learner's earlier SF10 years intact.
+        const renderRows = await mergedTemplateRows(
+          recordId,
+          student.gradeLevel,
+          student.rows,
+        );
         // Every auto-fill version files the real DepEd form — PDF and
         // spreadsheet, built from the current template — so the drawer's
         // Preview shows the school's form even when the stored upload is a
@@ -738,7 +809,7 @@ export async function runAutofill(
             learner,
             section,
             student.gradeLevel,
-            student.rows,
+            renderRows,
             await resolveAdviserName(),
           );
       }
@@ -895,11 +966,12 @@ export async function generateTemplateFile(
     select: { fullName: true },
   });
 
+  const renderRows = await mergedTemplateRows(student.recordId, grade, student.rows);
   const filledWorkbook = await renderTemplateWorkbook(
     learner,
     section,
     grade,
-    student.rows,
+    renderRows,
     adviser?.fullName ?? null,
   );
 
