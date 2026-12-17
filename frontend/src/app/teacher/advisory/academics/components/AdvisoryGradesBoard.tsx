@@ -2,7 +2,6 @@
 
 import { BookOpen, KanbanSquare } from "lucide-react";
 import { GlassCard } from "@/components/ui/glass-card";
-import { Pill } from "@/components/ui/pill";
 import boardStyles from "../../list/components/advisory-insight-board.module.css";
 import type { AdviseeRow } from "@/services/teacher/advisory.types";
 
@@ -36,13 +35,6 @@ export function academicRiskOf(
   const average = generalAverageOf(student, subjects);
   if (average === null) return null;
   return average < 75 ? "Moderate" : "Low";
-}
-
-function gradeTone(value: number | null): "neutral" | "green" | "amber" | "red" {
-  if (value === null) return "neutral";
-  if (value >= 90) return "green";
-  if (value >= 80) return "amber";
-  return "red";
 }
 
 /**
@@ -136,64 +128,50 @@ export function AdvisoryGradesBoard({
         {subjects.length === 0 ? (
           <p className={boardStyles.empty}>No subjects linked to this section yet.</p>
         ) : (
-          <ul className={boardStyles.cardGrid} key={student.studentId}>
+          <ul className={boardStyles.dataList} key={student.studentId}>
+            <li className={boardStyles.dataListHead} aria-hidden>
+              <span>Subject</span>
+              <span>Code</span>
+              <span className="text-right">Live average</span>
+              <span className="text-right">Source</span>
+            </li>
             {subjects.map((subject) => {
               const value = gradeOf(student, subject.name);
               const connected = value !== null;
               return (
-                <li key={subject.name} className="min-w-0">
-                  <section
-                    className={`${boardStyles.lane} ${boardStyles.laneFlat}`}
-                    aria-label={`${subject.name} grade lane`}
+                <li
+                  key={subject.name}
+                  className={boardStyles.dataRow}
+                  aria-label={
+                    connected
+                      ? `${subject.name} live average ${value.toFixed(1)}`
+                      : `${subject.name}: not connected`
+                  }
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className={boardStyles.colIcon} aria-hidden>
+                      <BookOpen size={18} />
+                    </span>
+                    <span
+                      className="block truncate text-[13px] font-semibold text-foreground"
+                      title={subject.name}
+                    >
+                      {subject.name}
+                    </span>
+                  </span>
+                  <span className="truncate text-[12px] font-medium text-muted-foreground" title={subject.code}>
+                    {subject.code}
+                  </span>
+                  <span
+                    className={`text-right text-[13px] font-semibold tabular-nums ${
+                      connected ? "text-foreground" : "text-muted-foreground"
+                    }`}
                   >
-                    <header className={boardStyles.colHead}>
-                      <span className={boardStyles.colIcon} aria-hidden>
-                        <BookOpen size={18} />
-                      </span>
-                      <h4 className={boardStyles.colTitle} title={subject.name}>
-                        {subject.name}
-                      </h4>
-                      <Pill tone={gradeTone(value)} label="Subject code">
-                        {subject.code}
-                      </Pill>
-                    </header>
-                    <ul className={boardStyles.laneBody}>
-                      <li
-                        className={boardStyles.kCard}
-                        aria-label={
-                          connected
-                            ? `${subject.name} live average ${value.toFixed(1)}`
-                            : `${subject.name}: not connected`
-                        }
-                      >
-                        <p className={boardStyles.kLabel}>Live average</p>
-                        <div className={boardStyles.kBottom}>
-                          <p className={boardStyles.kTitle}>
-                            {connected ? "Overall for this subject" : "Not connected"}
-                          </p>
-                          <p
-                            className={`${boardStyles.kBig} ${
-                              connected ? "" : "text-muted-foreground"
-                            }`}
-                          >
-                            {connected ? (
-                              <>
-                                {value.toFixed(1)}
-                                <span className={boardStyles.kUnit}>avg</span>
-                              </>
-                            ) : (
-                              "—"
-                            )}
-                          </p>
-                        </div>
-                        <p className={boardStyles.cardMeta}>
-                          {connected
-                            ? "Live average of recorded scores"
-                            : "No grade data shared by the subject teacher yet"}
-                        </p>
-                      </li>
-                    </ul>
-                  </section>
+                    {connected ? value.toFixed(1) : "—"}
+                  </span>
+                  <span className="text-right text-[12px] text-muted-foreground">
+                    {connected ? "Live average of recorded scores" : "Not connected"}
+                  </span>
                 </li>
               );
             })}

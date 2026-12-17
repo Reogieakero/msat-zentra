@@ -1,5 +1,6 @@
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
+import type { GradeLevel } from "../../generated/prisma/client.js";
 import { writeAudit } from "../../lib/audit.js";
 import { invalidateTags } from "../../lib/cache.js";
 import { CACHE_TAGS } from "../../lib/cacheTags.js";
@@ -80,6 +81,72 @@ async function resolveSection(
   return { section, sections };
 }
 
+interface SubjectOption {
+  id: string;
+  name: string;
+  code: string;
+}
+
+/**
+ * Subjects the adviser can tag a module with: the section's offered subjects
+ * for the selected term (teacher assignments + scheduled timetable entries),
+ * falling back to the grade-level catalog when the section has no timetable
+ * or assignment rows yet.
+ */
+async function sectionSubjectOptions(
+  sectionId: string,
+  termId: string | null,
+  gradeLevel: string,
+): Promise<SubjectOption[]> {
+  const [assigned, scheduled] = await Promise.all([
+    termId
+      ? prisma.teacherSubjectAssignment.findMany({
+          where: { sectionId, termId },
+          select: { subject: { select: { id: true, name: true, code: true } } },
+        })
+      : Promise.resolve([] as { subject: SubjectOption }[]),
+    termId
+      ? prisma.sectionTimetableEntry.findMany({
+          where: { sectionId, termId, status: { in: ["APPROVED", "SUBMITTED"] } },
+          select: { subject: { select: { id: true, name: true, code: true } } },
+          distinct: ["subjectId"],
+        })
+      : Promise.resolve([] as { subject: SubjectOption }[]),
+  ]);
+  const byId = new Map<string, SubjectOption>();
+  for (const row of [...assigned, ...scheduled]) {
+    if (!byId.has(row.subject.id)) byId.set(row.subject.id, row.subject);
+  }
+  if (byId.size === 0) {
+    const catalog = await prisma.subject.findMany({
+      where: { gradeLevel: gradeLevel as GradeLevel },
+      select: { id: true, name: true, code: true },
+      orderBy: { name: "asc" },
+    });
+    for (const subject of catalog) byId.set(subject.id, subject);
+  }
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+async function resolveSubjectFor(
+  input: string | null | undefined,
+  sectionId: string,
+  termId: string | null,
+  gradeLevel: string,
+): Promise<string | null> {
+  const subjectId = input?.trim() || null;
+  if (!subjectId) return null;
+  const options = await sectionSubjectOptions(sectionId, termId, gradeLevel);
+  if (!options.some((s) => s.id === subjectId)) {
+    throw new AppError(
+      400,
+      "SUBJECT_NOT_IN_SECTION",
+      "Pick a subject offered to this section",
+    );
+  }
+  return subjectId;
+}
+
 /**
  * Learners in the section. `admOnly` narrows to learners with an ADM case
  * (accounts only — an ADM profile requires a real student account).
@@ -132,14 +199,16 @@ export async function listModules(
   query: { page: number; pageSize: number; sectionId?: string; status?: ModuleStatus },
 ) {
   const { section, sections } = await resolveSection(ctx, query.sectionId);
-  const [modules, admLearners] = await Promise.all([
+  const [modules, admLearners, subjects] = await Promise.all([
     prisma.advisoryModule.findMany({
       // Modules belong to the term they were released in; the desk follows the
       // teacher's selected term.
       where: { sectionId: section.id, termId: ctx.termId },
+      include: { subject: { select: { id: true, name: true, code: true } } },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     }),
     sectionLearners(section.id, true),
+    sectionSubjectOptions(section.id, ctx.termId, section.gradeLevel),
   ]);
   const moduleIds = modules.map((m) => m.id);
   const submittedCounts =
@@ -162,6 +231,9 @@ export async function listModules(
       id: m.id,
       kind: m.kind,
       moduleName: m.moduleName,
+      subjectId: m.subjectId,
+      subjectName: m.subject?.name ?? null,
+      subjectCode: m.subject?.code ?? null,
       moduleUrl: m.moduleUrl,
       description: m.description,
       releaseDate: iso(m.releaseDate),
@@ -187,6 +259,7 @@ export async function listModules(
   return {
     section,
     sections,
+    subjects,
     counts,
     ...paginated(filtered.slice(start, start + query.pageSize), filtered.length, safePage, query.pageSize),
   };
@@ -250,6 +323,7 @@ export async function getModuleSubmissions(
       id: module.id,
       kind: module.kind,
       moduleName: module.moduleName,
+      subjectId: module.subjectId,
       moduleUrl: module.moduleUrl,
       releaseDate: iso(module.releaseDate),
       dueDate: iso(module.dueDate),
@@ -281,12 +355,19 @@ export async function createModule(
     sectionId?: string;
     kind?: "general" | "adm";
     moduleName: string;
+    subjectId?: string | null;
     moduleUrl?: string | null;
     description?: string | null;
     dueDate?: string | null;
   },
 ) {
   const { section } = await resolveSection(ctx, input.sectionId);
+  const subjectId = await resolveSubjectFor(
+    input.subjectId,
+    section.id,
+    ctx.termId,
+    section.gradeLevel,
+  );
   const moduleUrl = input.moduleUrl?.trim() || null;
   const now = new Date();
 
@@ -296,6 +377,7 @@ export async function createModule(
       termId: ctx.termId,
       kind: input.kind ?? "general",
       moduleName: input.moduleName.trim(),
+      subjectId,
       moduleUrl,
       description: input.description?.trim() || null,
       // Posting the link releases the module; the date is never typed by hand.
@@ -314,6 +396,7 @@ export async function createModule(
     newValue: {
       kind: created.kind,
       moduleName: created.moduleName,
+      subjectId: created.subjectId,
       moduleUrl: created.moduleUrl,
       dueDate: iso(created.dueDate),
     },
@@ -328,6 +411,7 @@ export async function updateModule(
   moduleId: string,
   input: {
     moduleName?: string;
+    subjectId?: string | null;
     moduleUrl?: string | null;
     description?: string | null;
     dueDate?: string | null;
@@ -339,11 +423,21 @@ export async function updateModule(
     input.moduleUrl === undefined
       ? module.moduleUrl
       : input.moduleUrl?.trim() || null;
+  const subjectId =
+    input.subjectId === undefined
+      ? module.subjectId
+      : await resolveSubjectFor(
+          input.subjectId,
+          module.sectionId,
+          module.termId ?? ctx.termId,
+          (await resolveSection(ctx, module.sectionId)).section.gradeLevel,
+        );
 
   const updated = await prisma.advisoryModule.update({
     where: { id: module.id },
     data: {
       ...(input.moduleName !== undefined ? { moduleName: input.moduleName.trim() } : {}),
+      ...(input.subjectId !== undefined ? { subjectId } : {}),
       ...(urlTouched ? { moduleUrl: nextUrl } : {}),
       ...(input.description !== undefined
         ? { description: input.description?.trim() || null }
@@ -362,8 +456,8 @@ export async function updateModule(
     sourceTable: "advisory_modules",
     sourceId: module.id,
     reason: `Module updated: ${updated.moduleName}`,
-    oldValue: { moduleName: module.moduleName, moduleUrl: module.moduleUrl, dueDate: iso(module.dueDate) },
-    newValue: { moduleName: updated.moduleName, moduleUrl: updated.moduleUrl, dueDate: iso(updated.dueDate) },
+    oldValue: { moduleName: module.moduleName, subjectId: module.subjectId, moduleUrl: module.moduleUrl, dueDate: iso(module.dueDate) },
+    newValue: { moduleName: updated.moduleName, subjectId: updated.subjectId, moduleUrl: updated.moduleUrl, dueDate: iso(updated.dueDate) },
   });
   await invalidateTags([...MODULE_TAGS]);
 

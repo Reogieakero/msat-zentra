@@ -16,7 +16,7 @@ import {
 import menuStyles from "@/app/teacher/classes/components/timetable-menu.module.css";
 
 export const CATEGORY_COLORS: Record<string, string> = {
-  // Display label used by the Bama chat cards ("Anecdotal" = behavioral).
+  // Display label used by the Bama chat cards ("Other" = behavioral).
   anecdotal: "#f59e0b",
   behavioral: "#f59e0b",
   bullying: "#ef4444",
@@ -117,11 +117,11 @@ export function getLegendEntries(variant: LegendVariant): LegendEntry[] {
     ];
   }
   return [
-    { key: "behavioral", label: "Anecdotal", hint: "Conduct and classroom behavior", tone: "amber" },
     { key: "bullying", label: "Bullying", hint: "Peer conflict and bullying", tone: "red" },
     { key: "academic", label: "Academic", hint: "Learning and performance", tone: "blue" },
     { key: "attendance", label: "Attendance", hint: "Absences and tardiness", tone: "green" },
     { key: "health", label: "Health", hint: "Wellness and clinic notes", tone: "violet" },
+    { key: "behavioral", label: "Other", hint: "Other classroom observations", tone: "amber" },
   ];
 }
 

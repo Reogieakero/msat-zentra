@@ -18,6 +18,12 @@ export interface AdvisoryModuleSection {
   gradeLevel: string;
 }
 
+export interface AdvisoryModuleSubject {
+  id: string;
+  name: string;
+  code: string;
+}
+
 export interface ModuleStatusCounts {
   all: number;
   submitted: number;
@@ -29,6 +35,9 @@ export interface AdvisoryModuleRow {
   id: string;
   kind: AdvisoryModuleKind;
   moduleName: string;
+  subjectId: string | null;
+  subjectName: string | null;
+  subjectCode: string | null;
   moduleUrl: string | null;
   description: string | null;
   releaseDate: string | null;
@@ -45,6 +54,7 @@ export interface AdvisoryModuleRow {
 export type AdvisoryModulesResponse = PaginatedEnvelope<AdvisoryModuleRow> & {
   section: AdvisoryModuleSection;
   sections: AdvisoryModuleSection[];
+  subjects: AdvisoryModuleSubject[];
   counts: ModuleStatusCounts;
 };
 
@@ -84,6 +94,7 @@ export type AdvisorySubmissionsResponse = PaginatedEnvelope<AdvisorySubmissionRo
 export interface AdvisoryModulePayload {
   moduleName?: string;
   kind?: AdvisoryModuleKind;
+  subjectId?: string | null;
   moduleUrl?: string | null;
   description?: string | null;
   dueDate?: string | null;
@@ -343,10 +354,14 @@ export function useCreateAdvisoryModule() {
       const kind = payload.kind ?? "general";
       const now = new Date().toISOString();
       const status: AdvisoryModuleStatus = kind === "general" ? "posted" : "pending";
+      const subject = sample?.subjects.find((s) => s.id === payload.subjectId) ?? null;
       const optimistic: AdvisoryModuleRow = {
         id: `optimistic-${now}`,
         kind,
         moduleName: payload.moduleName?.trim() || "Untitled module",
+        subjectId: payload.subjectId ?? null,
+        subjectName: subject?.name ?? null,
+        subjectCode: subject?.code ?? null,
         moduleUrl: payload.moduleUrl ?? null,
         description: payload.description ?? null,
         releaseDate: payload.moduleUrl ? now : null,
@@ -396,6 +411,12 @@ export function useUpdateAdvisoryModule() {
     onMutate: async ({ moduleId, payload }) => {
       const snapshots = await snapshotModuleLists(qc);
       const now = new Date().toISOString();
+      const subject =
+        payload.subjectId !== undefined
+          ? (snapshots
+              .flatMap((s) => s.data?.subjects ?? [])
+              .find((s) => s.id === payload.subjectId) ?? null)
+          : null;
       patchModuleLists(qc, (data) => ({
         ...data,
         data: data.data.map((row) =>
@@ -403,6 +424,13 @@ export function useUpdateAdvisoryModule() {
             ? {
                 ...row,
                 ...(payload.moduleName !== undefined ? { moduleName: payload.moduleName } : {}),
+                ...(payload.subjectId !== undefined
+                  ? {
+                      subjectId: payload.subjectId,
+                      subjectName: subject?.name ?? null,
+                      subjectCode: subject?.code ?? null,
+                    }
+                  : {}),
                 ...(payload.moduleUrl !== undefined ? { moduleUrl: payload.moduleUrl } : {}),
                 ...(payload.description !== undefined ? { description: payload.description } : {}),
                 ...(payload.dueDate !== undefined ? { dueDate: payload.dueDate } : {}),

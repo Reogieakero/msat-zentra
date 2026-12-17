@@ -30,6 +30,7 @@ export type AdvisoryModuleMinAggregateOutputType = {
   termId: string | null
   kind: $Enums.AdvisoryModuleKind | null
   moduleName: string | null
+  subjectId: string | null
   moduleUrl: string | null
   description: string | null
   releaseDate: Date | null
@@ -45,6 +46,7 @@ export type AdvisoryModuleMaxAggregateOutputType = {
   termId: string | null
   kind: $Enums.AdvisoryModuleKind | null
   moduleName: string | null
+  subjectId: string | null
   moduleUrl: string | null
   description: string | null
   releaseDate: Date | null
@@ -60,6 +62,7 @@ export type AdvisoryModuleCountAggregateOutputType = {
   termId: number
   kind: number
   moduleName: number
+  subjectId: number
   moduleUrl: number
   description: number
   releaseDate: number
@@ -77,6 +80,7 @@ export type AdvisoryModuleMinAggregateInputType = {
   termId?: true
   kind?: true
   moduleName?: true
+  subjectId?: true
   moduleUrl?: true
   description?: true
   releaseDate?: true
@@ -92,6 +96,7 @@ export type AdvisoryModuleMaxAggregateInputType = {
   termId?: true
   kind?: true
   moduleName?: true
+  subjectId?: true
   moduleUrl?: true
   description?: true
   releaseDate?: true
@@ -107,6 +112,7 @@ export type AdvisoryModuleCountAggregateInputType = {
   termId?: true
   kind?: true
   moduleName?: true
+  subjectId?: true
   moduleUrl?: true
   description?: true
   releaseDate?: true
@@ -195,6 +201,7 @@ export type AdvisoryModuleGroupByOutputType = {
   termId: string | null
   kind: $Enums.AdvisoryModuleKind
   moduleName: string
+  subjectId: string | null
   moduleUrl: string | null
   description: string | null
   releaseDate: Date | null
@@ -231,6 +238,7 @@ export type AdvisoryModuleWhereInput = {
   termId?: Prisma.StringNullableFilter<"AdvisoryModule"> | string | null
   kind?: Prisma.EnumAdvisoryModuleKindFilter<"AdvisoryModule"> | $Enums.AdvisoryModuleKind
   moduleName?: Prisma.StringFilter<"AdvisoryModule"> | string
+  subjectId?: Prisma.StringNullableFilter<"AdvisoryModule"> | string | null
   moduleUrl?: Prisma.StringNullableFilter<"AdvisoryModule"> | string | null
   description?: Prisma.StringNullableFilter<"AdvisoryModule"> | string | null
   releaseDate?: Prisma.DateTimeNullableFilter<"AdvisoryModule"> | Date | string | null
@@ -239,6 +247,7 @@ export type AdvisoryModuleWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"AdvisoryModule"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"AdvisoryModule"> | Date | string
   section?: Prisma.XOR<Prisma.SectionScalarRelationFilter, Prisma.SectionWhereInput>
+  subject?: Prisma.XOR<Prisma.SubjectNullableScalarRelationFilter, Prisma.SubjectWhereInput> | null
   term?: Prisma.XOR<Prisma.TermNullableScalarRelationFilter, Prisma.TermWhereInput> | null
   creator?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   submissions?: Prisma.AdvisoryModuleSubmissionListRelationFilter
@@ -250,6 +259,7 @@ export type AdvisoryModuleOrderByWithRelationInput = {
   termId?: Prisma.SortOrderInput | Prisma.SortOrder
   kind?: Prisma.SortOrder
   moduleName?: Prisma.SortOrder
+  subjectId?: Prisma.SortOrderInput | Prisma.SortOrder
   moduleUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   releaseDate?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -258,6 +268,7 @@ export type AdvisoryModuleOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   section?: Prisma.SectionOrderByWithRelationInput
+  subject?: Prisma.SubjectOrderByWithRelationInput
   term?: Prisma.TermOrderByWithRelationInput
   creator?: Prisma.UserOrderByWithRelationInput
   submissions?: Prisma.AdvisoryModuleSubmissionOrderByRelationAggregateInput
@@ -272,6 +283,7 @@ export type AdvisoryModuleWhereUniqueInput = Prisma.AtLeast<{
   termId?: Prisma.StringNullableFilter<"AdvisoryModule"> | string | null
   kind?: Prisma.EnumAdvisoryModuleKindFilter<"AdvisoryModule"> | $Enums.AdvisoryModuleKind
   moduleName?: Prisma.StringFilter<"AdvisoryModule"> | string
+  subjectId?: Prisma.StringNullableFilter<"AdvisoryModule"> | string | null
   moduleUrl?: Prisma.StringNullableFilter<"AdvisoryModule"> | string | null
   description?: Prisma.StringNullableFilter<"AdvisoryModule"> | string | null
   releaseDate?: Prisma.DateTimeNullableFilter<"AdvisoryModule"> | Date | string | null
@@ -280,6 +292,7 @@ export type AdvisoryModuleWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"AdvisoryModule"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"AdvisoryModule"> | Date | string
   section?: Prisma.XOR<Prisma.SectionScalarRelationFilter, Prisma.SectionWhereInput>
+  subject?: Prisma.XOR<Prisma.SubjectNullableScalarRelationFilter, Prisma.SubjectWhereInput> | null
   term?: Prisma.XOR<Prisma.TermNullableScalarRelationFilter, Prisma.TermWhereInput> | null
   creator?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   submissions?: Prisma.AdvisoryModuleSubmissionListRelationFilter
@@ -291,6 +304,7 @@ export type AdvisoryModuleOrderByWithAggregationInput = {
   termId?: Prisma.SortOrderInput | Prisma.SortOrder
   kind?: Prisma.SortOrder
   moduleName?: Prisma.SortOrder
+  subjectId?: Prisma.SortOrderInput | Prisma.SortOrder
   moduleUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   releaseDate?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -312,6 +326,7 @@ export type AdvisoryModuleScalarWhereWithAggregatesInput = {
   termId?: Prisma.StringNullableWithAggregatesFilter<"AdvisoryModule"> | string | null
   kind?: Prisma.EnumAdvisoryModuleKindWithAggregatesFilter<"AdvisoryModule"> | $Enums.AdvisoryModuleKind
   moduleName?: Prisma.StringWithAggregatesFilter<"AdvisoryModule"> | string
+  subjectId?: Prisma.StringNullableWithAggregatesFilter<"AdvisoryModule"> | string | null
   moduleUrl?: Prisma.StringNullableWithAggregatesFilter<"AdvisoryModule"> | string | null
   description?: Prisma.StringNullableWithAggregatesFilter<"AdvisoryModule"> | string | null
   releaseDate?: Prisma.DateTimeNullableWithAggregatesFilter<"AdvisoryModule"> | Date | string | null
@@ -332,6 +347,7 @@ export type AdvisoryModuleCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   section: Prisma.SectionCreateNestedOneWithoutAdvisoryModulesInput
+  subject?: Prisma.SubjectCreateNestedOneWithoutAdvisoryModulesInput
   term?: Prisma.TermCreateNestedOneWithoutAdvisoryModulesInput
   creator: Prisma.UserCreateNestedOneWithoutAdvisoryModulesInput
   submissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutModuleInput
@@ -343,6 +359,7 @@ export type AdvisoryModuleUncheckedCreateInput = {
   termId?: string | null
   kind?: $Enums.AdvisoryModuleKind
   moduleName: string
+  subjectId?: string | null
   moduleUrl?: string | null
   description?: string | null
   releaseDate?: Date | string | null
@@ -364,6 +381,7 @@ export type AdvisoryModuleUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   section?: Prisma.SectionUpdateOneRequiredWithoutAdvisoryModulesNestedInput
+  subject?: Prisma.SubjectUpdateOneWithoutAdvisoryModulesNestedInput
   term?: Prisma.TermUpdateOneWithoutAdvisoryModulesNestedInput
   creator?: Prisma.UserUpdateOneRequiredWithoutAdvisoryModulesNestedInput
   submissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutModuleNestedInput
@@ -375,6 +393,7 @@ export type AdvisoryModuleUncheckedUpdateInput = {
   termId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumAdvisoryModuleKindFieldUpdateOperationsInput | $Enums.AdvisoryModuleKind
   moduleName?: Prisma.StringFieldUpdateOperationsInput | string
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   moduleUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -391,6 +410,7 @@ export type AdvisoryModuleCreateManyInput = {
   termId?: string | null
   kind?: $Enums.AdvisoryModuleKind
   moduleName: string
+  subjectId?: string | null
   moduleUrl?: string | null
   description?: string | null
   releaseDate?: Date | string | null
@@ -418,6 +438,7 @@ export type AdvisoryModuleUncheckedUpdateManyInput = {
   termId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumAdvisoryModuleKindFieldUpdateOperationsInput | $Enums.AdvisoryModuleKind
   moduleName?: Prisma.StringFieldUpdateOperationsInput | string
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   moduleUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -443,6 +464,7 @@ export type AdvisoryModuleCountOrderByAggregateInput = {
   termId?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   moduleName?: Prisma.SortOrder
+  subjectId?: Prisma.SortOrder
   moduleUrl?: Prisma.SortOrder
   description?: Prisma.SortOrder
   releaseDate?: Prisma.SortOrder
@@ -458,6 +480,7 @@ export type AdvisoryModuleMaxOrderByAggregateInput = {
   termId?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   moduleName?: Prisma.SortOrder
+  subjectId?: Prisma.SortOrder
   moduleUrl?: Prisma.SortOrder
   description?: Prisma.SortOrder
   releaseDate?: Prisma.SortOrder
@@ -473,6 +496,7 @@ export type AdvisoryModuleMinOrderByAggregateInput = {
   termId?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   moduleName?: Prisma.SortOrder
+  subjectId?: Prisma.SortOrder
   moduleUrl?: Prisma.SortOrder
   description?: Prisma.SortOrder
   releaseDate?: Prisma.SortOrder
@@ -613,6 +637,48 @@ export type AdvisoryModuleUncheckedUpdateManyWithoutSectionNestedInput = {
   deleteMany?: Prisma.AdvisoryModuleScalarWhereInput | Prisma.AdvisoryModuleScalarWhereInput[]
 }
 
+export type AdvisoryModuleCreateNestedManyWithoutSubjectInput = {
+  create?: Prisma.XOR<Prisma.AdvisoryModuleCreateWithoutSubjectInput, Prisma.AdvisoryModuleUncheckedCreateWithoutSubjectInput> | Prisma.AdvisoryModuleCreateWithoutSubjectInput[] | Prisma.AdvisoryModuleUncheckedCreateWithoutSubjectInput[]
+  connectOrCreate?: Prisma.AdvisoryModuleCreateOrConnectWithoutSubjectInput | Prisma.AdvisoryModuleCreateOrConnectWithoutSubjectInput[]
+  createMany?: Prisma.AdvisoryModuleCreateManySubjectInputEnvelope
+  connect?: Prisma.AdvisoryModuleWhereUniqueInput | Prisma.AdvisoryModuleWhereUniqueInput[]
+}
+
+export type AdvisoryModuleUncheckedCreateNestedManyWithoutSubjectInput = {
+  create?: Prisma.XOR<Prisma.AdvisoryModuleCreateWithoutSubjectInput, Prisma.AdvisoryModuleUncheckedCreateWithoutSubjectInput> | Prisma.AdvisoryModuleCreateWithoutSubjectInput[] | Prisma.AdvisoryModuleUncheckedCreateWithoutSubjectInput[]
+  connectOrCreate?: Prisma.AdvisoryModuleCreateOrConnectWithoutSubjectInput | Prisma.AdvisoryModuleCreateOrConnectWithoutSubjectInput[]
+  createMany?: Prisma.AdvisoryModuleCreateManySubjectInputEnvelope
+  connect?: Prisma.AdvisoryModuleWhereUniqueInput | Prisma.AdvisoryModuleWhereUniqueInput[]
+}
+
+export type AdvisoryModuleUpdateManyWithoutSubjectNestedInput = {
+  create?: Prisma.XOR<Prisma.AdvisoryModuleCreateWithoutSubjectInput, Prisma.AdvisoryModuleUncheckedCreateWithoutSubjectInput> | Prisma.AdvisoryModuleCreateWithoutSubjectInput[] | Prisma.AdvisoryModuleUncheckedCreateWithoutSubjectInput[]
+  connectOrCreate?: Prisma.AdvisoryModuleCreateOrConnectWithoutSubjectInput | Prisma.AdvisoryModuleCreateOrConnectWithoutSubjectInput[]
+  upsert?: Prisma.AdvisoryModuleUpsertWithWhereUniqueWithoutSubjectInput | Prisma.AdvisoryModuleUpsertWithWhereUniqueWithoutSubjectInput[]
+  createMany?: Prisma.AdvisoryModuleCreateManySubjectInputEnvelope
+  set?: Prisma.AdvisoryModuleWhereUniqueInput | Prisma.AdvisoryModuleWhereUniqueInput[]
+  disconnect?: Prisma.AdvisoryModuleWhereUniqueInput | Prisma.AdvisoryModuleWhereUniqueInput[]
+  delete?: Prisma.AdvisoryModuleWhereUniqueInput | Prisma.AdvisoryModuleWhereUniqueInput[]
+  connect?: Prisma.AdvisoryModuleWhereUniqueInput | Prisma.AdvisoryModuleWhereUniqueInput[]
+  update?: Prisma.AdvisoryModuleUpdateWithWhereUniqueWithoutSubjectInput | Prisma.AdvisoryModuleUpdateWithWhereUniqueWithoutSubjectInput[]
+  updateMany?: Prisma.AdvisoryModuleUpdateManyWithWhereWithoutSubjectInput | Prisma.AdvisoryModuleUpdateManyWithWhereWithoutSubjectInput[]
+  deleteMany?: Prisma.AdvisoryModuleScalarWhereInput | Prisma.AdvisoryModuleScalarWhereInput[]
+}
+
+export type AdvisoryModuleUncheckedUpdateManyWithoutSubjectNestedInput = {
+  create?: Prisma.XOR<Prisma.AdvisoryModuleCreateWithoutSubjectInput, Prisma.AdvisoryModuleUncheckedCreateWithoutSubjectInput> | Prisma.AdvisoryModuleCreateWithoutSubjectInput[] | Prisma.AdvisoryModuleUncheckedCreateWithoutSubjectInput[]
+  connectOrCreate?: Prisma.AdvisoryModuleCreateOrConnectWithoutSubjectInput | Prisma.AdvisoryModuleCreateOrConnectWithoutSubjectInput[]
+  upsert?: Prisma.AdvisoryModuleUpsertWithWhereUniqueWithoutSubjectInput | Prisma.AdvisoryModuleUpsertWithWhereUniqueWithoutSubjectInput[]
+  createMany?: Prisma.AdvisoryModuleCreateManySubjectInputEnvelope
+  set?: Prisma.AdvisoryModuleWhereUniqueInput | Prisma.AdvisoryModuleWhereUniqueInput[]
+  disconnect?: Prisma.AdvisoryModuleWhereUniqueInput | Prisma.AdvisoryModuleWhereUniqueInput[]
+  delete?: Prisma.AdvisoryModuleWhereUniqueInput | Prisma.AdvisoryModuleWhereUniqueInput[]
+  connect?: Prisma.AdvisoryModuleWhereUniqueInput | Prisma.AdvisoryModuleWhereUniqueInput[]
+  update?: Prisma.AdvisoryModuleUpdateWithWhereUniqueWithoutSubjectInput | Prisma.AdvisoryModuleUpdateWithWhereUniqueWithoutSubjectInput[]
+  updateMany?: Prisma.AdvisoryModuleUpdateManyWithWhereWithoutSubjectInput | Prisma.AdvisoryModuleUpdateManyWithWhereWithoutSubjectInput[]
+  deleteMany?: Prisma.AdvisoryModuleScalarWhereInput | Prisma.AdvisoryModuleScalarWhereInput[]
+}
+
 export type EnumAdvisoryModuleKindFieldUpdateOperationsInput = {
   set?: $Enums.AdvisoryModuleKind
 }
@@ -642,6 +708,7 @@ export type AdvisoryModuleCreateWithoutCreatorInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   section: Prisma.SectionCreateNestedOneWithoutAdvisoryModulesInput
+  subject?: Prisma.SubjectCreateNestedOneWithoutAdvisoryModulesInput
   term?: Prisma.TermCreateNestedOneWithoutAdvisoryModulesInput
   submissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutModuleInput
 }
@@ -652,6 +719,7 @@ export type AdvisoryModuleUncheckedCreateWithoutCreatorInput = {
   termId?: string | null
   kind?: $Enums.AdvisoryModuleKind
   moduleName: string
+  subjectId?: string | null
   moduleUrl?: string | null
   description?: string | null
   releaseDate?: Date | string | null
@@ -696,6 +764,7 @@ export type AdvisoryModuleScalarWhereInput = {
   termId?: Prisma.StringNullableFilter<"AdvisoryModule"> | string | null
   kind?: Prisma.EnumAdvisoryModuleKindFilter<"AdvisoryModule"> | $Enums.AdvisoryModuleKind
   moduleName?: Prisma.StringFilter<"AdvisoryModule"> | string
+  subjectId?: Prisma.StringNullableFilter<"AdvisoryModule"> | string | null
   moduleUrl?: Prisma.StringNullableFilter<"AdvisoryModule"> | string | null
   description?: Prisma.StringNullableFilter<"AdvisoryModule"> | string | null
   releaseDate?: Prisma.DateTimeNullableFilter<"AdvisoryModule"> | Date | string | null
@@ -716,6 +785,7 @@ export type AdvisoryModuleCreateWithoutTermInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   section: Prisma.SectionCreateNestedOneWithoutAdvisoryModulesInput
+  subject?: Prisma.SubjectCreateNestedOneWithoutAdvisoryModulesInput
   creator: Prisma.UserCreateNestedOneWithoutAdvisoryModulesInput
   submissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutModuleInput
 }
@@ -725,6 +795,7 @@ export type AdvisoryModuleUncheckedCreateWithoutTermInput = {
   sectionId: string
   kind?: $Enums.AdvisoryModuleKind
   moduleName: string
+  subjectId?: string | null
   moduleUrl?: string | null
   description?: string | null
   releaseDate?: Date | string | null
@@ -771,6 +842,7 @@ export type AdvisoryModuleCreateWithoutSectionInput = {
   dueDate?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  subject?: Prisma.SubjectCreateNestedOneWithoutAdvisoryModulesInput
   term?: Prisma.TermCreateNestedOneWithoutAdvisoryModulesInput
   creator: Prisma.UserCreateNestedOneWithoutAdvisoryModulesInput
   submissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutModuleInput
@@ -781,6 +853,7 @@ export type AdvisoryModuleUncheckedCreateWithoutSectionInput = {
   termId?: string | null
   kind?: $Enums.AdvisoryModuleKind
   moduleName: string
+  subjectId?: string | null
   moduleUrl?: string | null
   description?: string | null
   releaseDate?: Date | string | null
@@ -817,7 +890,7 @@ export type AdvisoryModuleUpdateManyWithWhereWithoutSectionInput = {
   data: Prisma.XOR<Prisma.AdvisoryModuleUpdateManyMutationInput, Prisma.AdvisoryModuleUncheckedUpdateManyWithoutSectionInput>
 }
 
-export type AdvisoryModuleCreateWithoutSubmissionsInput = {
+export type AdvisoryModuleCreateWithoutSubjectInput = {
   id?: string
   kind?: $Enums.AdvisoryModuleKind
   moduleName: string
@@ -830,6 +903,65 @@ export type AdvisoryModuleCreateWithoutSubmissionsInput = {
   section: Prisma.SectionCreateNestedOneWithoutAdvisoryModulesInput
   term?: Prisma.TermCreateNestedOneWithoutAdvisoryModulesInput
   creator: Prisma.UserCreateNestedOneWithoutAdvisoryModulesInput
+  submissions?: Prisma.AdvisoryModuleSubmissionCreateNestedManyWithoutModuleInput
+}
+
+export type AdvisoryModuleUncheckedCreateWithoutSubjectInput = {
+  id?: string
+  sectionId: string
+  termId?: string | null
+  kind?: $Enums.AdvisoryModuleKind
+  moduleName: string
+  moduleUrl?: string | null
+  description?: string | null
+  releaseDate?: Date | string | null
+  dueDate?: Date | string | null
+  createdBy: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  submissions?: Prisma.AdvisoryModuleSubmissionUncheckedCreateNestedManyWithoutModuleInput
+}
+
+export type AdvisoryModuleCreateOrConnectWithoutSubjectInput = {
+  where: Prisma.AdvisoryModuleWhereUniqueInput
+  create: Prisma.XOR<Prisma.AdvisoryModuleCreateWithoutSubjectInput, Prisma.AdvisoryModuleUncheckedCreateWithoutSubjectInput>
+}
+
+export type AdvisoryModuleCreateManySubjectInputEnvelope = {
+  data: Prisma.AdvisoryModuleCreateManySubjectInput | Prisma.AdvisoryModuleCreateManySubjectInput[]
+  skipDuplicates?: boolean
+}
+
+export type AdvisoryModuleUpsertWithWhereUniqueWithoutSubjectInput = {
+  where: Prisma.AdvisoryModuleWhereUniqueInput
+  update: Prisma.XOR<Prisma.AdvisoryModuleUpdateWithoutSubjectInput, Prisma.AdvisoryModuleUncheckedUpdateWithoutSubjectInput>
+  create: Prisma.XOR<Prisma.AdvisoryModuleCreateWithoutSubjectInput, Prisma.AdvisoryModuleUncheckedCreateWithoutSubjectInput>
+}
+
+export type AdvisoryModuleUpdateWithWhereUniqueWithoutSubjectInput = {
+  where: Prisma.AdvisoryModuleWhereUniqueInput
+  data: Prisma.XOR<Prisma.AdvisoryModuleUpdateWithoutSubjectInput, Prisma.AdvisoryModuleUncheckedUpdateWithoutSubjectInput>
+}
+
+export type AdvisoryModuleUpdateManyWithWhereWithoutSubjectInput = {
+  where: Prisma.AdvisoryModuleScalarWhereInput
+  data: Prisma.XOR<Prisma.AdvisoryModuleUpdateManyMutationInput, Prisma.AdvisoryModuleUncheckedUpdateManyWithoutSubjectInput>
+}
+
+export type AdvisoryModuleCreateWithoutSubmissionsInput = {
+  id?: string
+  kind?: $Enums.AdvisoryModuleKind
+  moduleName: string
+  moduleUrl?: string | null
+  description?: string | null
+  releaseDate?: Date | string | null
+  dueDate?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  section: Prisma.SectionCreateNestedOneWithoutAdvisoryModulesInput
+  subject?: Prisma.SubjectCreateNestedOneWithoutAdvisoryModulesInput
+  term?: Prisma.TermCreateNestedOneWithoutAdvisoryModulesInput
+  creator: Prisma.UserCreateNestedOneWithoutAdvisoryModulesInput
 }
 
 export type AdvisoryModuleUncheckedCreateWithoutSubmissionsInput = {
@@ -838,6 +970,7 @@ export type AdvisoryModuleUncheckedCreateWithoutSubmissionsInput = {
   termId?: string | null
   kind?: $Enums.AdvisoryModuleKind
   moduleName: string
+  subjectId?: string | null
   moduleUrl?: string | null
   description?: string | null
   releaseDate?: Date | string | null
@@ -874,6 +1007,7 @@ export type AdvisoryModuleUpdateWithoutSubmissionsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   section?: Prisma.SectionUpdateOneRequiredWithoutAdvisoryModulesNestedInput
+  subject?: Prisma.SubjectUpdateOneWithoutAdvisoryModulesNestedInput
   term?: Prisma.TermUpdateOneWithoutAdvisoryModulesNestedInput
   creator?: Prisma.UserUpdateOneRequiredWithoutAdvisoryModulesNestedInput
 }
@@ -884,6 +1018,7 @@ export type AdvisoryModuleUncheckedUpdateWithoutSubmissionsInput = {
   termId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumAdvisoryModuleKindFieldUpdateOperationsInput | $Enums.AdvisoryModuleKind
   moduleName?: Prisma.StringFieldUpdateOperationsInput | string
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   moduleUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -899,6 +1034,7 @@ export type AdvisoryModuleCreateManyCreatorInput = {
   termId?: string | null
   kind?: $Enums.AdvisoryModuleKind
   moduleName: string
+  subjectId?: string | null
   moduleUrl?: string | null
   description?: string | null
   releaseDate?: Date | string | null
@@ -918,6 +1054,7 @@ export type AdvisoryModuleUpdateWithoutCreatorInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   section?: Prisma.SectionUpdateOneRequiredWithoutAdvisoryModulesNestedInput
+  subject?: Prisma.SubjectUpdateOneWithoutAdvisoryModulesNestedInput
   term?: Prisma.TermUpdateOneWithoutAdvisoryModulesNestedInput
   submissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutModuleNestedInput
 }
@@ -928,6 +1065,7 @@ export type AdvisoryModuleUncheckedUpdateWithoutCreatorInput = {
   termId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumAdvisoryModuleKindFieldUpdateOperationsInput | $Enums.AdvisoryModuleKind
   moduleName?: Prisma.StringFieldUpdateOperationsInput | string
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   moduleUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -943,6 +1081,7 @@ export type AdvisoryModuleUncheckedUpdateManyWithoutCreatorInput = {
   termId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumAdvisoryModuleKindFieldUpdateOperationsInput | $Enums.AdvisoryModuleKind
   moduleName?: Prisma.StringFieldUpdateOperationsInput | string
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   moduleUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -956,6 +1095,7 @@ export type AdvisoryModuleCreateManyTermInput = {
   sectionId: string
   kind?: $Enums.AdvisoryModuleKind
   moduleName: string
+  subjectId?: string | null
   moduleUrl?: string | null
   description?: string | null
   releaseDate?: Date | string | null
@@ -976,6 +1116,7 @@ export type AdvisoryModuleUpdateWithoutTermInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   section?: Prisma.SectionUpdateOneRequiredWithoutAdvisoryModulesNestedInput
+  subject?: Prisma.SubjectUpdateOneWithoutAdvisoryModulesNestedInput
   creator?: Prisma.UserUpdateOneRequiredWithoutAdvisoryModulesNestedInput
   submissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutModuleNestedInput
 }
@@ -985,6 +1126,7 @@ export type AdvisoryModuleUncheckedUpdateWithoutTermInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumAdvisoryModuleKindFieldUpdateOperationsInput | $Enums.AdvisoryModuleKind
   moduleName?: Prisma.StringFieldUpdateOperationsInput | string
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   moduleUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1000,6 +1142,7 @@ export type AdvisoryModuleUncheckedUpdateManyWithoutTermInput = {
   sectionId?: Prisma.StringFieldUpdateOperationsInput | string
   kind?: Prisma.EnumAdvisoryModuleKindFieldUpdateOperationsInput | $Enums.AdvisoryModuleKind
   moduleName?: Prisma.StringFieldUpdateOperationsInput | string
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   moduleUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   releaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1014,6 +1157,7 @@ export type AdvisoryModuleCreateManySectionInput = {
   termId?: string | null
   kind?: $Enums.AdvisoryModuleKind
   moduleName: string
+  subjectId?: string | null
   moduleUrl?: string | null
   description?: string | null
   releaseDate?: Date | string | null
@@ -1033,6 +1177,7 @@ export type AdvisoryModuleUpdateWithoutSectionInput = {
   dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  subject?: Prisma.SubjectUpdateOneWithoutAdvisoryModulesNestedInput
   term?: Prisma.TermUpdateOneWithoutAdvisoryModulesNestedInput
   creator?: Prisma.UserUpdateOneRequiredWithoutAdvisoryModulesNestedInput
   submissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutModuleNestedInput
@@ -1040,6 +1185,69 @@ export type AdvisoryModuleUpdateWithoutSectionInput = {
 
 export type AdvisoryModuleUncheckedUpdateWithoutSectionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  termId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  kind?: Prisma.EnumAdvisoryModuleKindFieldUpdateOperationsInput | $Enums.AdvisoryModuleKind
+  moduleName?: Prisma.StringFieldUpdateOperationsInput | string
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  moduleUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  releaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  submissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutModuleNestedInput
+}
+
+export type AdvisoryModuleUncheckedUpdateManyWithoutSectionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  termId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  kind?: Prisma.EnumAdvisoryModuleKindFieldUpdateOperationsInput | $Enums.AdvisoryModuleKind
+  moduleName?: Prisma.StringFieldUpdateOperationsInput | string
+  subjectId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  moduleUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  releaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdBy?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type AdvisoryModuleCreateManySubjectInput = {
+  id?: string
+  sectionId: string
+  termId?: string | null
+  kind?: $Enums.AdvisoryModuleKind
+  moduleName: string
+  moduleUrl?: string | null
+  description?: string | null
+  releaseDate?: Date | string | null
+  dueDate?: Date | string | null
+  createdBy: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type AdvisoryModuleUpdateWithoutSubjectInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  kind?: Prisma.EnumAdvisoryModuleKindFieldUpdateOperationsInput | $Enums.AdvisoryModuleKind
+  moduleName?: Prisma.StringFieldUpdateOperationsInput | string
+  moduleUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  releaseDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dueDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  section?: Prisma.SectionUpdateOneRequiredWithoutAdvisoryModulesNestedInput
+  term?: Prisma.TermUpdateOneWithoutAdvisoryModulesNestedInput
+  creator?: Prisma.UserUpdateOneRequiredWithoutAdvisoryModulesNestedInput
+  submissions?: Prisma.AdvisoryModuleSubmissionUpdateManyWithoutModuleNestedInput
+}
+
+export type AdvisoryModuleUncheckedUpdateWithoutSubjectInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionId?: Prisma.StringFieldUpdateOperationsInput | string
   termId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumAdvisoryModuleKindFieldUpdateOperationsInput | $Enums.AdvisoryModuleKind
   moduleName?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1053,8 +1261,9 @@ export type AdvisoryModuleUncheckedUpdateWithoutSectionInput = {
   submissions?: Prisma.AdvisoryModuleSubmissionUncheckedUpdateManyWithoutModuleNestedInput
 }
 
-export type AdvisoryModuleUncheckedUpdateManyWithoutSectionInput = {
+export type AdvisoryModuleUncheckedUpdateManyWithoutSubjectInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionId?: Prisma.StringFieldUpdateOperationsInput | string
   termId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumAdvisoryModuleKindFieldUpdateOperationsInput | $Enums.AdvisoryModuleKind
   moduleName?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1104,6 +1313,7 @@ export type AdvisoryModuleSelect<ExtArgs extends runtime.Types.Extensions.Intern
   termId?: boolean
   kind?: boolean
   moduleName?: boolean
+  subjectId?: boolean
   moduleUrl?: boolean
   description?: boolean
   releaseDate?: boolean
@@ -1112,6 +1322,7 @@ export type AdvisoryModuleSelect<ExtArgs extends runtime.Types.Extensions.Intern
   createdAt?: boolean
   updatedAt?: boolean
   section?: boolean | Prisma.SectionDefaultArgs<ExtArgs>
+  subject?: boolean | Prisma.AdvisoryModule$subjectArgs<ExtArgs>
   term?: boolean | Prisma.AdvisoryModule$termArgs<ExtArgs>
   creator?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   submissions?: boolean | Prisma.AdvisoryModule$submissionsArgs<ExtArgs>
@@ -1124,6 +1335,7 @@ export type AdvisoryModuleSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   termId?: boolean
   kind?: boolean
   moduleName?: boolean
+  subjectId?: boolean
   moduleUrl?: boolean
   description?: boolean
   releaseDate?: boolean
@@ -1132,6 +1344,7 @@ export type AdvisoryModuleSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   createdAt?: boolean
   updatedAt?: boolean
   section?: boolean | Prisma.SectionDefaultArgs<ExtArgs>
+  subject?: boolean | Prisma.AdvisoryModule$subjectArgs<ExtArgs>
   term?: boolean | Prisma.AdvisoryModule$termArgs<ExtArgs>
   creator?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["advisoryModule"]>
@@ -1142,6 +1355,7 @@ export type AdvisoryModuleSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   termId?: boolean
   kind?: boolean
   moduleName?: boolean
+  subjectId?: boolean
   moduleUrl?: boolean
   description?: boolean
   releaseDate?: boolean
@@ -1150,6 +1364,7 @@ export type AdvisoryModuleSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   createdAt?: boolean
   updatedAt?: boolean
   section?: boolean | Prisma.SectionDefaultArgs<ExtArgs>
+  subject?: boolean | Prisma.AdvisoryModule$subjectArgs<ExtArgs>
   term?: boolean | Prisma.AdvisoryModule$termArgs<ExtArgs>
   creator?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["advisoryModule"]>
@@ -1160,6 +1375,7 @@ export type AdvisoryModuleSelectScalar = {
   termId?: boolean
   kind?: boolean
   moduleName?: boolean
+  subjectId?: boolean
   moduleUrl?: boolean
   description?: boolean
   releaseDate?: boolean
@@ -1169,9 +1385,10 @@ export type AdvisoryModuleSelectScalar = {
   updatedAt?: boolean
 }
 
-export type AdvisoryModuleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sectionId" | "termId" | "kind" | "moduleName" | "moduleUrl" | "description" | "releaseDate" | "dueDate" | "createdBy" | "createdAt" | "updatedAt", ExtArgs["result"]["advisoryModule"]>
+export type AdvisoryModuleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sectionId" | "termId" | "kind" | "moduleName" | "subjectId" | "moduleUrl" | "description" | "releaseDate" | "dueDate" | "createdBy" | "createdAt" | "updatedAt", ExtArgs["result"]["advisoryModule"]>
 export type AdvisoryModuleInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   section?: boolean | Prisma.SectionDefaultArgs<ExtArgs>
+  subject?: boolean | Prisma.AdvisoryModule$subjectArgs<ExtArgs>
   term?: boolean | Prisma.AdvisoryModule$termArgs<ExtArgs>
   creator?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   submissions?: boolean | Prisma.AdvisoryModule$submissionsArgs<ExtArgs>
@@ -1179,11 +1396,13 @@ export type AdvisoryModuleInclude<ExtArgs extends runtime.Types.Extensions.Inter
 }
 export type AdvisoryModuleIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   section?: boolean | Prisma.SectionDefaultArgs<ExtArgs>
+  subject?: boolean | Prisma.AdvisoryModule$subjectArgs<ExtArgs>
   term?: boolean | Prisma.AdvisoryModule$termArgs<ExtArgs>
   creator?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
 export type AdvisoryModuleIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   section?: boolean | Prisma.SectionDefaultArgs<ExtArgs>
+  subject?: boolean | Prisma.AdvisoryModule$subjectArgs<ExtArgs>
   term?: boolean | Prisma.AdvisoryModule$termArgs<ExtArgs>
   creator?: boolean | Prisma.UserDefaultArgs<ExtArgs>
 }
@@ -1192,6 +1411,7 @@ export type $AdvisoryModulePayload<ExtArgs extends runtime.Types.Extensions.Inte
   name: "AdvisoryModule"
   objects: {
     section: Prisma.$SectionPayload<ExtArgs>
+    subject: Prisma.$SubjectPayload<ExtArgs> | null
     term: Prisma.$TermPayload<ExtArgs> | null
     creator: Prisma.$UserPayload<ExtArgs>
     submissions: Prisma.$AdvisoryModuleSubmissionPayload<ExtArgs>[]
@@ -1202,6 +1422,7 @@ export type $AdvisoryModulePayload<ExtArgs extends runtime.Types.Extensions.Inte
     termId: string | null
     kind: $Enums.AdvisoryModuleKind
     moduleName: string
+    subjectId: string | null
     moduleUrl: string | null
     description: string | null
     releaseDate: Date | null
@@ -1604,6 +1825,7 @@ readonly fields: AdvisoryModuleFieldRefs;
 export interface Prisma__AdvisoryModuleClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   section<T extends Prisma.SectionDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SectionDefaultArgs<ExtArgs>>): Prisma.Prisma__SectionClient<runtime.Types.Result.GetResult<Prisma.$SectionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  subject<T extends Prisma.AdvisoryModule$subjectArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AdvisoryModule$subjectArgs<ExtArgs>>): Prisma.Prisma__SubjectClient<runtime.Types.Result.GetResult<Prisma.$SubjectPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   term<T extends Prisma.AdvisoryModule$termArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AdvisoryModule$termArgs<ExtArgs>>): Prisma.Prisma__TermClient<runtime.Types.Result.GetResult<Prisma.$TermPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   creator<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   submissions<T extends Prisma.AdvisoryModule$submissionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.AdvisoryModule$submissionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AdvisoryModuleSubmissionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -1641,6 +1863,7 @@ export interface AdvisoryModuleFieldRefs {
   readonly termId: Prisma.FieldRef<"AdvisoryModule", 'String'>
   readonly kind: Prisma.FieldRef<"AdvisoryModule", 'AdvisoryModuleKind'>
   readonly moduleName: Prisma.FieldRef<"AdvisoryModule", 'String'>
+  readonly subjectId: Prisma.FieldRef<"AdvisoryModule", 'String'>
   readonly moduleUrl: Prisma.FieldRef<"AdvisoryModule", 'String'>
   readonly description: Prisma.FieldRef<"AdvisoryModule", 'String'>
   readonly releaseDate: Prisma.FieldRef<"AdvisoryModule", 'DateTime'>
@@ -2046,6 +2269,25 @@ export type AdvisoryModuleDeleteManyArgs<ExtArgs extends runtime.Types.Extension
    * Limit how many AdvisoryModules to delete.
    */
   limit?: number
+}
+
+/**
+ * AdvisoryModule.subject
+ */
+export type AdvisoryModule$subjectArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Subject
+   */
+  select?: Prisma.SubjectSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Subject
+   */
+  omit?: Prisma.SubjectOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubjectInclude<ExtArgs> | null
+  where?: Prisma.SubjectWhereInput
 }
 
 /**

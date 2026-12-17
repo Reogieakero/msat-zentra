@@ -809,6 +809,7 @@ export const AdvisoryModuleScalarFieldEnum = {
   termId: 'termId',
   kind: 'kind',
   moduleName: 'moduleName',
+  subjectId: 'subjectId',
   moduleUrl: 'moduleUrl',
   description: 'description',
   releaseDate: 'releaseDate',

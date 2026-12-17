@@ -27,6 +27,7 @@ export const advisoryModuleCreateSchema = z.object({
   sectionId: z.string().trim().min(1).max(64).optional(),
   kind: z.enum(["general", "adm"]).optional(),
   moduleName: z.string().trim().min(1).max(120),
+  subjectId: z.string().trim().min(1).max(64).nullable().optional(),
   moduleUrl: moduleUrlSchema.nullable().optional(),
   description: z.string().trim().max(1000).nullable().optional(),
   dueDate: z.string().datetime().nullable().optional(),
@@ -34,6 +35,7 @@ export const advisoryModuleCreateSchema = z.object({
 
 export const advisoryModuleUpdateSchema = z.object({
   moduleName: z.string().trim().min(1).max(120).optional(),
+  subjectId: z.string().trim().min(1).max(64).nullable().optional(),
   moduleUrl: moduleUrlSchema.nullable().optional(),
   description: z.string().trim().max(1000).nullable().optional(),
   dueDate: z.string().datetime().nullable().optional(),

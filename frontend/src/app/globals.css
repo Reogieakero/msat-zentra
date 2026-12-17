@@ -201,11 +201,38 @@ html[data-dock="expanded"] {
   background: transparent;
 }
 
+/* Drawers (side panels) keep their scrollbars hidden until the drawer is
+   hovered, so the open panel reads clean over the board underneath. */
+[data-slot="sheet-content"]::-webkit-scrollbar-thumb,
+[data-slot="sheet-content"] *::-webkit-scrollbar-thumb {
+  background-color: transparent;
+}
+
+[data-slot="sheet-content"]:hover::-webkit-scrollbar-thumb,
+[data-slot="sheet-content"]:hover *::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, #f59e0b 62%, transparent);
+}
+
+[data-slot="sheet-content"]:hover::-webkit-scrollbar-thumb:hover,
+[data-slot="sheet-content"]:hover *::-webkit-scrollbar-thumb:hover {
+  background-color: #f59e0b;
+}
+
 @supports not selector(::-webkit-scrollbar) {
   html,
   * {
     scrollbar-width: thin;
     scrollbar-color: #f59e0b transparent;
+  }
+
+  [data-slot="sheet-content"],
+  [data-slot="sheet-content"] * {
+    scrollbar-color: transparent transparent;
+  }
+
+  [data-slot="sheet-content"]:hover,
+  [data-slot="sheet-content"]:hover * {
+    scrollbar-color: color-mix(in srgb, #f59e0b 62%, transparent) transparent;
   }
 }
 

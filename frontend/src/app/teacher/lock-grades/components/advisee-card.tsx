@@ -1,8 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpRight, BookOpen } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { SidePanel } from "@/components/ui/side-panel";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { useTerm } from "@/lib/term/TermContext";
@@ -30,7 +28,16 @@ function AdviseeRow({
   return (
     <tr
       style={{ "--row-delay": `${Math.min(index, 11) * 35}ms` } as React.CSSProperties}
-      className={`${rowStyles.row} border-b border-border/60 transition-colors duration-150 last:border-b-0 hover:bg-muted/60`}
+      className={`${rowStyles.row} cursor-pointer border-b border-border/60 transition-colors duration-150 last:border-b-0 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-500`}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      tabIndex={0}
+      aria-label={`View grades for ${row.name}`}
     >
       <td className={CELL_CLASS}>
         <div className="flex items-center gap-2.5">
@@ -73,18 +80,6 @@ function AdviseeRow({
           </span>
         ) : null}
       </td>
-      <td className="px-4 py-2.5 text-right align-middle whitespace-nowrap">
-        <Button
-          variant="outline"
-          className="h-6 gap-1 px-2 text-[12px]"
-          onClick={onOpen}
-          aria-label={`View grades for ${row.name}`}
-        >
-          <BookOpen size={12} aria-hidden />
-          Grades
-          <ArrowUpRight size={12} aria-hidden />
-        </Button>
-      </td>
     </tr>
   );
 }
@@ -104,9 +99,6 @@ export function LockGradesAdviseeTable({ rows }: { rows: LockGradesAdviseeRow[] 
               <th scope="col" className={HEAD_CLASS}>Subjects</th>
               <th scope="col" className={HEAD_CLASS}>Graded</th>
               <th scope="col" className={HEAD_CLASS}>Locked</th>
-              <th scope="col" className={`${HEAD_CLASS} text-right`}>
-                <span className="sr-only">Open</span>
-              </th>
             </tr>
           </thead>
           <tbody>

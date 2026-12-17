@@ -206,6 +206,9 @@ export function ModuleDetailsOverlay({
                   <h4 className="m-0 mb-1 text-[12px] font-semibold tracking-wide text-muted-foreground uppercase">
                     Overview
                   </h4>
+                  <DetailRow label="Subject">
+                    {module.subjectName ?? "No subject"}
+                  </DetailRow>
                   <DetailRow label="Type">
                     {module.kind === "adm" ? "ADM module" : "General post"}
                   </DetailRow>

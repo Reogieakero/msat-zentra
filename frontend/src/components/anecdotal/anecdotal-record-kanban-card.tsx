@@ -25,6 +25,7 @@ export const ANECDOTAL_CATEGORY_TONES: Record<string, 1 | 2 | 3 | 4 | 5> = {
 };
 
 export function humanizeCategory(value: string): string {
+  if (value.trim().toLowerCase() === "behavioral") return "Other";
   return value
     .split("_")
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))

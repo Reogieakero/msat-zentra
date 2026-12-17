@@ -113,7 +113,7 @@ const MODE_OPTIONS: ReadonlyArray<FilterTabOption<LockGradesView>> = [
 /**
  * Learner lock-status table shared by both modes: search over learner, LRN,
  * section and subject, then page the same 15-row data list as the advisory
- * list desk. Clicking a row's Grades action opens the per-subject drawer.
+ * list desk. Clicking a row opens the per-subject drawer.
  */
 function LearnerLockTable({
   rows,

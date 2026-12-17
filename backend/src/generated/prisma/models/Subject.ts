@@ -188,6 +188,7 @@ export type SubjectWhereInput = {
   gradeFlags?: Prisma.GradeFlagListRelationFilter
   timetableEntries?: Prisma.SectionTimetableEntryListRelationFilter
   attendanceRecords?: Prisma.AttendanceRecordListRelationFilter
+  advisoryModules?: Prisma.AdvisoryModuleListRelationFilter
 }
 
 export type SubjectOrderByWithRelationInput = {
@@ -202,6 +203,7 @@ export type SubjectOrderByWithRelationInput = {
   gradeFlags?: Prisma.GradeFlagOrderByRelationAggregateInput
   timetableEntries?: Prisma.SectionTimetableEntryOrderByRelationAggregateInput
   attendanceRecords?: Prisma.AttendanceRecordOrderByRelationAggregateInput
+  advisoryModules?: Prisma.AdvisoryModuleOrderByRelationAggregateInput
 }
 
 export type SubjectWhereUniqueInput = Prisma.AtLeast<{
@@ -220,6 +222,7 @@ export type SubjectWhereUniqueInput = Prisma.AtLeast<{
   gradeFlags?: Prisma.GradeFlagListRelationFilter
   timetableEntries?: Prisma.SectionTimetableEntryListRelationFilter
   attendanceRecords?: Prisma.AttendanceRecordListRelationFilter
+  advisoryModules?: Prisma.AdvisoryModuleListRelationFilter
 }, "id" | "code_gradeLevel">
 
 export type SubjectOrderByWithAggregationInput = {
@@ -256,6 +259,7 @@ export type SubjectCreateInput = {
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutSubjectInput
   timetableEntries?: Prisma.SectionTimetableEntryCreateNestedManyWithoutSubjectInput
   attendanceRecords?: Prisma.AttendanceRecordCreateNestedManyWithoutSubjectInput
+  advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectUncheckedCreateInput = {
@@ -270,6 +274,7 @@ export type SubjectUncheckedCreateInput = {
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutSubjectInput
   timetableEntries?: Prisma.SectionTimetableEntryUncheckedCreateNestedManyWithoutSubjectInput
   attendanceRecords?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutSubjectInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectUpdateInput = {
@@ -284,6 +289,7 @@ export type SubjectUpdateInput = {
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutSubjectNestedInput
   timetableEntries?: Prisma.SectionTimetableEntryUpdateManyWithoutSubjectNestedInput
   attendanceRecords?: Prisma.AttendanceRecordUpdateManyWithoutSubjectNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectUncheckedUpdateInput = {
@@ -298,6 +304,7 @@ export type SubjectUncheckedUpdateInput = {
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutSubjectNestedInput
   timetableEntries?: Prisma.SectionTimetableEntryUncheckedUpdateManyWithoutSubjectNestedInput
   attendanceRecords?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutSubjectNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectCreateManyInput = {
@@ -453,6 +460,22 @@ export type SubjectUpdateOneWithoutAttendanceRecordsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.SubjectUpdateToOneWithWhereWithoutAttendanceRecordsInput, Prisma.SubjectUpdateWithoutAttendanceRecordsInput>, Prisma.SubjectUncheckedUpdateWithoutAttendanceRecordsInput>
 }
 
+export type SubjectCreateNestedOneWithoutAdvisoryModulesInput = {
+  create?: Prisma.XOR<Prisma.SubjectCreateWithoutAdvisoryModulesInput, Prisma.SubjectUncheckedCreateWithoutAdvisoryModulesInput>
+  connectOrCreate?: Prisma.SubjectCreateOrConnectWithoutAdvisoryModulesInput
+  connect?: Prisma.SubjectWhereUniqueInput
+}
+
+export type SubjectUpdateOneWithoutAdvisoryModulesNestedInput = {
+  create?: Prisma.XOR<Prisma.SubjectCreateWithoutAdvisoryModulesInput, Prisma.SubjectUncheckedCreateWithoutAdvisoryModulesInput>
+  connectOrCreate?: Prisma.SubjectCreateOrConnectWithoutAdvisoryModulesInput
+  upsert?: Prisma.SubjectUpsertWithoutAdvisoryModulesInput
+  disconnect?: Prisma.SubjectWhereInput | boolean
+  delete?: Prisma.SubjectWhereInput | boolean
+  connect?: Prisma.SubjectWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SubjectUpdateToOneWithWhereWithoutAdvisoryModulesInput, Prisma.SubjectUpdateWithoutAdvisoryModulesInput>, Prisma.SubjectUncheckedUpdateWithoutAdvisoryModulesInput>
+}
+
 export type SubjectCreateWithoutAssignmentsInput = {
   id?: string
   name: string
@@ -464,6 +487,7 @@ export type SubjectCreateWithoutAssignmentsInput = {
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutSubjectInput
   timetableEntries?: Prisma.SectionTimetableEntryCreateNestedManyWithoutSubjectInput
   attendanceRecords?: Prisma.AttendanceRecordCreateNestedManyWithoutSubjectInput
+  advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectUncheckedCreateWithoutAssignmentsInput = {
@@ -477,6 +501,7 @@ export type SubjectUncheckedCreateWithoutAssignmentsInput = {
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutSubjectInput
   timetableEntries?: Prisma.SectionTimetableEntryUncheckedCreateNestedManyWithoutSubjectInput
   attendanceRecords?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutSubjectInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectCreateOrConnectWithoutAssignmentsInput = {
@@ -506,6 +531,7 @@ export type SubjectUpdateWithoutAssignmentsInput = {
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutSubjectNestedInput
   timetableEntries?: Prisma.SectionTimetableEntryUpdateManyWithoutSubjectNestedInput
   attendanceRecords?: Prisma.AttendanceRecordUpdateManyWithoutSubjectNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectUncheckedUpdateWithoutAssignmentsInput = {
@@ -519,6 +545,7 @@ export type SubjectUncheckedUpdateWithoutAssignmentsInput = {
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutSubjectNestedInput
   timetableEntries?: Prisma.SectionTimetableEntryUncheckedUpdateManyWithoutSubjectNestedInput
   attendanceRecords?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutSubjectNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectCreateWithoutTimetableEntriesInput = {
@@ -532,6 +559,7 @@ export type SubjectCreateWithoutTimetableEntriesInput = {
   assignments?: Prisma.TeacherSubjectAssignmentCreateNestedManyWithoutSubjectInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutSubjectInput
   attendanceRecords?: Prisma.AttendanceRecordCreateNestedManyWithoutSubjectInput
+  advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectUncheckedCreateWithoutTimetableEntriesInput = {
@@ -545,6 +573,7 @@ export type SubjectUncheckedCreateWithoutTimetableEntriesInput = {
   assignments?: Prisma.TeacherSubjectAssignmentUncheckedCreateNestedManyWithoutSubjectInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutSubjectInput
   attendanceRecords?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutSubjectInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectCreateOrConnectWithoutTimetableEntriesInput = {
@@ -574,6 +603,7 @@ export type SubjectUpdateWithoutTimetableEntriesInput = {
   assignments?: Prisma.TeacherSubjectAssignmentUpdateManyWithoutSubjectNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutSubjectNestedInput
   attendanceRecords?: Prisma.AttendanceRecordUpdateManyWithoutSubjectNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectUncheckedUpdateWithoutTimetableEntriesInput = {
@@ -587,6 +617,7 @@ export type SubjectUncheckedUpdateWithoutTimetableEntriesInput = {
   assignments?: Prisma.TeacherSubjectAssignmentUncheckedUpdateManyWithoutSubjectNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutSubjectNestedInput
   attendanceRecords?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutSubjectNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectCreateWithoutGradeComponentsInput = {
@@ -600,6 +631,7 @@ export type SubjectCreateWithoutGradeComponentsInput = {
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutSubjectInput
   timetableEntries?: Prisma.SectionTimetableEntryCreateNestedManyWithoutSubjectInput
   attendanceRecords?: Prisma.AttendanceRecordCreateNestedManyWithoutSubjectInput
+  advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectUncheckedCreateWithoutGradeComponentsInput = {
@@ -613,6 +645,7 @@ export type SubjectUncheckedCreateWithoutGradeComponentsInput = {
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutSubjectInput
   timetableEntries?: Prisma.SectionTimetableEntryUncheckedCreateNestedManyWithoutSubjectInput
   attendanceRecords?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutSubjectInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectCreateOrConnectWithoutGradeComponentsInput = {
@@ -642,6 +675,7 @@ export type SubjectUpdateWithoutGradeComponentsInput = {
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutSubjectNestedInput
   timetableEntries?: Prisma.SectionTimetableEntryUpdateManyWithoutSubjectNestedInput
   attendanceRecords?: Prisma.AttendanceRecordUpdateManyWithoutSubjectNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectUncheckedUpdateWithoutGradeComponentsInput = {
@@ -655,6 +689,7 @@ export type SubjectUncheckedUpdateWithoutGradeComponentsInput = {
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutSubjectNestedInput
   timetableEntries?: Prisma.SectionTimetableEntryUncheckedUpdateManyWithoutSubjectNestedInput
   attendanceRecords?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutSubjectNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectCreateWithoutFinalGradesInput = {
@@ -668,6 +703,7 @@ export type SubjectCreateWithoutFinalGradesInput = {
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutSubjectInput
   timetableEntries?: Prisma.SectionTimetableEntryCreateNestedManyWithoutSubjectInput
   attendanceRecords?: Prisma.AttendanceRecordCreateNestedManyWithoutSubjectInput
+  advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectUncheckedCreateWithoutFinalGradesInput = {
@@ -681,6 +717,7 @@ export type SubjectUncheckedCreateWithoutFinalGradesInput = {
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutSubjectInput
   timetableEntries?: Prisma.SectionTimetableEntryUncheckedCreateNestedManyWithoutSubjectInput
   attendanceRecords?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutSubjectInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectCreateOrConnectWithoutFinalGradesInput = {
@@ -710,6 +747,7 @@ export type SubjectUpdateWithoutFinalGradesInput = {
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutSubjectNestedInput
   timetableEntries?: Prisma.SectionTimetableEntryUpdateManyWithoutSubjectNestedInput
   attendanceRecords?: Prisma.AttendanceRecordUpdateManyWithoutSubjectNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectUncheckedUpdateWithoutFinalGradesInput = {
@@ -723,6 +761,7 @@ export type SubjectUncheckedUpdateWithoutFinalGradesInput = {
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutSubjectNestedInput
   timetableEntries?: Prisma.SectionTimetableEntryUncheckedUpdateManyWithoutSubjectNestedInput
   attendanceRecords?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutSubjectNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectCreateWithoutGradeFlagsInput = {
@@ -736,6 +775,7 @@ export type SubjectCreateWithoutGradeFlagsInput = {
   assignments?: Prisma.TeacherSubjectAssignmentCreateNestedManyWithoutSubjectInput
   timetableEntries?: Prisma.SectionTimetableEntryCreateNestedManyWithoutSubjectInput
   attendanceRecords?: Prisma.AttendanceRecordCreateNestedManyWithoutSubjectInput
+  advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectUncheckedCreateWithoutGradeFlagsInput = {
@@ -749,6 +789,7 @@ export type SubjectUncheckedCreateWithoutGradeFlagsInput = {
   assignments?: Prisma.TeacherSubjectAssignmentUncheckedCreateNestedManyWithoutSubjectInput
   timetableEntries?: Prisma.SectionTimetableEntryUncheckedCreateNestedManyWithoutSubjectInput
   attendanceRecords?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutSubjectInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectCreateOrConnectWithoutGradeFlagsInput = {
@@ -778,6 +819,7 @@ export type SubjectUpdateWithoutGradeFlagsInput = {
   assignments?: Prisma.TeacherSubjectAssignmentUpdateManyWithoutSubjectNestedInput
   timetableEntries?: Prisma.SectionTimetableEntryUpdateManyWithoutSubjectNestedInput
   attendanceRecords?: Prisma.AttendanceRecordUpdateManyWithoutSubjectNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectUncheckedUpdateWithoutGradeFlagsInput = {
@@ -791,6 +833,7 @@ export type SubjectUncheckedUpdateWithoutGradeFlagsInput = {
   assignments?: Prisma.TeacherSubjectAssignmentUncheckedUpdateManyWithoutSubjectNestedInput
   timetableEntries?: Prisma.SectionTimetableEntryUncheckedUpdateManyWithoutSubjectNestedInput
   attendanceRecords?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutSubjectNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectCreateWithoutAttendanceRecordsInput = {
@@ -804,6 +847,7 @@ export type SubjectCreateWithoutAttendanceRecordsInput = {
   assignments?: Prisma.TeacherSubjectAssignmentCreateNestedManyWithoutSubjectInput
   gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutSubjectInput
   timetableEntries?: Prisma.SectionTimetableEntryCreateNestedManyWithoutSubjectInput
+  advisoryModules?: Prisma.AdvisoryModuleCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectUncheckedCreateWithoutAttendanceRecordsInput = {
@@ -817,6 +861,7 @@ export type SubjectUncheckedCreateWithoutAttendanceRecordsInput = {
   assignments?: Prisma.TeacherSubjectAssignmentUncheckedCreateNestedManyWithoutSubjectInput
   gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutSubjectInput
   timetableEntries?: Prisma.SectionTimetableEntryUncheckedCreateNestedManyWithoutSubjectInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectCreateOrConnectWithoutAttendanceRecordsInput = {
@@ -846,6 +891,7 @@ export type SubjectUpdateWithoutAttendanceRecordsInput = {
   assignments?: Prisma.TeacherSubjectAssignmentUpdateManyWithoutSubjectNestedInput
   gradeFlags?: Prisma.GradeFlagUpdateManyWithoutSubjectNestedInput
   timetableEntries?: Prisma.SectionTimetableEntryUpdateManyWithoutSubjectNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectUncheckedUpdateWithoutAttendanceRecordsInput = {
@@ -859,6 +905,79 @@ export type SubjectUncheckedUpdateWithoutAttendanceRecordsInput = {
   assignments?: Prisma.TeacherSubjectAssignmentUncheckedUpdateManyWithoutSubjectNestedInput
   gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutSubjectNestedInput
   timetableEntries?: Prisma.SectionTimetableEntryUncheckedUpdateManyWithoutSubjectNestedInput
+  advisoryModules?: Prisma.AdvisoryModuleUncheckedUpdateManyWithoutSubjectNestedInput
+}
+
+export type SubjectCreateWithoutAdvisoryModulesInput = {
+  id?: string
+  name: string
+  code: string
+  gradeLevel: $Enums.GradeLevel
+  category?: $Enums.SubjectCategory
+  gradeComponents?: Prisma.GradeComponentCreateNestedManyWithoutSubjectInput
+  finalGrades?: Prisma.FinalGradeCreateNestedManyWithoutSubjectInput
+  assignments?: Prisma.TeacherSubjectAssignmentCreateNestedManyWithoutSubjectInput
+  gradeFlags?: Prisma.GradeFlagCreateNestedManyWithoutSubjectInput
+  timetableEntries?: Prisma.SectionTimetableEntryCreateNestedManyWithoutSubjectInput
+  attendanceRecords?: Prisma.AttendanceRecordCreateNestedManyWithoutSubjectInput
+}
+
+export type SubjectUncheckedCreateWithoutAdvisoryModulesInput = {
+  id?: string
+  name: string
+  code: string
+  gradeLevel: $Enums.GradeLevel
+  category?: $Enums.SubjectCategory
+  gradeComponents?: Prisma.GradeComponentUncheckedCreateNestedManyWithoutSubjectInput
+  finalGrades?: Prisma.FinalGradeUncheckedCreateNestedManyWithoutSubjectInput
+  assignments?: Prisma.TeacherSubjectAssignmentUncheckedCreateNestedManyWithoutSubjectInput
+  gradeFlags?: Prisma.GradeFlagUncheckedCreateNestedManyWithoutSubjectInput
+  timetableEntries?: Prisma.SectionTimetableEntryUncheckedCreateNestedManyWithoutSubjectInput
+  attendanceRecords?: Prisma.AttendanceRecordUncheckedCreateNestedManyWithoutSubjectInput
+}
+
+export type SubjectCreateOrConnectWithoutAdvisoryModulesInput = {
+  where: Prisma.SubjectWhereUniqueInput
+  create: Prisma.XOR<Prisma.SubjectCreateWithoutAdvisoryModulesInput, Prisma.SubjectUncheckedCreateWithoutAdvisoryModulesInput>
+}
+
+export type SubjectUpsertWithoutAdvisoryModulesInput = {
+  update: Prisma.XOR<Prisma.SubjectUpdateWithoutAdvisoryModulesInput, Prisma.SubjectUncheckedUpdateWithoutAdvisoryModulesInput>
+  create: Prisma.XOR<Prisma.SubjectCreateWithoutAdvisoryModulesInput, Prisma.SubjectUncheckedCreateWithoutAdvisoryModulesInput>
+  where?: Prisma.SubjectWhereInput
+}
+
+export type SubjectUpdateToOneWithWhereWithoutAdvisoryModulesInput = {
+  where?: Prisma.SubjectWhereInput
+  data: Prisma.XOR<Prisma.SubjectUpdateWithoutAdvisoryModulesInput, Prisma.SubjectUncheckedUpdateWithoutAdvisoryModulesInput>
+}
+
+export type SubjectUpdateWithoutAdvisoryModulesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  gradeLevel?: Prisma.EnumGradeLevelFieldUpdateOperationsInput | $Enums.GradeLevel
+  category?: Prisma.EnumSubjectCategoryFieldUpdateOperationsInput | $Enums.SubjectCategory
+  gradeComponents?: Prisma.GradeComponentUpdateManyWithoutSubjectNestedInput
+  finalGrades?: Prisma.FinalGradeUpdateManyWithoutSubjectNestedInput
+  assignments?: Prisma.TeacherSubjectAssignmentUpdateManyWithoutSubjectNestedInput
+  gradeFlags?: Prisma.GradeFlagUpdateManyWithoutSubjectNestedInput
+  timetableEntries?: Prisma.SectionTimetableEntryUpdateManyWithoutSubjectNestedInput
+  attendanceRecords?: Prisma.AttendanceRecordUpdateManyWithoutSubjectNestedInput
+}
+
+export type SubjectUncheckedUpdateWithoutAdvisoryModulesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  gradeLevel?: Prisma.EnumGradeLevelFieldUpdateOperationsInput | $Enums.GradeLevel
+  category?: Prisma.EnumSubjectCategoryFieldUpdateOperationsInput | $Enums.SubjectCategory
+  gradeComponents?: Prisma.GradeComponentUncheckedUpdateManyWithoutSubjectNestedInput
+  finalGrades?: Prisma.FinalGradeUncheckedUpdateManyWithoutSubjectNestedInput
+  assignments?: Prisma.TeacherSubjectAssignmentUncheckedUpdateManyWithoutSubjectNestedInput
+  gradeFlags?: Prisma.GradeFlagUncheckedUpdateManyWithoutSubjectNestedInput
+  timetableEntries?: Prisma.SectionTimetableEntryUncheckedUpdateManyWithoutSubjectNestedInput
+  attendanceRecords?: Prisma.AttendanceRecordUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 
@@ -873,6 +992,7 @@ export type SubjectCountOutputType = {
   gradeFlags: number
   timetableEntries: number
   attendanceRecords: number
+  advisoryModules: number
 }
 
 export type SubjectCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -882,6 +1002,7 @@ export type SubjectCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   gradeFlags?: boolean | SubjectCountOutputTypeCountGradeFlagsArgs
   timetableEntries?: boolean | SubjectCountOutputTypeCountTimetableEntriesArgs
   attendanceRecords?: boolean | SubjectCountOutputTypeCountAttendanceRecordsArgs
+  advisoryModules?: boolean | SubjectCountOutputTypeCountAdvisoryModulesArgs
 }
 
 /**
@@ -936,6 +1057,13 @@ export type SubjectCountOutputTypeCountAttendanceRecordsArgs<ExtArgs extends run
   where?: Prisma.AttendanceRecordWhereInput
 }
 
+/**
+ * SubjectCountOutputType without action
+ */
+export type SubjectCountOutputTypeCountAdvisoryModulesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AdvisoryModuleWhereInput
+}
+
 
 export type SubjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -949,6 +1077,7 @@ export type SubjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   gradeFlags?: boolean | Prisma.Subject$gradeFlagsArgs<ExtArgs>
   timetableEntries?: boolean | Prisma.Subject$timetableEntriesArgs<ExtArgs>
   attendanceRecords?: boolean | Prisma.Subject$attendanceRecordsArgs<ExtArgs>
+  advisoryModules?: boolean | Prisma.Subject$advisoryModulesArgs<ExtArgs>
   _count?: boolean | Prisma.SubjectCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["subject"]>
 
@@ -984,6 +1113,7 @@ export type SubjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   gradeFlags?: boolean | Prisma.Subject$gradeFlagsArgs<ExtArgs>
   timetableEntries?: boolean | Prisma.Subject$timetableEntriesArgs<ExtArgs>
   attendanceRecords?: boolean | Prisma.Subject$attendanceRecordsArgs<ExtArgs>
+  advisoryModules?: boolean | Prisma.Subject$advisoryModulesArgs<ExtArgs>
   _count?: boolean | Prisma.SubjectCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type SubjectIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -998,6 +1128,7 @@ export type $SubjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     gradeFlags: Prisma.$GradeFlagPayload<ExtArgs>[]
     timetableEntries: Prisma.$SectionTimetableEntryPayload<ExtArgs>[]
     attendanceRecords: Prisma.$AttendanceRecordPayload<ExtArgs>[]
+    advisoryModules: Prisma.$AdvisoryModulePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1405,6 +1536,7 @@ export interface Prisma__SubjectClient<T, Null = never, ExtArgs extends runtime.
   gradeFlags<T extends Prisma.Subject$gradeFlagsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Subject$gradeFlagsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GradeFlagPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   timetableEntries<T extends Prisma.Subject$timetableEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Subject$timetableEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SectionTimetableEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   attendanceRecords<T extends Prisma.Subject$attendanceRecordsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Subject$attendanceRecordsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AttendanceRecordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  advisoryModules<T extends Prisma.Subject$advisoryModulesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Subject$advisoryModulesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AdvisoryModulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1973,6 +2105,30 @@ export type Subject$attendanceRecordsArgs<ExtArgs extends runtime.Types.Extensio
   take?: number
   skip?: number
   distinct?: Prisma.AttendanceRecordScalarFieldEnum | Prisma.AttendanceRecordScalarFieldEnum[]
+}
+
+/**
+ * Subject.advisoryModules
+ */
+export type Subject$advisoryModulesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AdvisoryModule
+   */
+  select?: Prisma.AdvisoryModuleSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AdvisoryModule
+   */
+  omit?: Prisma.AdvisoryModuleOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AdvisoryModuleInclude<ExtArgs> | null
+  where?: Prisma.AdvisoryModuleWhereInput
+  orderBy?: Prisma.AdvisoryModuleOrderByWithRelationInput | Prisma.AdvisoryModuleOrderByWithRelationInput[]
+  cursor?: Prisma.AdvisoryModuleWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AdvisoryModuleScalarFieldEnum | Prisma.AdvisoryModuleScalarFieldEnum[]
 }
 
 /**

@@ -625,6 +625,7 @@ model Subject {
   gradeFlags GradeFlag[]
   timetableEntries SectionTimetableEntry[]
   attendanceRecords AttendanceRecord[]
+  advisoryModules AdvisoryModule[]
   @@unique([code, gradeLevel])
 }
 
@@ -1407,6 +1408,9 @@ model AdvisoryModule {
   termId       String?
   kind         AdvisoryModuleKind @default(general)
   moduleName   String
+  // Optional subject the module belongs to (adviser picks from the section's
+  // offered subjects). Null for general posts not tied to one subject.
+  subjectId    String?
   // Adviser-pasted link to the uploaded module (Google Drive or any https URL).
   moduleUrl    String?
   description  String?
@@ -1417,10 +1421,12 @@ model AdvisoryModule {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   section      Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  subject      Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
   term         Term?    @relation(fields: [termId], references: [id], onDelete: Cascade)
   creator      User     @relation("AdvisoryModuleCreator", fields: [createdBy], references: [id])
   submissions  AdvisoryModuleSubmission[]
   @@index([sectionId])
+  @@index([subjectId])
   @@index([termId])
 }
 

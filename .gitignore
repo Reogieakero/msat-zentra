@@ -35,3 +35,7 @@ mobileapp/.env
 frontend/public/sounds/env.md
 **/.env.*.local
 .env.local
+
+# Seeded account credentials (never commit)
+backend/prisma/seed2026-teacher-accounts.md
+backend/prisma/seed2026-credentials.txt

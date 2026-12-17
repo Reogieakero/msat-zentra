@@ -124,7 +124,7 @@ async function loadManageableRecord(recordId: string) {
       termId: true,
       deletedAt: true,
       section: { select: { adviserId: true } },
-      _count: { select: { referrals: true } },
+      referrals: { select: { status: true } },
     },
   });
   if (!record) throw new AppError(404, "NOT_FOUND", "Anecdotal record not found");
@@ -183,13 +183,21 @@ export async function deleteRecord(ctx: AnecdotalContext, recordId: string) {
   const record = await loadManageableRecord(recordId);
   if (record.deletedAt) return { id: record.id, deleted: true };
   assertCanManage(ctx, record);
-  // A referral owns its source record: deleting it would orphan the case, so
-  // the teacher must dismiss/finish the referral first.
-  if (record._count.referrals > 0) {
+  // A live referral owns its source record: deleting it would orphan the case,
+  // so the teacher must dismiss/finish the referral first. A record whose
+  // referrals were all cancelled (dismissed) or already closed is free to delete.
+  const OPEN_REFERRAL_STATUSES = new Set([
+    "pending",
+    "in_progress",
+    "escalated",
+    "info_requested",
+    "follow_up",
+  ]);
+  if (record.referrals.some((r) => OPEN_REFERRAL_STATUSES.has(r.status))) {
     throw new AppError(
       409,
       "RECORD_HAS_REFERRAL",
-      "This record is linked to a referral and cannot be deleted.",
+      "This record is linked to an active referral and cannot be deleted.",
     );
   }
 

@@ -68,6 +68,7 @@ export default function TeacherAdvisoryModulesPage() {
   const switching = modulesQuery.isPlaceholderData;
   const rows = switching ? [] : (modulesQuery.data?.data ?? []);
   const sections = extras?.sections ?? [];
+  const subjects = extras?.subjects ?? [];
   const counts = extras?.counts ?? EMPTY_COUNTS;
 
   // The submissions live in a drawer, opened per module. Keep the id in local
@@ -252,6 +253,7 @@ export default function TeacherAdvisoryModulesPage() {
           key={editing?.id ?? "new"}
           module={editing}
           initialKind={editing ? undefined : formKind}
+          subjects={subjects}
           pending={saving}
           onClose={() => {
             setFormOpen(false);

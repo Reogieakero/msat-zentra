@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CalendarIcon,
   Check,
+  ChevronDown,
   FileText,
   Link2,
   Loader2,
@@ -18,6 +19,13 @@ import { Calendar } from "@/components/ui/calendar";
 import { FilterTabs } from "@/components/ui/filter-tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SidePanel } from "@/components/ui/side-panel";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,6 +38,7 @@ import {
   type AdvisoryModuleKind,
   type AdvisoryModulePayload,
   type AdvisoryModuleRow,
+  type AdvisoryModuleSubject,
 } from "@/services/teacher/advisoryModules.service";
 
 /** Local-midnight ISO for a picked day, matching what the API stores. */
@@ -74,6 +83,7 @@ const errorText = (err: unknown, fallback: string) => {
 export function ModuleFormDialog({
   module,
   initialKind,
+  subjects,
   pending,
   onClose,
   onSubmit,
@@ -82,11 +92,22 @@ export function ModuleFormDialog({
   module: AdvisoryModuleRow | null;
   /** Preselected type for a new module (the empty-state quick actions). */
   initialKind?: AdvisoryModuleKind;
+  /** Subjects offered to the section this term — the dropdown options. */
+  subjects: AdvisoryModuleSubject[];
   pending: boolean;
   onClose: () => void;
   onSubmit: (payload: AdvisoryModulePayload) => void;
 }) {
   const editing = module !== null;
+  // Keep an existing subject selectable even if the section timetable changed
+  // after release, so editing another field never silently clears it.
+  const subjectOptions =
+    module?.subjectId && module.subjectName && !subjects.some((s) => s.id === module.subjectId)
+      ? [
+          { id: module.subjectId, name: module.subjectName, code: module.subjectCode ?? "" },
+          ...subjects,
+        ]
+      : subjects;
   const existingAttachment =
     module?.moduleUrl && isUploadedModuleFile(module.moduleUrl)
       ? {
@@ -97,6 +118,7 @@ export function ModuleFormDialog({
       : null;
 
   const [moduleName, setModuleName] = React.useState(module?.moduleName ?? "");
+  const [subjectId, setSubjectId] = React.useState(module?.subjectId ?? "");
   const [kind, setKind] = React.useState<AdvisoryModuleKind>(
     module?.kind ?? initialKind ?? "general",
   );
@@ -153,6 +175,7 @@ export function ModuleFormDialog({
     onSubmit({
       moduleName: moduleName.trim(),
       ...(editing ? {} : { kind }),
+      subjectId: subjectId || null,
       dueDate: toIso(dueDate),
       moduleUrl,
       description: description.trim() ? description.trim() : null,
@@ -231,6 +254,51 @@ export function ModuleFormDialog({
               maxLength={120}
               autoFocus
             />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="module-subject">Subject</Label>
+            <div className="relative">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    id="module-subject"
+                    type="button"
+                    variant="outline"
+                    disabled={pending}
+                    aria-label="Module subject"
+                    className={cn(
+                      "w-full justify-between text-left font-normal",
+                      !subjectId && "text-muted-foreground",
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 truncate">
+                      {subjectOptions.find((s) => s.id === subjectId)?.name ?? "No subject"}
+                    </span>
+                    <ChevronDown
+                      size={14}
+                      className="shrink-0 text-muted-foreground"
+                      aria-hidden
+                    />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="start"
+                  className="max-h-64 w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto"
+                >
+                  <DropdownMenuRadioGroup
+                    value={subjectId || "none"}
+                    onValueChange={(value) => setSubjectId(value === "none" ? "" : value)}
+                  >
+                    <DropdownMenuRadioItem value="none">No subject</DropdownMenuRadioItem>
+                    {subjectOptions.map((subject) => (
+                      <DropdownMenuRadioItem key={subject.id} value={subject.id}>
+                        {subject.name}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
           <p className="m-0 flex items-center gap-1.5 text-[12px] text-muted-foreground">
             <CalendarDays size={11} className="shrink-0" aria-hidden />

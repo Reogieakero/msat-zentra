@@ -99,6 +99,7 @@ router.post(
           sectionId?: string;
           kind?: "general" | "adm";
           moduleName: string;
+          subjectId?: string | null;
           moduleUrl?: string | null;
           description?: string | null;
           dueDate?: string | null;
@@ -143,6 +144,7 @@ router.patch(
         String(req.params.moduleId),
         req.body as {
           moduleName?: string;
+          subjectId?: string | null;
           moduleUrl?: string | null;
           description?: string | null;
           dueDate?: string | null;

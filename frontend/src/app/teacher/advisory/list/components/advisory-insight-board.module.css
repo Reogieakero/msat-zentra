@@ -436,6 +436,61 @@
   border-radius: var(--radius-md);
 }
 
+/* Compact data list for the subject breakdown inside the attendance and
+   grades side panels. */
+.dataList {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.dataListHead,
+.dataRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem minmax(7rem, 9rem) minmax(8rem, 12rem);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  min-width: 0;
+}
+
+.dataListHead {
+  background-color: color-mix(in oklch, var(--muted) 55%, transparent);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.dataRow {
+  border-bottom: 1px solid color-mix(in oklch, var(--border) 65%, transparent);
+  transition: background-color 140ms ease;
+}
+
+.dataRow:last-child {
+  border-bottom: none;
+}
+
+.dataRow:hover {
+  background-color: color-mix(in oklch, var(--muted) 35%, transparent);
+}
+
+@media (max-width: 48rem) {
+  .dataListHead {
+    display: none;
+  }
+  .dataRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.375rem;
+  }
+}
+
 /* Grid cells stretch so each card fills its slot. */
 .cardGrid > li {
   min-width: 0;

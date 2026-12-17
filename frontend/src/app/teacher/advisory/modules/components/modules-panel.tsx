@@ -156,6 +156,7 @@ function ModuleCard({
               </button>
               <span className={glass.cardMetaRow}>
                 <span className="text-[12px] text-muted-foreground">
+                  {module.subjectName ? `${module.subjectName} · ` : ""}
                   {module.kind === "adm" ? "ADM module" : "General post"}
                 </span>
               </span>

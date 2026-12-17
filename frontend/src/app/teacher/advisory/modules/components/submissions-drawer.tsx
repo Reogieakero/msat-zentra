@@ -5,45 +5,69 @@ import { ClipboardList, X } from "lucide-react";
 import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import { SidePanel } from "@/components/ui/side-panel";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type {
   AdvisoryModuleKind,
   AdvisorySubmissionRow,
   ModuleStatusCounts,
 } from "@/services/teacher/advisoryModules.service";
-import { SubmissionCards } from "./submission-cards";
-import glass from "./modules-glass.module.css";
+import { SubmissionTable } from "./submissions-table";
 
-const SKELETON_ROWS = 4;
+const SKELETON_ROWS = 5;
 
-/** Shimmer placeholders that mirror the loaded submission cards. */
+/** Shimmer placeholders that mirror the loaded submissions table. */
 function DrawerSkeleton() {
   return (
     <ShimmerGroup>
-      <div className="flex flex-col gap-2.5" aria-hidden>
-        {Array.from({ length: SKELETON_ROWS }).map((_, i) => (
-          <article key={i} className={`${glass.card} gap-3 p-3`}>
-            <div className="flex min-w-0 items-start gap-2.5">
-              <Skeleton className="size-8 shrink-0 rounded-full" />
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <Skeleton className="h-3.5 w-36 max-w-full" />
-                <Skeleton className="h-2.5 w-28" />
-              </div>
-              <Skeleton className="h-5 w-20 shrink-0 rounded-md" />
-            </div>
-
-            <div className="grid gap-2 border-t border-border/60 pt-2 sm:grid-cols-2">
-              <div className="flex flex-col gap-1">
-                <Skeleton className="h-3 w-16" />
-                <Skeleton className="h-3 w-24" />
-                <Skeleton className="h-5 w-16 rounded-md" />
-              </div>
-              <div className="flex flex-col gap-1">
-                <Skeleton className="h-3 w-14" />
-                <Skeleton className="h-3 w-32 max-w-full" />
-              </div>
-            </div>
-          </article>
-        ))}
+      <div className="overflow-hidden rounded-md border border-border/70" aria-hidden>
+        <Table className="text-[12px]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="text-[12px] text-muted-foreground">Learner</TableHead>
+              <TableHead className="text-[12px] text-muted-foreground">Status</TableHead>
+              <TableHead className="text-[12px] text-muted-foreground">Submitted</TableHead>
+              <TableHead className="text-[12px] text-muted-foreground">Answer</TableHead>
+              <TableHead className="text-right text-[12px] text-muted-foreground">Action</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: SKELETON_ROWS }).map((_, i) => (
+              <TableRow key={i} className="hover:bg-transparent">
+                <TableCell>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Skeleton className="size-7 shrink-0 rounded-full" />
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <Skeleton className="h-3.5 w-32 max-w-full" />
+                      <Skeleton className="h-2.5 w-24" />
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-5 w-28 rounded-md" />
+                </TableCell>
+                <TableCell>
+                  <div className="flex flex-col gap-1">
+                    <Skeleton className="h-3 w-16" />
+                    <Skeleton className="h-5 w-20 rounded-md" />
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-3 w-28" />
+                </TableCell>
+                <TableCell className="text-right">
+                  <Skeleton className="ml-auto h-6 w-20 rounded-md" />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
     </ShimmerGroup>
   );
@@ -132,7 +156,7 @@ export function SubmissionsDrawer({
           {loading ? (
             <DrawerSkeleton />
           ) : (
-            <SubmissionCards
+            <SubmissionTable
               rows={rows}
               total={total}
               page={page}

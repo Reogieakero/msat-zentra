@@ -17,7 +17,7 @@ import listStyles from "../../list/components/advisory-list.module.css";
 const TABLE_ROWS = 8;
 
 /** Live column budget, so the skeleton table keeps the same rhythm. */
-const COLUMNS = [250, 100, 150, 130, 50];
+const COLUMNS = [250, 150, 130];
 
 /**
  * Advisory academics loading state — mirrors the loaded page: one full-width
@@ -74,18 +74,10 @@ export function AdvisoryStudentsSkeleton() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Skeleton className="h-3 w-10" />
-                      </TableCell>
-                      <TableCell>
                         <Skeleton className="h-3 w-12" />
                       </TableCell>
                       <TableCell>
                         <Skeleton className="h-3 w-24" />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-end">
-                          <Skeleton className="size-6 rounded" />
-                        </div>
                       </TableCell>
                     </TableRow>
                   ))}

@@ -2,7 +2,6 @@
 
 import { BookOpen, CalendarClock, KanbanSquare } from "lucide-react";
 import { GlassCard } from "@/components/ui/glass-card";
-import { Pill } from "@/components/ui/pill";
 import boardStyles from "../../list/components/advisory-insight-board.module.css";
 
 export interface AttendanceMatrixSubject {
@@ -135,88 +134,63 @@ export function AdvisoryAttendanceBoard({
         {subjects.length === 0 ? (
           <p className={boardStyles.empty}>No subjects linked to this section yet.</p>
         ) : (
-          <ul className={boardStyles.cardGrid} key={student.studentId}>
+          <ul className={boardStyles.dataList} key={student.studentId}>
+            <li className={boardStyles.dataListHead} aria-hidden>
+              <span>Subject</span>
+              <span>Code</span>
+              <span className="text-right">Present rate</span>
+              <span className="text-right">Meetups</span>
+            </li>
             {subjects.map((subject) => {
               const rate = student.rates[subject.id] ?? null;
               const pct = rate === null ? null : Math.round(rate * 100);
               const meetups = student.meetups?.[subject.id] ?? 0;
               const attended = student.presentMeetups?.[subject.id] ?? 0;
               return (
-                <li key={subject.id} className="min-w-0">
-                  <section
-                    className={`${boardStyles.lane} ${boardStyles.laneFlat}`}
-                    aria-label={`${subject.name} attendance lane`}
+                <li key={subject.id} className={boardStyles.dataRow}>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className={boardStyles.colIcon} aria-hidden>
+                      <BookOpen size={18} />
+                    </span>
+                    <span
+                      className="block truncate text-[13px] font-semibold text-foreground"
+                      title={subject.name}
+                    >
+                      {subject.name}
+                    </span>
+                  </span>
+                  <span className="truncate text-[12px] font-medium text-muted-foreground" title={subject.code}>
+                    {subject.code}
+                  </span>
+                  <span
+                    className="flex items-center justify-end gap-2"
+                    aria-label={
+                      pct === null
+                        ? `${subject.name} has no attendance marks yet`
+                        : `${subject.name} present rate ${pct} percent`
+                    }
                   >
-                    <header className={boardStyles.colHead}>
-                      <span className={boardStyles.colIcon} aria-hidden>
-                        <BookOpen size={18} />
-                      </span>
-                      <h4 className={boardStyles.colTitle} title={subject.name}>
-                        {subject.name}
-                      </h4>
-                      <Pill
-                        tone={
-                          rate === null
-                            ? "neutral"
-                            : rate >= 0.9
-                              ? "green"
-                              : rate < 0.75
-                                ? "red"
-                                : "amber"
-                        }
-                        label="Subject code"
-                      >
-                        {subject.code}
-                      </Pill>
-                    </header>
-                    <ul className={boardStyles.laneBody}>
-                      <li
-                        className={boardStyles.kCard}
-                        aria-label={
-                          pct === null
-                            ? `${subject.name} has no attendance marks yet`
-                            : `${subject.name} present rate ${pct} percent`
-                        }
-                      >
-                        <p className={boardStyles.kLabel}>Present rate</p>
-                        <div className={boardStyles.kBottom}>
-                          <p className={boardStyles.kTitle}>
-                            {pct === null ? "No marks yet" : "Overall for this subject"}
-                          </p>
-                          <p className={`${boardStyles.kBig} ${attendanceRateClass(rate)}`}>
-                            {pct === null ? (
-                              "—"
-                            ) : (
-                              <>
-                                {pct}
-                                <span className={boardStyles.kUnit}>%</span>
-                              </>
-                            )}
-                          </p>
-                        </div>
-                        {rate === null ? null : (
-                          <div
-                            className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-                            role="progressbar"
-                            aria-valuenow={pct ?? 0}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                            aria-label={`${subject.name} present average`}
-                          >
-                            <div
-                              className={`h-full rounded-full ${attendanceBarClass(rate)}`}
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                        )}
-                        <p className="m-0 text-[12px] tabular-nums text-muted-foreground">
-                          {meetups === 0
-                            ? "No meetups elapsed yet"
-                            : `${attended} of ${meetups} meetup${meetups === 1 ? "" : "s"} present`}
-                        </p>
-                      </li>
-                    </ul>
-                  </section>
+                    {rate === null ? (
+                      <span className="text-[12px] text-muted-foreground">No marks yet</span>
+                    ) : (
+                      <>
+                        <span className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-muted">
+                          <span
+                            className={`block h-full rounded-full ${attendanceBarClass(rate)}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </span>
+                        <span className={`text-[12px] font-semibold tabular-nums ${attendanceRateClass(rate)}`}>
+                          {pct}%
+                        </span>
+                      </>
+                    )}
+                  </span>
+                  <span className="text-right text-[12px] tabular-nums text-muted-foreground">
+                    {meetups === 0
+                      ? "No meetups elapsed yet"
+                      : `${attended} of ${meetups} meetup${meetups === 1 ? "" : "s"} present`}
+                  </span>
                 </li>
               );
             })}

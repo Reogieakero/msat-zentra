@@ -12,7 +12,7 @@ import {
   type ColumnFiltersState,
   type SortingState,
 } from "@tanstack/react-table";
-import { CalendarClock, Eye, Loader2, Users } from "lucide-react";
+import { CalendarClock, Loader2, Users } from "lucide-react";
 import { apiClient } from "@/lib/api/client";
 import { useTerm } from "@/lib/term/TermContext";
 import { Button } from "@/components/ui/button";
@@ -57,12 +57,8 @@ interface SectionSubjectMatrix {
   students: AttendanceMatrixStudent[];
 }
 
-type RiskLevel = "Low" | "Moderate" | "High";
-
 interface AttendanceRow {
   student: AttendanceMatrixStudent;
-  /** Overall risk level from the advisory roster (not attendance-only). */
-  riskLevel: RiskLevel;
   avg: number | null;
   /** Present meetups / elapsed meetups across every subject. */
   presentMeetups: number;
@@ -109,16 +105,6 @@ export default function AdvisoryAttendancePage() {
     [matrixQuery.data, sections],
   );
 
-  // Overall risk level per learner — read off the live advisory roster, not
-  // the attendance matrix (risk also weighs grades and anecdotal records).
-  const riskByStudentId = React.useMemo(() => {
-    const map = new Map<string, RiskLevel>();
-    for (const student of rosterQuery.data?.students ?? []) {
-      map.set(student.studentId, student.riskLevel);
-    }
-    return map;
-  }, [rosterQuery.data]);
-
   // Alphabetical by surname so the roster reads like the class record.
   const rows = React.useMemo<AttendanceRow[]>(
     () =>
@@ -134,7 +120,6 @@ export default function AdvisoryAttendancePage() {
           }
           return {
             student,
-            riskLevel: riskByStudentId.get(student.studentId) ?? "Low",
             avg: attendanceOverall(student.rates, subjects.length),
             presentMeetups,
             totalMeetups,
@@ -142,7 +127,7 @@ export default function AdvisoryAttendancePage() {
           };
         })
         .sort((a, b) => compareSurnameFirst(a.student.name, b.student.name)),
-    [students, subjects, riskByStudentId],
+    [students, subjects],
   );
 
   const [sorting, setSorting] = React.useState<SortingState>([]);
@@ -221,27 +206,6 @@ export default function AdvisoryAttendancePage() {
         ),
       },
       {
-        id: "risk",
-        accessorKey: "riskLevel",
-        header: "Risk",
-        size: 100,
-        minSize: 90,
-        cell: ({ row }) => {
-          const level = row.original.riskLevel;
-          const color =
-            level === "High"
-              ? "text-red-600 dark:text-red-400"
-              : level === "Moderate"
-                ? "text-amber-600 dark:text-amber-400"
-                : "text-emerald-600 dark:text-emerald-400";
-          return (
-            <span className={`text-[12px] font-semibold ${color}`} title={`Risk level: ${level}`}>
-              {level}
-            </span>
-          );
-        },
-      },
-      {
         id: "present",
         accessorFn: (row) => row.avg ?? -1,
         header: "Present rate",
@@ -296,27 +260,6 @@ export default function AdvisoryAttendancePage() {
           <span className="text-[12px] tabular-nums text-muted-foreground">
             {row.original.trackedSubjects} of {subjects.length} with marks
           </span>
-        ),
-      },
-      {
-        id: "actions",
-        header: "",
-        size: 50,
-        minSize: 44,
-        enableSorting: false,
-        cell: ({ row }) => (
-          <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={`Open ${row.original.student.name}'s attendance by subject`}
-              title="Open attendance breakdown"
-              onClick={() => openInsight(row.original.student.studentId)}
-            >
-              <Eye size={13} aria-hidden />
-            </Button>
-          </div>
         ),
       },
     ],

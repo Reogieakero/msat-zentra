@@ -8,11 +8,11 @@ export type AnecdotalCategory =
 export type AnecdotalTier = "restricted" | "confidential";
 
 export const ANEC_CATEGORY_LABELS: Record<AnecdotalCategory, string> = {
-  behavioral: "Anecdotal",
   bullying: "Bullying",
   academic: "Academic",
   attendance: "Attendance",
   health: "Health",
+  behavioral: "Other",
 };
 
 export const ANEC_TIER_LABELS: Record<AnecdotalTier, string> = {

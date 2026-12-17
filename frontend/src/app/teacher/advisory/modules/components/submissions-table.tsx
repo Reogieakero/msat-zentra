@@ -11,13 +11,18 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Pill, type PillTone } from "@/components/ui/pill";
 import { Pagination } from "@/components/shared/pagination";
 import { PageEmptyCallout } from "@/components/shared/page-empty-callout";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { toSlug } from "@/lib/slug";
-import motion from "./modules-motion.module.css";
-import glass from "./modules-glass.module.css";
 import type {
   AdvisoryModuleStatus,
   AdvisorySubmissionKind,
@@ -33,18 +38,30 @@ const dateLabel = (iso: string | null) => {
 
 const STATUS: Record<
   AdvisoryModuleStatus,
-  { label: string; tone: PillTone; icon: typeof CheckCircle2 }
+  { label: string; text: string; icon: typeof CheckCircle2 }
 > = {
-  submitted: { label: "Submitted", tone: "green", icon: CheckCircle2 },
-  pending: { label: "Not yet submitted", tone: "red", icon: Clock3 },
-  overdue: { label: "Overdue", tone: "red", icon: TriangleAlert },
-  posted: { label: "Posted", tone: "blue", icon: CheckCircle2 },
+  submitted: {
+    label: "Submitted",
+    text: "text-emerald-600 dark:text-emerald-400",
+    icon: CheckCircle2,
+  },
+  pending: {
+    label: "Not yet submitted",
+    text: "text-red-600 dark:text-red-400",
+    icon: Clock3,
+  },
+  overdue: {
+    label: "Overdue",
+    text: "text-red-600 dark:text-red-400",
+    icon: TriangleAlert,
+  },
+  posted: { label: "Posted", text: "text-blue-600 dark:text-blue-400", icon: CheckCircle2 },
 };
 
-const KIND: Record<AdvisorySubmissionKind, { label: string; tone: PillTone; icon: typeof Link2 }> = {
-  link: { label: "Link", tone: "blue", icon: Link2 },
-  file: { label: "File", tone: "violet", icon: FileText },
-  physical: { label: "In person", tone: "teal", icon: CheckCircle2 },
+const KIND: Record<AdvisorySubmissionKind, { label: string; icon: typeof Link2 }> = {
+  link: { label: "Link", icon: Link2 },
+  file: { label: "File", icon: FileText },
+  physical: { label: "In person", icon: CheckCircle2 },
 };
 
 /** The learner's answer, as a link / file / plain note. */
@@ -97,8 +114,7 @@ function AnswerLink({ row }: { row: AdvisorySubmissionRow }) {
   return <span className="text-[12px] text-muted-foreground">No answer yet</span>;
 }
 
-/** One learner's answer as a glass card — the drawer never turns into a table. */
-function SubmissionCard({ row, index }: { row: AdvisorySubmissionRow; index: number }) {
+function SubmissionRow({ row }: { row: AdvisorySubmissionRow }) {
   const status = STATUS[row.status];
   const StatusIcon = status.icon;
   const kind = KIND[row.submissionKind];
@@ -106,67 +122,60 @@ function SubmissionCard({ row, index }: { row: AdvisorySubmissionRow; index: num
   const monitorHref = `/teacher/advisory/adm-cases/${toSlug(row.name)}`;
 
   return (
-    <article
-      style={
-        {
-          "--card-index": Math.min(index, 9),
-          cursor: "default",
-        } as React.CSSProperties
-      }
-      className={`${motion.card} ${glass.card} gap-3 p-3`}
-    >
-      <div className="flex min-w-0 items-start gap-2.5">
-        <StudentMascot
-          name={row.name}
-          seed={row.lrn}
-          character={row.mascot ?? undefined}
-          size={32}
-        />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[13px] font-semibold text-foreground" title={row.name}>
-            {row.name}
-          </span>
-          <span className="truncate text-[12px] tabular-nums text-muted-foreground">
-            LRN {row.lrn}
-          </span>
+    <TableRow>
+      <TableCell className="whitespace-normal">
+        <div className="flex min-w-0 items-center gap-2">
+          <StudentMascot
+            name={row.name}
+            seed={row.lrn}
+            character={row.mascot ?? undefined}
+            size={28}
+          />
+          <div className="flex min-w-0 flex-col">
+            <span className="max-w-[14rem] truncate text-[13px] font-semibold text-foreground" title={row.name}>
+              {row.name}
+            </span>
+            <span className="truncate text-[12px] tabular-nums text-muted-foreground">
+              LRN {row.lrn}
+            </span>
+          </div>
         </div>
-        <Pill tone={status.tone} label="Submission status" className="shrink-0">
-          <StatusIcon size={11} aria-hidden /> {status.label}
-        </Pill>
-      </div>
-
-      <div className="grid gap-2 border-t border-border/60 pt-2 sm:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-[12px] font-medium text-muted-foreground">Submitted</span>
+      </TableCell>
+      <TableCell>
+        <span
+          className={`inline-flex items-center gap-1 text-[12px] font-medium ${status.text}`}
+        >
+          <StatusIcon size={12} aria-hidden /> {status.label}
+        </span>
+      </TableCell>
+      <TableCell className="whitespace-normal">
+        <div className="flex flex-col gap-0.5">
           <span className="text-[12px] tabular-nums text-foreground">
             {row.submittedAt ? dateLabel(row.submittedAt) : "Not yet"}
           </span>
           {row.submitted ? (
-            <Pill tone={kind.tone} label="Submission type" className="self-start">
+            <span className="inline-flex items-center gap-1 text-[12px] text-muted-foreground">
               <KindIcon size={11} aria-hidden /> {kind.label}
-            </Pill>
+            </span>
           ) : (
-            <Pill tone="neutral" label="Submission type" className="self-start">
-              No submission
-            </Pill>
+            <span className="text-[12px] text-muted-foreground">No submission</span>
           )}
         </div>
+      </TableCell>
+      <TableCell className="max-w-[16rem] whitespace-normal">
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-[12px] font-medium text-muted-foreground">Answer</span>
           <AnswerLink row={row} />
+          {row.remarks ? (
+            <p
+              className="m-0 line-clamp-2 text-[12px] text-muted-foreground"
+              title={row.remarks}
+            >
+              {row.remarks}
+            </p>
+          ) : null}
         </div>
-      </div>
-
-      {row.remarks ? (
-        <p
-          className="m-0 line-clamp-2 border-t border-border/60 pt-2 text-[12px] text-muted-foreground"
-          title={row.remarks}
-        >
-          {row.remarks}
-        </p>
-      ) : null}
-
-      <div className="flex items-center justify-end">
+      </TableCell>
+      <TableCell className="text-right">
         <Button asChild variant="ghost" className="h-7 gap-1 px-2 text-[12px] text-muted-foreground">
           <a
             href={monitorHref}
@@ -177,16 +186,16 @@ function SubmissionCard({ row, index }: { row: AdvisorySubmissionRow; index: num
             <ClipboardList size={12} aria-hidden /> Monitor
           </a>
         </Button>
-      </div>
-    </article>
+      </TableCell>
+    </TableRow>
   );
 }
 
 /**
- * One module's submissions as glass cards. Sized for the right-hand drawer, so
- * a learner's answer never has to be read through a clipped data table.
+ * One module's submissions as a data table. Sized for the right-hand drawer,
+ * with horizontal overflow handled inside the table wrapper.
  */
-export function SubmissionCards({
+export function SubmissionTable({
   rows,
   total,
   page,
@@ -207,10 +216,25 @@ export function SubmissionCards({
           </PageEmptyCallout>
         </div>
       ) : (
-        <div className="flex min-w-0 flex-col gap-2.5">
-          {rows.map((row, index) => (
-            <SubmissionCard key={row.key} row={row} index={index} />
-          ))}
+        <div className="overflow-hidden rounded-md border border-border/70 bg-background/60">
+          <Table className="text-[12px]">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="text-[12px] text-muted-foreground">Learner</TableHead>
+                <TableHead className="text-[12px] text-muted-foreground">Status</TableHead>
+                <TableHead className="text-[12px] text-muted-foreground">Submitted</TableHead>
+                <TableHead className="text-[12px] text-muted-foreground">Answer</TableHead>
+                <TableHead className="text-right text-[12px] text-muted-foreground">
+                  Action
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <SubmissionRow key={row.key} row={row} />
+              ))}
+            </TableBody>
+          </Table>
         </div>
       )}
 

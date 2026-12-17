@@ -12,7 +12,7 @@ import {
   type ColumnFiltersState,
   type SortingState,
 } from "@tanstack/react-table";
-import { BookOpen, Eye, Loader2, Users } from "lucide-react";
+import { BookOpen, Loader2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { InsightCallout } from "@/components/ui/insight-callout";
 import { SidePanel } from "@/components/ui/side-panel";
@@ -47,8 +47,6 @@ import {
 } from "./components/AdvisoryGradesBoard";
 import { StudentMascot } from "../referrals/components/StudentMascot";
 import { AdvisoryStudentsSkeleton } from "./components/AdvisoryStudentsSkeleton";
-
-type RiskLevel = "Low" | "Moderate" | "High";
 
 export default function TeacherAdvisoryStudentsPage() {
   const rosterQuery = useAdvisoryRoster();
@@ -175,27 +173,6 @@ export default function TeacherAdvisoryStudentsPage() {
         ),
       },
       {
-        id: "risk",
-        accessorKey: "riskLevel",
-        header: "Risk",
-        size: 100,
-        minSize: 90,
-        cell: ({ row }) => {
-          const level: RiskLevel = row.original.riskLevel;
-          const color =
-            level === "High"
-              ? "text-red-600 dark:text-red-400"
-              : level === "Moderate"
-                ? "text-amber-600 dark:text-amber-400"
-                : "text-emerald-600 dark:text-emerald-400";
-          return (
-            <span className={`text-[12px] font-semibold ${color}`} title={`Risk level: ${level}`}>
-              {level}
-            </span>
-          );
-        },
-      },
-      {
         id: "average",
         accessorFn: (row) => generalAverageOf(row, subjects) ?? -1,
         header: "General average",
@@ -234,27 +211,6 @@ export default function TeacherAdvisoryStudentsPage() {
             </span>
           );
         },
-      },
-      {
-        id: "actions",
-        header: "",
-        size: 50,
-        minSize: 44,
-        enableSorting: false,
-        cell: ({ row }) => (
-          <div className="flex items-center justify-end" onClick={(e) => e.stopPropagation()}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={`Open ${row.original.name}'s grades by subject`}
-              title="Open grades breakdown"
-              onClick={() => openInsight(row.original.studentId)}
-            >
-              <Eye size={13} aria-hidden />
-            </Button>
-          </div>
-        ),
       },
     ],
     [subjects],

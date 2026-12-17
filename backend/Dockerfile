@@ -5,7 +5,9 @@
 # The SF10 PDF path shells out to LibreOffice (`services/sf10/xlsx-to-pdf.service.ts`),
 # so the runtime stage installs `libreoffice-calc` plus metric-compatible fonts:
 # Carlito stands in for Calibri and Liberation Sans Narrow for Arial Narrow (the
-# template's fonts). Without them the converted form reflows.
+# template's fonts). Without them the converted form reflows — and Liberation
+# Mono (from fonts-liberation2 alone) is what LibreOffice otherwise substitutes
+# for Arial Narrow, printing the whole SF10 in a wide monospace face.
 #
 # The Prisma client is committed under `src/generated/prisma`, so the build does
 # not run `prisma generate` — and CI/migrations are applied by hand, not here.
@@ -40,7 +42,17 @@ RUN apt-get update \
       fontconfig \
       fonts-crosextra-carlito \
       fonts-liberation2 \
+      fonts-liberation-sans-narrow \
       libreoffice-calc \
+ && printf '%s\n' \
+      '<?xml version="1.0"?>' \
+      '<!DOCTYPE fontconfig SYSTEM "fonts.dtd">' \
+      '<fontconfig>' \
+      '  <match target="pattern">' \
+      '    <test qual="any" name="family"><string>Arial Narrow</string></test>' \
+      '    <edit name="family" mode="assign" binding="same"><string>Liberation Sans Narrow</string></edit>' \
+      '  </match>' \
+      '</fontconfig>' > /etc/fonts/conf.d/69-zentra-sf10-fonts.conf \
  && fc-cache -f \
  && rm -rf /var/lib/apt/lists/*
 

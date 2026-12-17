@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, GraduationCap } from "lucide-react";
+import { GraduationCap } from "lucide-react";
 import { GlassCard } from "@/components/ui/glass-card";
 import type {
   LockGradesAdviseeRow,
@@ -116,45 +116,62 @@ export function AdviseeGradesBoard({
         {row.subjects.length === 0 ? (
           <p className={boardStyles.empty}>No subjects on this section yet.</p>
         ) : (
-          <ul className={boardStyles.cardGrid} key={row.studentId}>
-            {row.subjects.map((subject) => (
-              <li key={subject.subjectId} className="min-w-0">
-                <section
-                  className={`${boardStyles.lane} ${boardStyles.laneFlat}`}
-                  aria-label={`${subject.subject} grades lane`}
-                >
-                  <header className={boardStyles.colHead}>
-                    <span className={boardStyles.colIcon} aria-hidden>
-                      <BookOpen size={18} />
-                    </span>
-                    <h4 className={boardStyles.colTitle} title={subject.subject}>
+          <div className="overflow-x-auto rounded-lg border border-border bg-card dark:bg-transparent">
+            <table className="w-full border-collapse text-[13px]">
+              <thead>
+                <tr className="border-b border-border">
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 text-left text-[12px] font-medium tracking-[0.02em] whitespace-nowrap text-muted-foreground"
+                  >
+                    Subject
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 text-left text-[12px] font-medium tracking-[0.02em] whitespace-nowrap text-muted-foreground"
+                  >
+                    Computed average
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 text-left text-[12px] font-medium tracking-[0.02em] whitespace-nowrap text-muted-foreground"
+                  >
+                    Final grade
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-4 py-2.5 text-left text-[12px] font-medium tracking-[0.02em] whitespace-nowrap text-muted-foreground"
+                  >
+                    Status
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {row.subjects.map((subject) => (
+                  <tr
+                    key={subject.subjectId}
+                    className="border-b border-border/60 last:border-b-0 hover:bg-muted/60"
+                    aria-label={`${subject.subject}: computed ${subjectComputed(subject)}, grade ${subjectGrade(subject)}`}
+                  >
+                    <td className="px-4 py-2.5 align-middle text-[13px] font-medium text-foreground" title={subject.subject}>
                       {subject.subject}
-                    </h4>
-                  </header>
-                  <ul className={boardStyles.laneBody}>
-                    <li
-                      className={boardStyles.kCard}
-                      aria-label={`${subject.subject}: computed ${subjectComputed(subject)}, grade ${subjectGrade(subject)}`}
-                    >
-                      <p className={boardStyles.kLabel}>Computed average</p>
-                      <div className={boardStyles.kBottom}>
-                        <p className={boardStyles.kTitle}>Weighted average</p>
-                        <p className={boardStyles.kBig}>{subjectComputed(subject)}</p>
-                      </div>
-                      <p className={boardStyles.kLabel}>Final grade</p>
-                      <div className={boardStyles.kBottom}>
-                        <p className={boardStyles.kTitle}>Transmuted grade</p>
-                        <p className={boardStyles.kBig}>{subjectGrade(subject)}</p>
-                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 text-left align-middle text-[13px] whitespace-nowrap tabular-nums text-foreground">
+                      {subjectComputed(subject)}
+                    </td>
+                    <td className="px-4 py-2.5 text-left align-middle text-[13px] font-semibold whitespace-nowrap tabular-nums text-foreground">
+                      {subjectGrade(subject)}
+                    </td>
+                    <td className="px-4 py-2.5 text-left align-middle whitespace-nowrap">
                       <span className={subjectStatusClass(subject)}>
                         {subjectStatus(subject)}
                       </span>
-                    </li>
-                  </ul>
-                </section>
-              </li>
-            ))}
-          </ul>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>
