@@ -121,10 +121,13 @@ export function AttendanceRosterSkeleton({ rows = 8 }: { rows?: number }) {
               <ShimmerSkeleton className="h-5 w-28 rounded-md" />
             </span>
             <span className={rowStyles.metaCell}>
-              <ShimmerSkeleton className="h-5 w-10 rounded-md" />
-              {[0, 1, 2, 3].map((box) => (
-                <ShimmerSkeleton key={box} className="h-7 w-7 rounded-md" />
-              ))}
+              <span className="flex items-center gap-1.5">
+                <ShimmerSkeleton className="h-5 w-14 rounded-md" />
+                <span className={rowStyles.sep}>|</span>
+                {[0, 1, 2, 3].map((box) => (
+                  <ShimmerSkeleton key={box} className="h-7 w-7 rounded-md" />
+                ))}
+              </span>
             </span>
           </li>
         ))}
@@ -203,6 +206,21 @@ export function AttendanceRosterTable({ date, subjectId, assignmentId, slot, ros
     setSaveError(null);
     setSaveOpen(true);
   }, [live.locked, ownedByOther]);
+  // Bulk mark every regular (non-ADM) learner on this sheet. Marks land in the
+  // same dirty delta as individual picks, so nothing is saved until Save.
+  const markAll = React.useCallback(
+    (status: SheetStatus) => {
+      setMarks((prev) => {
+        const next = { ...prev };
+        for (const s of students) {
+          if (s.admExempt) continue;
+          next[s.studentId] = status;
+        }
+        return next;
+      });
+    },
+    [students, setMarks],
+  );
   const { days: subjectDays, dateKeys, isPending: meetupPending, hasTerm: hasMeetupTerm } = useMeetupDates(sectionId ?? undefined, subjectId, meetupDays);
   const meetupDates = dateKeys ?? EMPTY_MEETUP_DATES;
   // Prefetch prev/next meetup dates so picker hops render instantly from
@@ -405,13 +423,41 @@ export function AttendanceRosterTable({ date, subjectId, assignmentId, slot, ros
     return (<p role="alert" className="text-sm text-destructive">Could not load the class roster.</p>);
   }
   const headerActions = (
-    <TeacherSearchField
-      className="w-60"
-      placeholder="Search students…"
-      value={(table.getColumn("name")?.getFilterValue() as string) ?? ""}
-      onChange={(next) => table.getColumn("name")?.setFilterValue(next)}
-      aria-label="Filter students"
-    />
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <TeacherSearchField
+        className="w-60"
+        placeholder="Search students…"
+        value={(table.getColumn("name")?.getFilterValue() as string) ?? ""}
+        onChange={(next) => table.getColumn("name")?.setFilterValue(next)}
+        aria-label="Filter students"
+      />
+      {!blocksMode ? (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-6 px-2.5 text-xs"
+            onClick={() => markAll("present")}
+            disabled={live.locked || ownedByOther}
+            title="Mark every learner present on this sheet"
+          >
+            Present all
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-6 px-2.5 text-xs"
+            onClick={() => markAll("absent")}
+            disabled={live.locked || ownedByOther}
+            title="Mark every learner absent on this sheet"
+          >
+            Absent all
+          </Button>
+        </>
+      ) : null}
+    </div>
   );
   return (
     <section aria-label="Class attendance" className="flex min-w-0 flex-col gap-3">
@@ -517,12 +563,15 @@ export function AttendanceRosterTable({ date, subjectId, assignmentId, slot, ros
                         />
                       </span>
                     ) : (
-                      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                      <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
                         <span
-                          className={`${PILL_BASE} shrink-0 gap-1 tabular-nums ${r.rate === null ? UNMARKED_PILL : ratePillTone(r.rate)}`}
+                          className={`${PILL_BASE} w-14 shrink-0 justify-center gap-1 tabular-nums ${r.rate === null ? UNMARKED_PILL : ratePillTone(r.rate)}`}
                           title={r.rate === null ? "No meetups yet" : `Attendance rate ${pct}`}
                         >
                           {pct}
+                        </span>
+                        <span className={rowStyles.sep} aria-hidden>
+                          |
                         </span>
                         <StatusBoxes
                           value={r.status}
