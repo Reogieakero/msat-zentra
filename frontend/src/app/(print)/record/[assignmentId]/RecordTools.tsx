@@ -67,15 +67,6 @@ export function RecordTools({
           type="button"
           variant="outline"
           className="h-6 gap-1.5 px-3 text-xs"
-          onClick={() => onPanelChange("add")}
-        >
-          <Plus size={13} aria-hidden />
-          Add assessment
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="h-6 gap-1.5 px-3 text-xs"
           onClick={() => onPanelChange("assessments")}
         >
           <ClipboardList size={13} aria-hidden />
