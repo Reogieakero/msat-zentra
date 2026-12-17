@@ -15,8 +15,8 @@ The mobile app only has workspaces for **Student, Parent/Guardian, Subject Teach
 
 | Role | Web app | Mobile app | Access level |
 |---|---|---|---|
-| **Student (Learner)** | My modules | Overview, Schedule, Grades, Attendance, Modules, Self Reflection, Sessions | Own records only; view and submit |
-| **Parent / Guardian** | No parent page yet | Linked child's Overview, Schedule, Grades, Attendance, Modules, Sessions | View only, for linked child |
+| **Student (Learner)** | None | Overview, Schedule, Grades, Attendance, Modules, Self Reflection, Sessions | Own records only; view and submit |
+| **Parent / Guardian** | None | Linked child's Overview, Schedule, Grades, Attendance, Modules, Sessions | View only, for linked child |
 | **Subject Teacher** | Class, Gradebook, Lock Grades, Attendance, Dashboard, Student List, Reports, Settings | Overview, Class, Gradebook, Attendance, Schedule, Settings | Work and edit own classes |
 | **Class Adviser** | Subject Teacher menus + Advisory menus | Subject Teacher menus + Advisory drawer + Bama | Work and edit own classes + advisory section |
 | **Guidance Counsellor** | Guidance desk | None | Work and edit guidance cases |
@@ -36,15 +36,7 @@ The mobile app only has workspaces for **Student, Parent/Guardian, Subject Teach
 **Access level:** Own records and schoolwork only; can view and submit.
 
 **Web app**
-- Opens on **My modules**. Sees modules released to their own section, with instructions, due date and status: **Pending, Submitted, Overdue, Posted**.
-- Filters modules by **All, To do, Submitted, Overdue**.
-- Sees module type (**General** or **ADM**). Post-only modules have nothing to hand in.
-- Submits or updates an answer as:
-  - a web link,
-  - a PDF or Word file (maximum 10 MB), or
-  - work passed in person, with an optional photo/scan proof.
-- Can add an optional note to the adviser. Submitting again replaces the previous answer.
-- No grades, attendance, schedule, self-reflection or sessions pages on web.
+- None.
 
 **Mobile app**
 - Bottom navigation: **Overview, Schedule, Grades, Attendance**.
@@ -69,7 +61,7 @@ The mobile app only has workspaces for **Student, Parent/Guardian, Subject Teach
 **Access level:** View only, for learners linked to their account.
 
 **Web app**
-- No parent page or parent desk exists in the web app yet. No learner records are available on web.
+- None.
 
 **Mobile app**
 - Bottom navigation: **Overview, Schedule, Grades, Attendance**.
@@ -83,7 +75,6 @@ The mobile app only has workspaces for **Student, Parent/Guardian, Subject Teach
 - Submit modules or answers, or edit any school record.
 - See a learner who is not approved and linked to their account.
 - Open staff desks or change grades, attendance, or schedules.
-- Use a parent desk on the web app yet.
 
 ---
 
