@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
-import { ArrowLeft, BookOpenText, Check, ChevronDown, ImageDown, Layers, Loader2 } from "lucide-react";
+import { ArrowLeft, BookOpenText, Check, ChevronDown, ImageDown, Layers, Loader2, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KanbanBoard, KanbanBoardEmpty } from "@/components/ui/kanban-board";
@@ -36,7 +36,11 @@ import type { ClassAssessment, ClassComponent, ClassDetail } from "@/services/te
 import { useTeacherOverviewGradebook } from "@/services/teacher/overview.service";
 import { gradebookSlug } from "@/lib/gradebookSlug";
 import { LockGradesButton } from "@/app/teacher/grading/[assignmentId]/components/LockGradesButton";
+import { AddAssessmentSaveProvider } from "@/app/teacher/grading/[assignmentId]/components/add-assessment-save-context";
+import { DeleteAssessmentSaveProvider } from "@/app/teacher/grading/[assignmentId]/components/delete-assessment-save-context";
+import { WeightsSaveProvider } from "@/app/teacher/grading/[assignmentId]/components/weights-save-context";
 import { assignUniqueMascots } from "../../../teacher/grading/[assignmentId]/components/mascot-assignment";
+import { RecordTools, type RecordToolPanel } from "./RecordTools";
 import styles from "./record-sheet.module.css";
 
 function decodeParam(value: string) {
@@ -126,6 +130,20 @@ function jobSignature(jobs: CellJob[]) {
 }
 
 export default function ClassRecordPage() {
+  // The record page lives outside the teacher shell, so mount the same save
+  // providers the workspace tools (weights, add/delete assessment) depend on.
+  return (
+    <WeightsSaveProvider>
+      <AddAssessmentSaveProvider>
+        <DeleteAssessmentSaveProvider>
+          <ClassRecordPageInner />
+        </DeleteAssessmentSaveProvider>
+      </AddAssessmentSaveProvider>
+    </WeightsSaveProvider>
+  );
+}
+
+function ClassRecordPageInner() {
   const params = useParams<{ assignmentId: string }>();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -182,6 +200,30 @@ export default function ClassRecordPage() {
   const [saveNote, setSaveNote] = React.useState<string | null>(null);
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [autoSaveBlocked, setAutoSaveBlocked] = React.useState<string | null>(null);
+  const [toolPanel, setToolPanel] = React.useState<RecordToolPanel>(null);
+  const weightsConfigured = React.useMemo(
+    () => components.some((c) => (c.weight ?? 0) > 0),
+    [components],
+  );
+
+  const focusAssessmentColumn = React.useCallback(
+    (assessmentId: string) => {
+      const col = colIndexById.get(assessmentId);
+      if (col == null) return;
+      // Let the drawer finish closing and restoring focus before moving focus
+      // down into the score grid.
+      window.setTimeout(() => {
+        const input = tableRef.current?.querySelector<HTMLInputElement>(
+          `input[data-score-col="${col}"][data-score-row="0"]`,
+        );
+        if (!input) return;
+        input.scrollIntoView({ block: "nearest", inline: "nearest" });
+        input.focus();
+        input.select();
+      }, 220);
+    },
+    [colIndexById],
+  );
 
   /* eslint-disable react-hooks/set-state-in-effect -- reset drafts when switching classes */
   React.useEffect(() => {
@@ -189,6 +231,7 @@ export default function ClassRecordPage() {
     setSaveNote(null);
     setSaveError(null);
     setAutoSaveBlocked(null);
+    setToolPanel(null);
   }, [assignmentId]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -498,6 +541,12 @@ export default function ClassRecordPage() {
             </DropdownMenuContent>
           </DropdownMenu>
         </span>
+        <RecordTools
+          detail={data}
+          panel={toolPanel}
+          onPanelChange={setToolPanel}
+          onEncodeAssessment={focusAssessmentColumn}
+        />
         <span className="print:hidden">
           <LockGradesButton
             assignmentId={assignmentId}
@@ -538,6 +587,24 @@ export default function ClassRecordPage() {
         <p role="alert" className={styles.error}>
           {saveError}
         </p>
+      ) : null}
+      {!weightsConfigured ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/[0.06] px-3 py-2 print:hidden">
+          <p className="m-0 text-[12px] leading-snug text-amber-700 dark:text-amber-300">
+            Subject weights are not set yet — final grades cannot compute until
+            Written Work, Performance Task, and Exam total 100%.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-6 gap-1.5 px-3 text-xs"
+            onClick={() => setToolPanel("weights")}
+          >
+            <Scale size={13} aria-hidden />
+            Set up weights
+          </Button>
+        </div>
       ) : null}
 
       <div ref={exportRef}>
