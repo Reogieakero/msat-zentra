@@ -18,7 +18,6 @@ import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
 import { Pagination } from "@/components/shared/pagination";
 import { useLockGrades, type LockGradesView, type LockGradesAdviseeRow } from "@/services/teacher/lockGrades.service";
 import { LockGradesAdviseeTable } from "./components/advisee-card";
-import { LockGradesClassCards, LockGradesCardsSkeleton } from "./components/class-card";
 import styles from "./components/lock-grades.module.css";
 
 const ADVISEES_PAGE_SIZE = 15;
@@ -192,13 +191,10 @@ function ClassesMode() {
 
   if (query.isPending && !query.data) {
     return (
-      <div className="flex flex-col gap-4">
-        <LockGradesCardsSkeleton />
-        <section className="flex flex-col gap-2" aria-busy="true" aria-label="Loading learner lock status">
-          <Skeleton className="h-3.5 w-40" />
-          <TableSkeleton />
-        </section>
-      </div>
+      <section className="flex flex-col gap-2" aria-busy="true" aria-label="Loading learner lock status">
+        <Skeleton className="h-3.5 w-40" />
+        <TableSkeleton />
+      </section>
     );
   }
 
@@ -267,13 +263,10 @@ function ClassesMode() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <LockGradesClassCards rows={data.classes} />
-      <section className="flex flex-col gap-2" aria-label="Learner lock status">
-        <h3 className="m-0 text-[13px] font-semibold text-foreground">Learner lock status</h3>
-        <LearnerLockTable rows={data.learners ?? []} />
-      </section>
-    </div>
+    <section className="flex flex-col gap-2" aria-label="Learner lock status">
+      <h3 className="m-0 text-[13px] font-semibold text-foreground">Learner lock status</h3>
+      <LearnerLockTable rows={data.learners ?? []} />
+    </section>
   );
 }
 
