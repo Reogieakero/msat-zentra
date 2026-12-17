@@ -37,7 +37,7 @@ export function Nav() {
         <Link href="#overview" className={styles.brand} aria-label="Zentra home">
           <span className={styles.mark} aria-hidden="true">
             <img
-              src="/zentra-icon-black.png"
+              src="/zentra-logo.png"
               alt=""
               width={26}
               height={26}

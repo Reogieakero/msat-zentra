@@ -9,7 +9,7 @@ export function Footer() {
       <div className={styles.inner}>
         <Link href="#overview" className={styles.brand}>
           <img
-            src="/zentra-icon-black.png"
+            src="/zentra-logo.png"
             alt=""
             width={18}
             height={18}
