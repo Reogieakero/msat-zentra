@@ -1,4 +1,4 @@
-# System Architecture — Zentra Web System & Zentra Mobile System
+﻿# System Architecture — Zentra Web System & Zentra Mobile System
 
 > Scope: **Web system** = Zentra Web (Next.js 16 + Express/Prisma, this repository `main` branch).
 > **Mobile system** = Zentra Mobile, Flutter app on branch `origin/mobileDevice`, which reuses the same backend.
@@ -20,140 +20,99 @@ The client communicates with the server **only through HTTPS REST/JSON APIs** (`
 
 A second, push-style channel complements the request/response API: **Supabase Realtime** streams `postgres_changes` on published tables (`Notification`, `Referral`, the `Adm*` set, `Section`, `Intervention`, `CounselingSession`, `RiskSnapshot`) to per-role channels, and the frontend invalidates its TanStack Query caches so desks refresh instantly without polling. Row-Level Security (RLS) policies in PostgreSQL decide which of those rows each role may receive.
 
-## 1.2 System Architecture Diagram — High-Level (sample-style)
+## 1.2 System Architecture Diagram — Unified (Web + Mobile)
 
-```mermaid
-flowchart LR
-    subgraph USERS["USERS (staff roles)"]
-        direction TB
-        ADMIN["ADMIN<br/>System Administrator"]
-        PRIN["PRINCIPAL"]
-        REG["REGISTRAR /<br/>RECORD KEEPER"]
-        GUID["GUIDANCE / NURSE /<br/>ADM COORDINATOR"]
-        TEACH["TEACHER / ADVISER"]
-    end
-
-    subgraph CLIENT["CLIENT — Web Browser"]
-        BROWSER["Next.js 16 Web App<br/>(React 19 · TypeScript · Tailwind)"]
-    end
-
-    NET(("Internet<br/>HTTPS / TLS"))
-
-    subgraph SERVER["WEB SERVER — Cloud / Node.js Host"]
-        API["Express 4 REST API<br/>/api/* · JWT auth · Zod validation"]
-        JOBS["Background Sweeps<br/>(hourly: auto-absent, risk snapshot,<br/>grade-flag escalation)"]
-    end
-
-    subgraph DATA["DATA LAYER"]
-        PG[("PostgreSQL (Supabase)<br/>Prisma ORM · 56 models · RLS")]
-        STOR[("Supabase Storage<br/>PDFs · images · SF10 files")]
-        REDIS[("Upstash Redis<br/>optional response cache")]
-    end
-
-    subgraph THIRD["THIRD-PARTY / CLOUD SERVICES"]
-        RTC["Supabase Realtime<br/>(postgres_changes)"]
-        SUP["Supabase Auth + Email<br/>(OTP / reset codes)"]
-        LO["LibreOffice<br/>(SF10 XLSX → PDF)"]
-    end
-
-    ADMIN & PRIN & REG & GUID & TEACH -->|"use the desk in browser"| BROWSER
-    BROWSER -->|"HTTPS request<br/>REST / JSON + JWT"| NET
-    NET -->|"Add Test Schedule equivalent:<br/>API calls (login, fetch, submit)"| API
-    API -->|"JSON response<br/>(data / status / errors)"| NET
-    NET -->|"renders UI / updates desks"| BROWSER
-    API <-->|"Prisma queries<br/>read / write"| PG
-    API -->|"upload / download files"| STOR
-    API <-->|"GET cache + tag invalidation"| REDIS
-    API -->|"notification rows + writes"| RTC
-    RTC -->|"live row events (RLS-scoped)"| BROWSER
-    API -->|"verification / reset codes"| SUP
-    SUP -->|"code email"| BROWSER
-    JOBS -->|"scheduled writes"| PG
-    API -->|"generate SF10 PDF"| LO
-```
-
-## 1.3 System Architecture Diagram — Layered Component View
+Both systems are two presentation fronts over one shared backend: the **Next.js web client** and the **Flutter mobile client** both call the same Express + Prisma REST API and read/write the same PostgreSQL database. The single architecture diagram below therefore covers both platforms; the only differences are the client-local layer (browser cache + Realtime subscriptions on web, Hive cache + offline outbox + FCM push on mobile).
 
 ```mermaid
 flowchart TB
-    subgraph L1["① PRESENTATION LAYER — Client (browser)"]
+    subgraph ACTORS["USERS"]
         direction LR
-        UI["Next.js App Router pages<br/>role shells: /admin /principal /registrar<br/>/record-keeper /guidance /nurse<br/>/coordinator /teacher"]
-        STATE["TanStack Query cache<br/>useLiveQuery (20 s poll) · optimistic mutations"]
-        RTCLIENT["Supabase Realtime client<br/>per-role channels"]
-        UI --> STATE
-        UI --> RTCLIENT
+        WUSERS["Web desk users<br/>Admin · Principal · Registrar / Record Keeper<br/>Guidance · Nurse · ADM Coordinator · Teacher / Adviser"]
+        MUSERS["Mobile users<br/>Adviser · Subject Teacher · ADM Coordinator<br/>Student · Parent"]
     end
 
-    subgraph L2["② API / EDGE LAYER — HTTPS REST (Internet)"]
+    subgraph CLIENT["CLIENT LAYER — Presentation"]
         direction LR
-        GW["Express /api router<br/>helmet · CORS · rate-limit · ETag"]
-        MW["Middleware chain<br/>requireAuth → requireRole → gradeBandGuard → termScope"]
-        GW --> MW
+        WEB["WEB CLIENT — Browser<br/>Next.js 16 · React 19 · TypeScript<br/>TanStack Query · Supabase Realtime client"]
+        MOB["MOBILE CLIENT — Flutter (Android / iOS)<br/>Riverpod · go_router · Dio API client<br/>Hive query cache + outbox · FCM push"]
     end
 
-    subgraph L3["③ APPLICATION LOGIC LAYER — backend/src"]
-        direction LR
-        AUTH["Auth Service<br/>argon2id · JWT · refresh tokens<br/>approval queue"]
-        DOM1["Academic domain<br/>grading / DepEd transmutation ·<br/>attendance · timetable · honor roll"]
-        DOM2["Welfare domain<br/>anecdotal · referrals · sessions ·<br/>interventions · ADM case flow · risk engine"]
-        DOM3["Records domain<br/>SF10 lifecycle · registry desks ·<br/>reports · audit"]
-        KERN["Shared kernel<br/>cacheTags · notify fan-out · audit ·<br/>pagination (15/page) · mailer"]
-        AUTH --- KERN
-        DOM1 --- KERN
-        DOM2 --- KERN
-        DOM3 --- KERN
+    NET(("INTERNET<br/>HTTPS / TLS · REST / JSON"))
+
+    subgraph SERVER["APPLICATION LAYER — Shared Express 4 REST API (TypeScript)"]
+        direction TB
+        MW["API gateway & middleware<br/>helmet · CORS · rate-limit · requireAuth (JWT)<br/>requireRole · gradeBandGuard · termScope · Zod validation<br/>/api/* · /api/mobile/auth/* · /api/notifications/device-token"]
+        SVC["Domain services<br/>Auth & accounts · Academic (grading, attendance, timetable, honor roll)<br/>Welfare (anecdotal, referrals, sessions, interventions, ADM, risk)<br/>Records (SF10, registry desks, reports, audit) · shared kernel"]
+        PUSH["Notification fan-out<br/>fanoutNotification() → Notification row<br/>+ sendPushToUser()"]
+        JOBS["Background sweeps (hourly)<br/>auto-absent · risk snapshots · grade-flag escalation"]
+        MW --> SVC
+        SVC --> PUSH
     end
 
-    subgraph L4["④ DATA LAYER"]
+    subgraph DATA["DATA LAYER"]
         direction LR
-        PG[("PostgreSQL / Supabase<br/>Prisma ORM + RLS<br/>56 models")]
-        REDIS[("Upstash Redis<br/>GET cache (TTL 15 s–1 h)")]
-        STOR[("Supabase Storage<br/>docs, images, SF10")]
+        PG[("PostgreSQL (Supabase)<br/>Prisma ORM · 56 models · RLS")]
+        REDIS[("Upstash Redis<br/>optional GET response cache")]
+        STOR[("Supabase Storage<br/>docs · images · SF10 files")]
     end
 
-    subgraph L5["⑤ EXTERNAL SERVICES"]
+    subgraph CLOUD["CLOUD / THIRD-PARTY SERVICES"]
         direction LR
-        SUP["Supabase Auth<br/>+ SMTP (codes)"]
-        FCM["LibreOffice<br/>SF10 PDF render"]
-        REALT["Supabase Realtime<br/>published tables"]
+        RT["Supabase Realtime<br/>postgres_changes (RLS-scoped)"]
+        SUPA["Supabase Auth + Email<br/>Google OAuth (PKCE) · OTP codes"]
+        FCM["Firebase Cloud Messaging"]
+        LO["LibreOffice headless<br/>SF10 XLSX → PDF"]
     end
 
-    L1 -->|"Axios / fetch: HTTPS JSON<br/>Bearer JWT + x-term-id headers"| L2
-    L2 -->|"HTTPS JSON envelope<br/>{data,total,page,...}"| L1
-    L2 --> L3
-    L3 -->|"Prisma client"| L4
-    L3 -->|"GET / SET + tag invalidate"| REDIS
-    L3 -->|"upload / signed URL"| STOR
-    L3 --> SUP
-    L3 --> FCM
-    L3 -->|"fanoutNotification + write"| REALT
-    REALT -->|"RLS-filtered postgres_changes<br/>→ cache invalidation"| L1
+    WUSERS -->|"use desks"| WEB
+    MUSERS -->|"use app"| MOB
+    WEB <-->|"HTTPS REST/JSON<br/>Bearer JWT + refresh cookie<br/>+ x-term-id headers"| NET
+    MOB <-->|"HTTPS REST/JSON via Dio<br/>Bearer JWT + replayed refresh cookie<br/>+ x-term-id headers"| NET
+    NET <-->|"request / JSON response"| MW
+    SVC <-->|"Prisma read / write"| PG
+    SVC <-->|"GET cache + tag invalidation"| REDIS
+    SVC <-->|"upload / download"| STOR
+    SVC -->|"verification / reset codes"| SUPA
+    SVC -->|"generate SF10 PDF"| LO
+    PUSH -->|"multicast push"| FCM
+    FCM -->|"push notification"| MOB
+    SVC -->|"row writes + fan-out"| RT
+    RT -->|"live row events → cache invalidation"| WEB
+    JOBS -->|"scheduled writes"| PG
+    WEB -.->|"Google OAuth exchange"| SUPA
+    MOB -.->|"Google OAuth PKCE<br/>msat-zentra://login-callback"| SUPA
 ```
 
-## 1.4 Component Roles & Responsibilities
+## 1.3 Component Roles & Responsibilities
 
 | Layer | Component | Role / Responsibility |
 |---|---|---|
-| Client | Next.js 16 role shells (`app/<role>/`) | Renders the desk UI for each staff role; routing, forms, dashboards, print record sheets. |
-| Client | TanStack Query + `useLiveQuery` | Caches server data, auto-refetches visible queries every 20 s on teacher desks, keeps previous page during pagination. |
-| Client | Axios API client (`lib/api/client.ts`) | Attaches JWT + term headers, performs single-flight refresh on 401, handles logout and status overlay. |
-| Client | Realtime channels (`lib/realtime/*Channel.ts`) | Subscribes to role-scoped `postgres_changes`; invalidates caches and triggers desk sounds/notifications. |
+| Client (Web) | Next.js 16 role shells (`app/<role>/`) | Renders the desk UI for each staff role; routing, forms, dashboards, print record sheets. |
+| Client (Web) | TanStack Query + `useLiveQuery` | Caches server data, auto-refetches visible queries every 20 s on teacher desks, keeps previous page during pagination. |
+| Client (Web) | Axios API client (`lib/api/client.ts`) | Attaches JWT + term headers, performs single-flight refresh on 401, handles logout and status overlay. |
+| Client (Web) | Realtime channels (`lib/realtime/*Channel.ts`) | Subscribes to role-scoped `postgres_changes`; invalidates caches and triggers desk sounds/notifications. |
+| Client (Mobile) | Flutter screens + Riverpod + `go_router` | Role desks (adviser, teacher, coordinator, student, parent, Bama chat, referrals, anecdotal, settings) and push-tap routing. |
+| Client (Mobile) | Dio API client + cache interceptor | Same REST contract as web with Bearer JWT and term headers; serves Hive-cached reads; single-flight refresh via replayed refresh cookie. |
+| Client (Mobile) | Hive boxes + `sync_outbox` / `auto_sync` | Offline query/document cache and FIFO queue of pending writes tagged with `opId`, flushed on reconnect (server remains authority). |
+| Client (Mobile) | `flutter_secure_storage` + push service | Stores tokens in OS keystore/keychain; registers FCM device token, shows foreground local notifications, unregisters on sign-out. |
 | Edge | Express router + middleware | Request parsing, rate limiting, JWT verification, role/band checks, term-scope resolution, Zod validation. |
-| Logic | Auth service | Argon2id password hashing, JWT issue/refresh, Google OAuth exchange, registration approval, password reset. |
+| Logic | Auth & accounts service | Argon2id password hashing, JWT issue/refresh, Google OAuth exchange, `/api/mobile/auth` native tokens, registration approval, password reset. |
 | Logic | Academic services | Grade components/assessments/scores, DepEd transmutation, finals lock, attendance (AM/PM + per-subject, no-class days), timetable, honor roll. |
 | Logic | Welfare services | Anecdotal records (OCForm-01), referrals pipeline, counseling/clinic sessions, interventions, ADM case stages, live risk engine. |
 | Logic | Records & system services | SF10 upload/OCR/verify/validate/release/auto-fill, registry desks, reports, notifications, audit log, admin aggregates. |
-| Logic | Shared kernel | Term-scope resolution + cache, response cache with tag invalidation, `fanoutNotification`, `writeAudit`, pagination, mailer. |
-| Data | PostgreSQL (Supabase) | System of record: 56 Prisma models, constraints, partial unique indexes, RLS policies, versioned migrations. |
+| Logic | Notification fan-out (`fanoutNotification`) | Writes `Notification` rows for in-app inboxes and calls `sendPushToUser()` to multicast FCM pushes to every registered `DeviceToken`. |
+| Logic | Shared kernel | Term-scope resolution + cache, response cache with tag invalidation, `writeAudit`, pagination, mailer. |
+| Data | PostgreSQL (Supabase) | System of record for both clients: 56 Prisma models, constraints, partial unique indexes, RLS policies, versioned migrations. |
 | Data | Upstash Redis | Optional read-through GET cache (dashboards 15 s, lists 30 s, lookup 1 h) keyed by route+role+user+term; fail-open if absent. |
 | Data | Supabase Storage | Stores uploaded files (documents, SF10 workbooks/PDFs, referral attachments) in public buckets, referenced by URL. |
-| External | Supabase Realtime | Streams row changes for published tables to browser subscriptions, filtered by RLS. |
-| External | Supabase Auth email / Gmail SMTP | Delivers 6-digit verification and password-reset codes. |
+| External | Supabase Realtime | Streams row changes for published tables to web subscriptions, filtered by RLS. |
+| External | Supabase Auth / Gmail SMTP | Google OAuth provider (web + mobile PKCE) and delivers 6-digit verification and password-reset codes. |
+| External | Firebase Cloud Messaging | Delivers push notifications to Android/iOS devices. |
 | External | LibreOffice headless | Converts filled SF10 XLSX templates into the printed PDF layout (with a drawn fallback). |
 | Background | Hourly sweeps | Auto-absent marking, risk snapshot refresh, grade-flag escalation. |
 
-## 1.5 How the Architecture Ensures Efficiency, Scalability and Data Security
+## 1.4 How the Architecture Ensures Efficiency, Scalability and Data Security
 
 **Efficiency**
 - Redis read-through caching with tag invalidation removes repeated aggregate queries; ETags and `Cache-Control: private, no-store` avoid stale/leaky caching; a `x-zentra-fresh` header skips the cache right after realtime invalidation so boards never display pre-write data.
@@ -194,113 +153,18 @@ Zentra Mobile employs a **mobile-based client–server architecture with an offl
 - **Push channel** — the backend's `fanoutNotification()` writes a `Notification` row **and** calls `sendPushToUser()` → **Firebase Cloud Messaging (FCM)** multicast to the user's `DeviceToken` rows. `firebase_messaging` receives the message; `flutter_local_notifications` shows it in the foreground and `go_router` routes on tap. Push stays inert until `FIREBASE_*` / `FIREBASE_SERVICE_ACCOUNT_JSON` are configured.
 - **Google sign-in** — handled through the same **Supabase Auth** project as the web app using an OAuth **PKCE** round trip in the system browser with the custom scheme `msat-zentra://login-callback`; the verified Supabase token is then exchanged at `/api/mobile/auth/google/exchange` (or `/complete` for sign-up).
 
-## 2.2 System Architecture Diagram — High-Level (sample-style)
+## 2.2 Mobile-Specific Flow (shown in the unified diagram, §1.2)
 
-```mermaid
-flowchart LR
-    subgraph USERS["MOBILE USERS"]
-        direction TB
-        ADVISER["ADVISER / SUBJECT TEACHER"]
-        STUD["STUDENT"]
-        PARENT["PARENT / GUARDIAN"]
-        COORD["ADM COORDINATOR /<br/>OTHER STAFF"]
-    end
+Zentra Mobile is the Flutter client in the single architecture diagram in **§1.2**. Its platform-specific behaviour:
 
-    subgraph DEVICE["MOBILE CLIENT — Flutter App (Android / iOS)"]
-        APP["Screens + Riverpod<br/>go_router"]
-        DIO["Dio API Client<br/>Bearer JWT · term headers<br/>single-flight refresh"]
-        HIVE[("Hive local store<br/>query cache · outbox")]
-        PUSH["FCM + Local Notifications"]
-        APP <--> DIO
-        DIO <--> HIVE
-        PUSH --> APP
-    end
+1. **Online request** — a screen calls a repository → Dio attaches the Bearer JWT, replays the refresh cookie, adds `x-school-year-id` / `x-term-id` → HTTPS `/api/*` → shared Express API → Prisma → PostgreSQL → JSON back to the UI.
+2. **Offline** — `connectivity_plus` reports no connection; attendance marks, grade scores and anecdotal filings are written to the Hive `zentra.outbox` with an `opId`; on reconnect `auto_sync` flushes them FIFO with the same account/term guards, and the server deduplicates by `opId`.
+3. **Push** — a backend write calls `fanoutNotification()` → `Notification` row + `sendPushToUser()` → FCM multicast to the user's `DeviceToken` rows → `firebase_messaging` → foreground local notification or `go_router` destination on tap.
+4. **Auth** — email/password uses `POST /api/mobile/auth/login` (tokens in the JSON body since native has no httpOnly cookie jar); Google uses Supabase PKCE in the system browser with `msat-zentra://login-callback` → `/api/mobile/auth/google/exchange`.
 
-    NET(("Internet<br/>HTTPS / TLS"))
+Everything else — endpoints, RBAC, validation, risks, grading logic, database and RLS — is the same shared backend shown in the unified diagram.
 
-    subgraph SERVER["SHARED WEB SERVER — Express 4 REST API"]
-        API["/api/* REST + /api/mobile/auth/*<br/>+ /api/notifications/device-token"]
-        PUSHSVC["sendPushToUser()<br/>FCM multicast"]
-        API --> PUSHSVC
-    end
-
-    SUPA["Supabase Auth<br/>(Google OAuth PKCE)"]
-    FCM["Firebase Cloud Messaging"]
-    PG[("PostgreSQL (Supabase)<br/>same 56 Prisma models · RLS")]
-
-    ADVISER & STUD & PARENT & COORD -->|"use the app"| APP
-    APP -->|"HTTPS REST request<br/>(login, fetch, submit)"| NET
-    NET --> API
-    API -->|"JSON response<br/>(data / status)"| NET
-    NET -->|"renders UI"| APP
-    API <-->|"Prisma queries<br/>read / write"| PG
-    PUSHSVC -->|"multicast push"| FCM
-    FCM -->|"push notification"| PUSH
-    APP <-->|"OAuth authorize + token"| SUPA
-    SUPA -->|"Google auth"| APP
-    APP -->|"exchange Supabase token"| API
-```
-
-## 2.3 System Architecture Diagram — Layered Component View
-
-```mermaid
-flowchart TB
-    subgraph M1["① PRESENTATION LAYER — Flutter UI"]
-        direction LR
-        SCREENS["Feature screens<br/>adviser · teacher · coordinator · student · parent<br/>bama chat · referral · anecdotal · settings"]
-        STATE["Riverpod state + go_router"]
-        SCREENS --- STATE
-    end
-
-    subgraph M2["② LOCAL DATA & SYNC LAYER (on-device, Hive)"]
-        direction LR
-        QSEC["flutter_secure_storage<br/>access / refresh cookie"]
-        QCACHE[("Query & document cache<br/>(Hive boxes)")]
-        OUTBOX[("Outbox queue<br/>zentra.outbox · opId")]
-        SYNC["auto_sync + connectivity_plus<br/>FIFO flush on reconnect"]
-        OUTBOX --> SYNC
-    end
-
-    subgraph M3["③ NETWORK LAYER — Dio API Client"]
-        direction LR
-        INTER["Cache interceptor<br/>cache hit → serve; miss → network"]
-        INTAUTH["Auth interceptor<br/>Bearer + x-term-id<br/>single-flight refresh on 401"]
-        INTER --> INTAUTH
-    end
-
-    NET(("Internet — HTTPS / TLS"))
-
-    subgraph M4["④ APPLICATION LAYER — Shared Express + Prisma Backend"]
-        direction LR
-        ROUTES["REST routes /api/*<br/>+ /api/mobile/auth/*<br/>+ /api/notifications/device-token"]
-        SVCS["Auth · academic · welfare · records services<br/>(same logic as web)"]
-        NOTIF["fanoutNotification()<br/>→ Notification row + push"]
-        ROUTES --> SVCS --> NOTIF
-    end
-
-    subgraph M5["⑤ DATA & CLOUD SERVICES"]
-        direction LR
-        PG[("PostgreSQL (Supabase)<br/>Prisma ORM + RLS")]
-        STOR[("Supabase Storage")]
-        FCM["Firebase Cloud Messaging"]
-        SUPA["Supabase Auth<br/>Google OAuth (PKCE)"]
-    end
-
-    M1 <-->|"repositories / providers"| M3
-    M3 <--> QSEC
-    M3 <-->|"cache read / write"| QCACHE
-    SYNC -->|"replay queued writes with opId"| INTAUTH
-    M3 <-->|"HTTPS REST/JSON"| NET
-    NET <--> M4
-    M4 <-->|"Prisma"| PG
-    M4 --> STOR
-    M4 -->|"push"| FCM
-    FCM -->|"notification"| M1
-    M1 <-->|"OAuth PKCE"| SUPA
-    M1 -->|"Supabase token → /api/mobile/auth/google/exchange"| NET
-```
-
-## 2.4 Component Roles & Responsibilities
+## 2.3 Component Roles & Responsibilities
 
 | Layer | Component | Role / Responsibility |
 |---|---|---|
@@ -321,7 +185,7 @@ flowchart TB
 | Cloud | Firebase Cloud Messaging | Delivers push notifications to Android/iOS devices. |
 | Cloud | Supabase Storage | Hosts files the app opens/renders (PDFs via `pdfrx`, signature images, attachments). |
 
-## 2.5 How the Architecture Ensures Efficiency, Scalability and Data Security
+## 2.4 How the Architecture Ensures Efficiency, Scalability and Data Security
 
 **Efficiency**
 - Local Hive query/document cache answers repeated reads without network round trips; the cache interceptor short-circuits before token retrieval on a hit.
