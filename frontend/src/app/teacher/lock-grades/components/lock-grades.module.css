@@ -8,7 +8,16 @@
   min-width: 0;
 }
 
-/* ── Toolbar: section scope + search ──────────────────────────────────── */
+/* ── Top row: view tabs at left, search aligned on the same row ───────── */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+/* ── Toolbar: section scope ───────────────────────────────────────────── */
 .toolbar {
   display: flex;
   flex-wrap: wrap;

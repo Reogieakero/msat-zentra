@@ -83,7 +83,7 @@ export function lockGradesKey(
   return ["teacher-lock-grades", teacherId ?? "anon", termKey, view] as const;
 }
 
-export function useLockGrades(view: LockGradesView) {
+export function useLockGrades(view: LockGradesView, enabled = true) {
   const session = useSession();
   const { activeTerm, termReady } = useTerm();
   const teacherId = session?.sub ?? null;
@@ -91,7 +91,7 @@ export function useLockGrades(view: LockGradesView) {
   return useLiveQuery<LockGradesData>({
     queryKey: lockGradesKey(teacherId, termKey, view),
     queryFn: () => fetchLockGrades(view),
-    enabled: !!teacherId && termReady,
+    enabled: enabled && !!teacherId && termReady,
     staleTime: 30_000,
     placeholderData: (previous) => previous,
     ...liveQueryOptions,

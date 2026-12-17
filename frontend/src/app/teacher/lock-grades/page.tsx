@@ -115,9 +115,16 @@ const MODE_OPTIONS: ReadonlyArray<FilterTabOption<LockGradesView>> = [
  * section and subject, then page the same 15-row data list as the advisory
  * list desk. Clicking a row's Grades action opens the per-subject drawer.
  */
-function LearnerLockTable({ rows }: { rows: LockGradesAdviseeRow[] }) {
-  const [search, setSearch] = React.useState("");
-  const [page, setPage] = React.useState(1);
+function LearnerLockTable({
+  rows,
+  search,
+}: {
+  rows: LockGradesAdviseeRow[];
+  search: string;
+}) {
+  const [pageState, setPageState] = React.useState({ search: "", page: 1 });
+  const page = pageState.search === search ? pageState.page : 1;
+  const setPage = (next: number) => setPageState({ search, page: next });
 
   const needle = search.trim().toLowerCase();
   const filtered = React.useMemo(
@@ -143,19 +150,6 @@ function LearnerLockTable({ rows }: { rows: LockGradesAdviseeRow[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className={styles.toolbar} style={{ justifyContent: "flex-end" }}>
-        <TeacherSearchField
-          className="w-60 max-w-full"
-          value={search}
-          onChange={(next) => {
-            setSearch(next);
-            setPage(1);
-          }}
-          placeholder="Search learner, LRN or subject…"
-          aria-label="Search learner, LRN or subject"
-        />
-      </div>
-
       {filtered.length === 0 ? (
         <EmptyCallout>
           {needle ? (
@@ -186,7 +180,7 @@ function LearnerLockTable({ rows }: { rows: LockGradesAdviseeRow[] }) {
   );
 }
 
-function ClassesMode() {
+function ClassesMode({ search }: { search: string }) {
   const query = useLockGrades("classes");
 
   if (query.isPending && !query.data) {
@@ -257,10 +251,10 @@ function ClassesMode() {
     );
   }
 
-  return <LearnerLockTable rows={data.learners ?? []} />;
+  return <LearnerLockTable rows={data.learners ?? []} search={search} />;
 }
 
-function AdviseesMode() {
+function AdviseesMode({ search }: { search: string }) {
   const query = useLockGrades("advisees");
   const [sectionId, setSectionId] = React.useState<string>("all");
 
@@ -313,7 +307,7 @@ function AdviseesMode() {
           </Select>
         </div>
       ) : null}
-      <LearnerLockTable rows={sectionRows} />
+      <LearnerLockTable rows={sectionRows} search={search} />
     </div>
   );
 }
@@ -321,6 +315,7 @@ function AdviseesMode() {
 export default function TeacherLockGradesPage() {
   const classesQuery = useLockGrades("classes");
   const [mode, setMode] = React.useState<LockGradesView>("classes");
+  const [search, setSearch] = React.useState("");
 
   // An adviser-only teacher opens straight on the read-only advisee board.
   const data = classesQuery.data;
@@ -328,21 +323,58 @@ export default function TeacherLockGradesPage() {
   const canAdvise = data?.isAdviser ?? false;
   const effectiveMode: LockGradesView =
     canTeach || !canAdvise ? mode : "advisees";
+  const adviseesQuery = useLockGrades(
+    "advisees",
+    effectiveMode === "advisees",
+  );
+
+  const classesTableReady = Boolean(
+    data &&
+      data.isSubjectTeacher &&
+      data.gates.linked &&
+      data.gates.termGrant &&
+      data.classes.length > 0,
+  );
+  const adviseesData = adviseesQuery.data;
+  const adviseesTableReady = Boolean(
+    adviseesData &&
+      adviseesData.isAdviser &&
+      adviseesData.advisorySections.length > 0,
+  );
+  const showSearch =
+    effectiveMode === "classes" ? classesTableReady : adviseesTableReady;
+  const showTabs = canTeach && canAdvise;
 
   return (
     <section className={styles.page} aria-label="Lock grades">
-      {canTeach && canAdvise ? (
-        <FilterTabs
-          label="Lock grades view"
-          variant="tags"
-          options={MODE_OPTIONS}
-          value={effectiveMode}
-          onChange={setMode}
-          className="self-end"
-        />
+      {showTabs || showSearch ? (
+        <div className={styles.topbar}>
+          {showTabs ? (
+            <FilterTabs
+              label="Lock grades view"
+              variant="tags"
+              options={MODE_OPTIONS}
+              value={effectiveMode}
+              onChange={setMode}
+            />
+          ) : null}
+          {showSearch ? (
+            <TeacherSearchField
+              className="ml-auto w-60 max-w-full"
+              value={search}
+              onChange={setSearch}
+              placeholder="Search learner, LRN or subject…"
+              aria-label="Search learner, LRN or subject"
+            />
+          ) : null}
+        </div>
       ) : null}
 
-      {effectiveMode === "classes" ? <ClassesMode /> : <AdviseesMode />}
+      {effectiveMode === "classes" ? (
+        <ClassesMode search={search} />
+      ) : (
+        <AdviseesMode search={search} />
+      )}
     </section>
   );
 }
