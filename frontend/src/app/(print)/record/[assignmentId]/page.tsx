@@ -464,7 +464,7 @@ function ClassRecordPageInner() {
     return (
       <section className={styles.page}>
         <div className={styles.toolbar}>
-          <Link href={`/teacher/grading/${assignmentId}`} className={styles.back}>
+          <Link href="/teacher/grading" className={styles.back}>
             <ArrowLeft className={styles.backIcon} />
             Back to workspace
           </Link>
@@ -480,7 +480,7 @@ function ClassRecordPageInner() {
   return (
     <section className={styles.page}>
       <div className={styles.toolbar}>
-        <Link href={`/teacher/grading/${gradebookSlug({ subject: assignment.subjectName, section: assignment.sectionName })}`} className={styles.back}>
+        <Link href="/teacher/grading" className={styles.back}>
           <ArrowLeft className={styles.backIcon} />
           Back to workspace
         </Link>

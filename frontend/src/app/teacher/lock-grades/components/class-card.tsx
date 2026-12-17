@@ -116,7 +116,7 @@ function ClassCard({ row, index }: { row: LockGradesClassRow; index: number }) {
           className="h-6 gap-1 bg-card px-2 text-[12px] text-foreground"
         >
           <Link
-            href={`/teacher/grading/${gradebookSlug(row)}`}
+            href={`/record/${gradebookSlug(row)}`}
             aria-label={`Open gradebook for ${row.subject}, ${row.section}`}
           >
             Open gradebook
