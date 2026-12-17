@@ -169,6 +169,26 @@
   background: color-mix(in oklch, #ef4444 12%, transparent);
 }
 
+/* Columns matching the toolbar search: amber tint + vertical edges so the
+   auto-scrolled target reads clearly against the category colour coding. */
+.table th.colMatch,
+.table td.colMatch {
+  background: color-mix(in oklch, #f59e0b 18%, transparent);
+  box-shadow:
+    inset 1px 0 0 #f59e0b,
+    inset -1px 0 0 #f59e0b;
+}
+
+.table th.colMatch {
+  color: var(--foreground);
+  box-shadow:
+    inset 1px 0 0 #f59e0b,
+    inset -1px 0 0 #f59e0b,
+    inset 0 2px 0 #f59e0b;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
 .stickyCol {
   position: sticky;
   left: 0;

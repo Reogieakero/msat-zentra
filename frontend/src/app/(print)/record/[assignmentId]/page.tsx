@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
 import { ArrowLeft, BookOpenText, Check, ChevronDown, ImageDown, Layers, Loader2, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SearchField } from "@/components/ui/search-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KanbanBoard, KanbanBoardEmpty } from "@/components/ui/kanban-board";
 import {
@@ -201,10 +202,33 @@ function ClassRecordPageInner() {
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [autoSaveBlocked, setAutoSaveBlocked] = React.useState<string | null>(null);
   const [toolPanel, setToolPanel] = React.useState<RecordToolPanel>(null);
+  const [columnQuery, setColumnQuery] = React.useState("");
   const weightsConfigured = React.useMemo(
     () => components.some((c) => (c.weight ?? 0) > 0),
     [components],
   );
+  const columnQueryNorm = columnQuery.trim().toLowerCase();
+  const matchingColumnIds = React.useMemo(() => {
+    const ids = new Set<string>();
+    if (!columnQueryNorm) return ids;
+    for (const a of assessmentColumns) {
+      if (a.title.toLowerCase().includes(columnQueryNorm)) ids.add(a.id);
+    }
+    return ids;
+  }, [assessmentColumns, columnQueryNorm]);
+
+  // As the teacher types a column name, bring the first matching assessment
+  // column into view inside the horizontally scrolling sheet.
+  React.useEffect(() => {
+    if (!columnQueryNorm || matchingColumnIds.size === 0) return;
+    const firstId = matchingColumnIds.values().next().value as string | undefined;
+    if (!firstId) return;
+    const col = colIndexById.get(firstId);
+    if (col == null) return;
+    tableRef.current
+      ?.querySelector<HTMLElement>(`th[data-record-col="${col}"]`)
+      ?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }, [columnQueryNorm, matchingColumnIds, colIndexById]);
 
   const focusAssessmentColumn = React.useCallback(
     (assessmentId: string) => {
@@ -232,6 +256,7 @@ function ClassRecordPageInner() {
     setSaveError(null);
     setAutoSaveBlocked(null);
     setToolPanel(null);
+    setColumnQuery("");
   }, [assignmentId]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
@@ -641,7 +666,29 @@ function ClassRecordPageInner() {
             <BookOpenText size={14} />
           </span>
         }
-        count={`${students.length} student${students.length === 1 ? "" : "s"}`}
+        headerToolbar={
+          <div className="flex items-center gap-2 print:hidden">
+            {columnQueryNorm ? (
+              <span
+                className="text-[12px] whitespace-nowrap text-muted-foreground"
+                role="status"
+                aria-live="polite"
+              >
+                {matchingColumnIds.size === 0
+                  ? "No column match"
+                  : `${matchingColumnIds.size} column${matchingColumnIds.size === 1 ? "" : "s"}`}
+              </span>
+            ) : null}
+            <SearchField
+              id="record-column-search"
+              className="w-56"
+              placeholder="Search column…"
+              value={columnQuery}
+              onChange={setColumnQuery}
+              aria-label="Search assessment columns"
+            />
+          </div>
+        }
         ariaLabel="Class record grading sheet"
         boardLabel={`${assignment.subjectName}, ${assignment.sectionName}, ${students.length} students`}
         footer={
@@ -687,11 +734,19 @@ function ClassRecordPageInner() {
                     const list =
                       components.find((x) => x.type === t)?.assessments ?? [];
                     if (list.length === 0) return <th key={t} className={CAT_SUB[t] ?? ""}>—</th>;
-                    return list.map((a) => (
-                      <th key={a.id} className={CAT_SUB[t] ?? ""}>
-                        {a.title}
-                      </th>
-                    ));
+                    return list.map((a) => {
+                      const colIndex = colIndexById.get(a.id) ?? 0;
+                      const matched = matchingColumnIds.has(a.id);
+                      return (
+                        <th
+                          key={a.id}
+                          data-record-col={colIndex}
+                          className={`${CAT_SUB[t] ?? ""}${matched ? ` ${styles.colMatch}` : ""}`}
+                        >
+                          {a.title}
+                        </th>
+                      );
+                    });
                   })}
                 </tr>
               </thead>
@@ -738,8 +793,12 @@ function ClassRecordPageInner() {
                               ? `${((parsed / a.maxScore) * 100).toFixed(1)}%`
                               : "—";
                           const colIndex = colIndexById.get(a.id) ?? 0;
+                          const matched = matchingColumnIds.has(a.id);
                           return (
-                            <td key={a.id}>
+                            <td
+                              key={a.id}
+                              className={matched ? styles.colMatch : undefined}
+                            >
                               <input
                                 className={styles.scoreInput}
                                 inputMode="decimal"
