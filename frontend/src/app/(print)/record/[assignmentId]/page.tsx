@@ -160,6 +160,18 @@ export default function ClassRecordPage() {
   ).length;
   const exportRef = React.useRef<HTMLDivElement | null>(null);
   const tableWrapRef = React.useRef<HTMLDivElement | null>(null);
+  const tableRef = React.useRef<HTMLTableElement | null>(null);
+  const assessmentColumns = React.useMemo(
+    () =>
+      COMPONENT_ORDER.flatMap(
+        (t) => components.find((x) => x.type === t)?.assessments ?? [],
+      ),
+    [components],
+  );
+  const colIndexById = React.useMemo(
+    () => new Map(assessmentColumns.map((a, i) => [a.id, i])),
+    [assessmentColumns],
+  );
   const [exporting, setExporting] = React.useState<"png" | "jpg" | null>(null);
   const [exportError, setExportError] = React.useState<string | null>(null);
 
@@ -302,6 +314,40 @@ export default function ClassRecordPage() {
     setSaveNote(null);
     setSaveError(null);
     setDrafts((prev) => ({ ...prev, [cellKeyOf(assessment.id, studentId)]: next }));
+  };
+
+  // Tab / Shift+Tab walk down the same assessment column (row by row),
+  // wrapping to the next/previous assessment column at the ends — the
+  // spreadsheet flow teachers expect while encoding a class list.
+  const handleCellKeyDown = (
+    e: React.KeyboardEvent<HTMLInputElement>,
+    rowIndex: number,
+    colIndex: number,
+    totalRows: number,
+    totalCols: number,
+  ) => {
+    if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    let nextRow = rowIndex;
+    let nextCol = colIndex;
+    if (e.shiftKey) {
+      if (rowIndex > 0) nextRow = rowIndex - 1;
+      else if (colIndex > 0) {
+        nextCol = colIndex - 1;
+        nextRow = totalRows - 1;
+      }
+    } else if (rowIndex < totalRows - 1) {
+      nextRow = rowIndex + 1;
+    } else if (colIndex < totalCols - 1) {
+      nextCol = colIndex + 1;
+      nextRow = 0;
+    }
+    if (nextRow === rowIndex && nextCol === colIndex) return;
+    const target = tableRef.current?.querySelector<HTMLInputElement>(
+      `input[data-score-col="${nextCol}"][data-score-row="${nextRow}"]`,
+    );
+    target?.focus();
+    target?.select();
   };
 
   const saveImage = React.useCallback(
@@ -544,7 +590,7 @@ export default function ClassRecordPage() {
           <KanbanBoardEmpty>No students in this section yet.</KanbanBoardEmpty>
         ) : (
           <div ref={tableWrapRef} className={styles.tableWrap}>
-            <table className={styles.table}>
+            <table ref={tableRef} className={styles.table}>
               <thead>
                 <tr>
                   <th className={styles.stickyCol} rowSpan={2}>
@@ -583,7 +629,7 @@ export default function ClassRecordPage() {
                 </tr>
               </thead>
               <tbody>
-                {students.map((s) => {
+                {students.map((s, rowIndex) => {
                   const grade = gradeByStudent.get(s.id);
                   const avgOf = (t: string) => {
                     const pct = grade?.categories.find((c) => c.componentType === t)?.percentage;
@@ -624,6 +670,7 @@ export default function ClassRecordPage() {
                             Number.isFinite(parsed) && a.maxScore > 0
                               ? `${((parsed / a.maxScore) * 100).toFixed(1)}%`
                               : "—";
+                          const colIndex = colIndexById.get(a.id) ?? 0;
                           return (
                             <td key={a.id}>
                               <input
@@ -631,8 +678,19 @@ export default function ClassRecordPage() {
                                 inputMode="decimal"
                                 value={text}
                                 placeholder="—"
+                                data-score-row={rowIndex}
+                                data-score-col={colIndex}
                                 aria-label={`${a.title} score for ${s.name}`}
                                 onChange={(e) => handleCellChange(a, s.id, e.target.value)}
+                                onKeyDown={(e) =>
+                                  handleCellKeyDown(
+                                    e,
+                                    rowIndex,
+                                    colIndex,
+                                    students.length,
+                                    assessmentColumns.length,
+                                  )
+                                }
                               />
                               <span className={styles.cellSub}>{pct}</span>
                             </td>
