@@ -190,12 +190,7 @@ function ClassesMode() {
   const query = useLockGrades("classes");
 
   if (query.isPending && !query.data) {
-    return (
-      <section className="flex flex-col gap-2" aria-busy="true" aria-label="Loading learner lock status">
-        <Skeleton className="h-3.5 w-40" />
-        <TableSkeleton />
-      </section>
-    );
+    return <TableSkeleton />;
   }
 
   if (query.isError || !query.data) {
@@ -262,12 +257,7 @@ function ClassesMode() {
     );
   }
 
-  return (
-    <section className="flex flex-col gap-2" aria-label="Learner lock status">
-      <h3 className="m-0 text-[13px] font-semibold text-foreground">Learner lock status</h3>
-      <LearnerLockTable rows={data.learners ?? []} />
-    </section>
-  );
+  return <LearnerLockTable rows={data.learners ?? []} />;
 }
 
 function AdviseesMode() {
