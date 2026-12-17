@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "tmp-playwright-*.cjs",
+    ".tmp-probe-drawer.mjs",
   ]),
   
   

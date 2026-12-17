@@ -38,6 +38,7 @@ export function DataSyncCard() {
   const [optimistic, setOptimistic] = React.useState<boolean | null>(null);
 
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the optimistic override once the server value arrives
     if (sharing.data?.shareStudentData !== undefined) setOptimistic(null);
   }, [sharing.data?.shareStudentData]);
 

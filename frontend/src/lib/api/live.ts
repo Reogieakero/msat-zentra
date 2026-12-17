@@ -82,6 +82,7 @@ export function useLiveQuery<
  * every entry — used by rails and search panels that fan out per class.
  */
 export function useLiveQueries<
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TanStack Query's useQueries requires the mutable any[] tuple constraint
   T extends Array<any>,
   TCombinedResult = QueriesResults<T>,
 >(

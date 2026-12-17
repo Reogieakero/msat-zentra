@@ -18,7 +18,7 @@ import { useScoreSave } from "./score-save-context";
 import type { ScoreSaveRow } from "./ScoreSaveDock";
 import styles from "./ScoreGrid.module.css";
 import { useScoreDrafts } from "./use-score-drafts";
-import { clearStoredDrafts, typedCache } from "./score-storage";
+import { clearStoredDrafts, typedCache, writeStoredDrafts } from "./score-storage";
 import { PlainEncodeTable } from "./encode-table";
 import { ScoreDataTable } from "./score-data-table";
 import { MAX_SCORE_LIMIT } from "./AddAssessmentForm";
@@ -52,6 +52,9 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
   const [editing, setEditing] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  // Signature of the dirty drafts whose auto-save just failed, so a persistent
+  // failure doesn't retry every debounce tick until the teacher edits again.
+  const [autoSaveBlocked, setAutoSaveBlocked] = React.useState<string | null>(null);
   const [nameFilter, setNameFilter] = React.useState("");
   const [emptyOpen, setEmptyOpen] = React.useState(false);
   const [rangeError, setRangeError] = React.useState<string | null>(null);
@@ -72,11 +75,12 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
     : 0;
   const scoredPct =
     pool.length > 0 ? Math.round((scoredCount / pool.length) * 100) : 0;
-  const { scores, recovered, restoredMax, onDraft, clear, writeMax, maxRef } = useScoreDrafts(teacherId, selectedKey);
+  const { scores, setScores, recovered, restoredMax, onDraft, clear, writeMax, maxRef } = useScoreDrafts(teacherId, selectedKey);
   /* eslint-disable react-hooks/set-state-in-effect */
   React.useEffect(() => {
     setEditing(false);
     setError(null);
+    setAutoSaveBlocked(null);
   }, [selectedKey]);
   /* eslint-enable react-hooks/set-state-in-effect */
   // Escape leaves encode mode without saving — same affordance as the
@@ -96,13 +100,199 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
   const startEdit = () => {
     if (!selected) return;
     setError(null);
+    setAutoSaveBlocked(null);
     setEditing(true);
   };
   const cancelEdit = () => {
     setError(null);
+    setAutoSaveBlocked(null);
     setEditing(false);
     clear();
   };
+  // Drop only the drafts that were just persisted (and only when the input
+  // still holds the saved text, so a value typed mid-flight survives).
+  const pruneSavedDrafts = (
+    assessmentId: string,
+    savedJobs: { studentId: string; text: string }[],
+  ) => {
+    const savedById = new Map(savedJobs.map((j) => [j.studentId, j.text]));
+    setScores((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const [studentId, text] of savedById) {
+        if (next[studentId] === text) {
+          delete next[studentId];
+          changed = true;
+        }
+      }
+      if (!changed) return prev;
+      const max = maxRef.current?.value ?? null;
+      queueMicrotask(() => {
+        writeStoredDrafts(teacherId, assessmentId, next, max === "" ? null : max);
+      });
+      return next;
+    });
+  };
+  // Auto-save: every valid score the teacher types is persisted shortly after
+  // they pause, without leaving edit mode or touching the max-score field.
+  const autoSaveScores = async (
+    target: NonNullable<typeof selected>,
+    jobs: { studentId: string; raw: number; text: string }[],
+  ) => {
+    if (saving) return;
+    const effectiveMax = target.maxScore;
+    const dockPills = [COMPONENT_NAMES[category], `Max ${effectiveMax}`, sectionName];
+    const dockRows: ScoreSaveRow[] = jobs.map((j) => ({
+      id: j.studentId,
+      name: formatSurnameFirst(
+        students.find((s) => s.id === j.studentId)?.name ?? j.studentId,
+      ),
+      meta: `${j.raw} / ${effectiveMax}`,
+      state: "saving" as const,
+    }));
+    const failedSignature = jobs.map((j) => `${j.studentId}:${j.text}`).join("|");
+    reportScorePhase(
+      "saving",
+      { title: target.title, pills: dockPills, rows: dockRows },
+      `Saving scores for "${target.title}"…`,
+    );
+    setError(null);
+    setSaving(true);
+    const termKey = `${activeTerm?.schoolYearId ?? ""}:${activeTerm?.termId ?? ""}`;
+    const detailKey = classDetailKey(teacherId, queryKeyId, termKey);
+    const scoreByStudent = new Map(jobs.map((j) => [j.studentId, j.raw]));
+    const previous = queryClient.getQueryData<ClassDetail>(detailKey);
+    queryClient.setQueryData<ClassDetail>(detailKey, (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        components: old.components.map((c) => ({
+          ...c,
+          assessments: c.assessments.map((a) =>
+            a.id === target.id
+              ? { ...a, scores: { ...a.scores, ...Object.fromEntries(scoreByStudent) } }
+              : a,
+          ),
+        })),
+      };
+    });
+    try {
+      let failures: string[] = [];
+      const failedIds = new Set<string>();
+      try {
+        const bulk = await submitScores(
+          target.id,
+          jobs.map((j) => ({ studentId: j.studentId, rawScore: j.raw })),
+        );
+        const bad = (bulk.results ?? []).filter((r) => !r.ok);
+        for (const r of bad) failedIds.add(r.studentId);
+        failures = bad.map((r) => {
+          const name = students.find((s) => s.id === r.studentId)?.name ?? r.studentId;
+          return `${name}: ${r.error ?? "save failed"}`;
+        });
+      } catch {
+        const results = await Promise.allSettled(
+          jobs.map((j) => submitScore(target.id, { studentId: j.studentId, rawScore: j.raw })),
+        );
+        const rejected = results
+          .map((r, i) => ({ result: r, job: jobs[i] as { studentId: string; raw: number; text: string } }))
+          .filter(
+            (x): x is { result: PromiseRejectedResult; job: { studentId: string; raw: number; text: string } } =>
+              x.result.status === "rejected",
+          );
+        for (const { job } of rejected) failedIds.add(job.studentId);
+        failures = rejected.map(({ result, job }) => {
+          const name = students.find((s) => s.id === job.studentId)?.name ?? job.studentId;
+          return `${name}: ${apiErrorMessage(result.reason, "save failed")}`;
+        });
+      }
+      const savedJobs = jobs.filter((j) => !failedIds.has(j.studentId));
+      if (savedJobs.length > 0) {
+        pruneSavedDrafts(
+          target.id,
+          savedJobs.map((j) => ({ studentId: j.studentId, text: j.text })),
+        );
+      }
+      if (failures.length > 0) {
+        queryClient.invalidateQueries({ queryKey: detailKey });
+        onChanged();
+        const shown = failures.slice(0, 5).join("; ");
+        const more = failures.length > 5 ? ` (+${failures.length - 5} more)` : "";
+        const message = `${failures.length} score${failures.length === 1 ? "" : "s"} failed to save (${shown}${more})`;
+        setError(message);
+        setAutoSaveBlocked(failedSignature);
+        reportScorePhase(
+          "error",
+          {
+            title: target.title,
+            pills: dockPills,
+            rows: dockRows.map((r): ScoreSaveRow => ({
+              ...r,
+              state: failedIds.size === 0 || failedIds.has(r.id) ? "failed" : "saved",
+            })),
+          },
+          message,
+        );
+        return;
+      }
+      markSelfNotified(target.id);
+      onChanged();
+      reportScorePhase(
+        "saved",
+        {
+          title: target.title,
+          pills: dockPills,
+          rows: dockRows.map((r) => ({ ...r, state: "saved" as const })),
+        },
+        `${jobs.length} score${jobs.length === 1 ? "" : "s"} saved for ${target.title} (${COMPONENT_NAMES[category]}) in ${sectionName}.`,
+      );
+    } catch (e) {
+      if (previous) queryClient.setQueryData(detailKey, previous);
+      else queryClient.invalidateQueries({ queryKey: detailKey });
+      const message =
+        e instanceof Error ? e.message : "The scores were not saved — check your connection.";
+      setError(message);
+      setAutoSaveBlocked(failedSignature);
+      reportScorePhase(
+        "error",
+        {
+          title: target.title,
+          pills: dockPills,
+          rows: dockRows.map((r) => ({ ...r, state: "failed" as const })),
+        },
+        message,
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+  const autoSaveScoresRef = React.useRef(autoSaveScores);
+  React.useEffect(() => {
+    autoSaveScoresRef.current = autoSaveScores;
+  });
+  React.useEffect(() => {
+    if (!editing || !selected || saving) return;
+    const jobs: { studentId: string; raw: number; text: string }[] = [];
+    for (const s of pool) {
+      const text = scores[s.id];
+      if (text === undefined) continue;
+      const trimmed = text.trim();
+      if (trimmed === "") continue;
+      const value = Number(trimmed);
+      if (!Number.isFinite(value) || value < 0 || value > selected.maxScore) continue;
+      const saved = selected.scores[s.id];
+      if (saved !== undefined && saved !== null && value === saved) continue;
+      jobs.push({ studentId: s.id, raw: value, text });
+    }
+    if (jobs.length === 0) return;
+    const signature = jobs.map((j) => `${j.studentId}:${j.text}`).join("|");
+    if (signature === autoSaveBlocked) return;
+    const target = selected;
+    const timer = window.setTimeout(() => {
+      void autoSaveScoresRef.current?.(target, jobs);
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [editing, selected, pool, scores, saving, autoSaveBlocked]);
   const handleSaveAll = async () => {
     if (!selected || saving) return;
     let effectiveMax = selected.maxScore;
@@ -243,7 +433,7 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
               return `${name}: ${r.error ?? "save failed"}`;
             });
         }
-      } catch (e) {
+      } catch {
         // Fallback for transport-level errors: retry per-item so a single
         // bad row can't sink the whole batch without a per-student reason.
         const results = await Promise.allSettled(dirty.map((j) => submitScore(selected.id, { studentId: j.studentId, rawScore: j.raw })));
@@ -271,6 +461,7 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
       markSelfNotified(selected.id);
       typedCache.clear();
       clearStoredDrafts(teacherId, selected.id);
+      setAutoSaveBlocked(null);
       clear();
       // Background reconcile only — the UI already shows the saved values.
       // Single targeted invalidation, not the whole academic overview.

@@ -22,6 +22,7 @@ const SEEN_KEY = "zentra.admin.notifications.seen";
 export function AdminBell() {
   const [seenAt, setSeenAt] = React.useState<string | null>(null);
 
+  /* eslint-disable react-hooks/set-state-in-effect -- client-only localStorage stamp; server renders with no stamp */
   React.useEffect(() => {
     try {
       const stored = window.localStorage.getItem(SEEN_KEY);
@@ -37,6 +38,7 @@ export function AdminBell() {
       // Private mode: no stamp, the dot simply stays off.
     }
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const markSeen = React.useCallback((latestIso: string | null) => {
     const stamp = latestIso ?? new Date().toISOString();

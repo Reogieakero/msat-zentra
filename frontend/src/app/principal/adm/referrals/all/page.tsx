@@ -100,7 +100,9 @@ function PrincipalAdmReferralsAllPageInner() {
   );
 
   // A new search/filter always starts at page 1.
+  // A new search/filter always starts at page 1.
   React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- resets pagination when the filter identity changes
     setPage(1);
   }, [search, laneFilter]);
   const { gcOpen, setGcOpen, gcData, openGcForm03 } = useGcForm03Opener();

@@ -127,6 +127,7 @@ export default function TeacherVRoomPage() {
   React.useEffect(() => {
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     closeTimer.current = null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- closes the expanded room when mode/session changes
     setExpandedKey(null);
     setClosingKey(null);
   }, [mode, session]);

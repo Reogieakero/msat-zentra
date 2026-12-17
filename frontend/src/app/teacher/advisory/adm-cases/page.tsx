@@ -96,6 +96,7 @@ function TeacherAdvisoryAdmCasesView({
     );
     if (hit) {
       highlightApplied.current = true;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- opens the highlighted case once the desk data arrives
       setSelectedId(hit.id);
     }
   }, [allCases, highlightId]);

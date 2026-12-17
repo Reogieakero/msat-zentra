@@ -81,6 +81,7 @@ function AdviserInterventionsPageInner() {
   // cache that already holds this term (fast refresh, back navigation) made
   // the first client tree differ from the server HTML and broke hydration.
   const [mounted, setMounted] = React.useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- hydration guard; server renders the skeleton
   React.useEffect(() => setMounted(true), []);
 
   const query = useAdvisoryInterventionsQueue(termKey, termReady);

@@ -200,7 +200,7 @@ function DocumentFileOverlay({
                 <div className="flex flex-col items-center gap-2 rounded-md border border-dashed px-4 py-8 text-center">
                   <Paperclip size={16} className="text-muted-foreground" aria-hidden />
                   <p className="m-0 text-sm text-muted-foreground">
-                    This record's attachment can only be opened in a new tab.
+                    This record&apos;s attachment can only be opened in a new tab.
                   </p>
                   <Button asChild variant="outline" size="sm" className="gap-1">
                     <a href={fileHref(form.fileUrl)} target="_blank" rel="noreferrer">

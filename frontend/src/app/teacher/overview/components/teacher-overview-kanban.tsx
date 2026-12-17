@@ -51,6 +51,7 @@ function usePersistedOrder(storageKey: string, ids: string[]): [string[], React.
   const [order, setOrder] = React.useState<string[]>(ids);
   const [hydrated, setHydrated] = React.useState(false);
 
+  /* eslint-disable react-hooks/set-state-in-effect -- client-only localStorage order hydration */
   React.useEffect(() => {
     try {
       const raw = window.localStorage.getItem(storageKey);
@@ -72,6 +73,7 @@ function usePersistedOrder(storageKey: string, ids: string[]): [string[], React.
     setHydrated(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageKey, ids.join("|")]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   React.useEffect(() => {
     if (!hydrated) return;
