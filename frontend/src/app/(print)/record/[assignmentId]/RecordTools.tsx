@@ -9,9 +9,9 @@ import {
   type AssessmentAudience,
 } from "@/app/teacher/grading/[assignmentId]/components/AudienceTabs";
 import { AddAssessmentForm } from "@/app/teacher/grading/[assignmentId]/components/AddAssessmentForm";
-import { AssessmentList } from "@/app/teacher/grading/[assignmentId]/components/AssessmentList";
 import { WeightsEditor } from "@/app/teacher/grading/[assignmentId]/components/WeightsEditor";
 import type { ClassDetail } from "@/services/teacher/grading.types";
+import { RecordAssessmentsTable } from "./RecordAssessmentsTable";
 
 export type RecordToolPanel = "weights" | "add" | "assessments" | null;
 
@@ -143,7 +143,7 @@ export function RecordTools({
         open={panel === "assessments"}
         onClose={close}
         label="Assessments"
-        width="xl"
+        width="3xl"
         className="print:hidden"
       >
         <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl">
@@ -159,7 +159,7 @@ export function RecordTools({
                 Assessments
               </h2>
               <p className="mt-0.5 text-[12px] leading-snug text-muted-foreground">
-                Track encoding progress, jump to a score column, or remove an
+                Review encoding progress, jump to a score column, or delete an
                 assessment that has no scores yet.
               </p>
             </div>
@@ -189,18 +189,14 @@ export function RecordTools({
                 Add assessment
               </Button>
             </div>
-            <AssessmentList
+            <RecordAssessmentsTable
               students={students}
               components={components}
-              query=""
               audience={audience}
               onAddAssessment={() => onPanelChange("add")}
-              onSelect={(_category, assessmentId) => {
+              onSelect={(assessmentId) => {
                 close();
                 onEncodeAssessment(assessmentId);
-              }}
-              onDeleted={() => {
-                /* delete provider patches the shared class-detail cache */
               }}
             />
           </div>
