@@ -99,6 +99,12 @@
   background: color-mix(in oklch, var(--muted), transparent 55%);
 }
 
+/* Sticky header cell must be opaque: the translucent thead fill would let
+   scrolled score columns show through "Student" while the table scrolls. */
+.table thead th.stickyCol {
+  background: color-mix(in oklch, var(--muted) 45%, var(--card));
+}
+
 /* Category color coding — WW blue, PT amber, E red. */
 
 .table th.catHeadWW,
@@ -170,6 +176,11 @@
   text-align: left;
   min-width: 13rem;
   z-index: 1;
+}
+
+/* Match the record board's solid dark fill (same mix as `.board.board`). */
+:global(.dark) .stickyCol {
+  background: color-mix(in oklch, var(--card), var(--foreground) 8%);
 }
 
 .studentCell {
