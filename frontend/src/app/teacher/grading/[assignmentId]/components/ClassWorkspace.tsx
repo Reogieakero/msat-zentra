@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   PanelRightClose,
@@ -8,6 +9,7 @@ import {
   Plus,
   Scale,
 } from "lucide-react";
+import { gradebookSlug } from "@/lib/gradebookSlug";
 import { KanbanBoard } from "@/components/ui/kanban-board";
 import { Pill } from "@/components/ui/pill";
 import { SidePanel } from "@/components/ui/side-panel";
@@ -60,6 +62,11 @@ type Props = {
 
 export function ClassWorkspace({ detail, queryKeyId, onMutated }: Props) {
   const { assignment } = detail;
+  const router = useRouter();
+  const recordHref = `/record/${gradebookSlug({
+    subject: assignment.subjectName,
+    section: assignment.sectionName,
+  })}`;
   // Alphabetical by surname (then given name) so every list on this page —
   // score table, encode view, finals — reads like the advisory roster.
   const students = React.useMemo(
@@ -87,6 +94,12 @@ export function ClassWorkspace({ detail, queryKeyId, onMutated }: Props) {
     if (!session?.sub) return;
     try {
       const saved = window.localStorage.getItem(toolStorageKey);
+      if (saved === "record") {
+        // The class record is a page of its own — always open it directly
+        // instead of restoring the old intermediate tool panel.
+        router.replace(recordHref);
+        return;
+      }
       if (saved && TOOL_KEYS.has(saved)) {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setTool(saved as WorkspaceToolKey);
@@ -94,8 +107,18 @@ export function ClassWorkspace({ detail, queryKeyId, onMutated }: Props) {
     } catch {
       /* storage unavailable — keep the default tool */
     }
-  }, [toolStorageKey, session?.sub]);
+  }, [toolStorageKey, session?.sub, router, recordHref]);
   const selectTool = (next: WorkspaceToolKey) => {
+    if (next === "record") {
+      // Selecting "Class record" opens the record sheet straight away.
+      try {
+        window.localStorage.removeItem(toolStorageKey);
+      } catch {
+        /* storage unavailable — navigation still applies */
+      }
+      router.push(recordHref);
+      return;
+    }
     setTool(next);
     setEncodeAssessmentId("");
     try {

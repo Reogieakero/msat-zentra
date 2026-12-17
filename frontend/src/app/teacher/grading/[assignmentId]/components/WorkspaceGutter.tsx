@@ -798,7 +798,7 @@ export function WorkspaceToolPanel({
                   size="sm"
                   className="h-7 gap-1.5 rounded-lg bg-black px-3 text-xs text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
                 >
-                  <a href={`/record/${recordSlug}`} target="_blank" rel="noopener noreferrer">
+                  <a href={`/record/${recordSlug}`}>
                     <FileText size={14} aria-hidden />
                     Class record
                   </a>
