@@ -6,10 +6,15 @@
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Record sheet sits on the page (transparent in dark mode) like the other
-   grading cards. Doubled class beats the global `.dark .board-surface` fill. */
+/* Record sheet is a solid, opaque card in both themes so the table never
+   shows the page/canvas through it. Doubled class beats the global
+   `.dark .board-surface` fill. */
+.board.board {
+  background-color: var(--card);
+}
+
 :global(.dark) .board.board {
-  background-color: transparent;
+  background-color: color-mix(in oklch, var(--card), var(--foreground) 8%);
 }
 
 .toolbar {
@@ -205,11 +210,58 @@
   font-weight: 700;
 }
 
+/* Inline score cell: looks like plain text until hovered/focused. */
+.scoreInput {
+  display: block;
+  margin: 0 auto;
+  width: 4rem;
+  height: 1.75rem;
+  padding: 0 0.375rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+.scoreInput::placeholder {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+.scoreInput:hover {
+  border-color: var(--border);
+  background: color-mix(in oklch, var(--muted), transparent 55%);
+}
+
+.scoreInput:focus-visible {
+  outline: none;
+  border-color: var(--amber-500, #f59e0b);
+  background: var(--card);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--amber-500, #f59e0b) 30%, transparent);
+}
+
 .cellSub {
   display: block;
   font-size: 0.625rem;
   color: var(--muted-foreground);
   font-weight: 400;
+}
+
+.saveStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
 }
 
 .empty {
@@ -238,6 +290,16 @@
   }
 
   .table {
+    font-size: 0.625rem;
+  }
+
+  .scoreInput {
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
     font-size: 0.625rem;
   }
 }

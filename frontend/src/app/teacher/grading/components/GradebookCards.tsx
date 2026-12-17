@@ -157,7 +157,7 @@ export function GradebookCards({ classes, assessments, standings }: Props) {
                 className="h-6 gap-1 bg-card px-2 text-[12px] text-foreground"
               >
                 <Link
-                  href={`/teacher/grading/${gradebookSlug(c)}`}
+                  href={`/record/${gradebookSlug(c)}`}
                   aria-label={`Open gradebook for ${c.subject}, ${c.section}`}
                 >
                   Open gradebook

@@ -1,21 +1,38 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useParams, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import * as React from "react";
-import { ArrowLeft, BookOpenText, ImageDown, Loader2 } from "lucide-react";
+import { ArrowLeft, BookOpenText, Check, ChevronDown, ImageDown, Layers, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { KanbanBoard, KanbanBoardEmpty } from "@/components/ui/kanban-board";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
+import { apiErrorMessage } from "@/lib/api/errors";
+import { useSession } from "@/lib/auth/useSession";
+import { useTerm } from "@/lib/term/TermContext";
 import {
   COMPONENT_ORDER,
   computeSubjectGrade,
   gradeLabel,
   subjectEvidence,
 } from "@/services/teacher/grading.compute";
-import { fetchClassDetail } from "@/services/teacher/grading.service";
+import {
+  classDetailKey,
+  submitScore,
+  submitScores,
+  useClassDetail,
+} from "@/services/teacher/grading.service";
+import type { ClassAssessment, ClassComponent, ClassDetail } from "@/services/teacher/grading.types";
 import { useTeacherOverviewGradebook } from "@/services/teacher/overview.service";
 import { gradebookSlug } from "@/lib/gradebookSlug";
 import { LockGradesButton } from "@/app/teacher/grading/[assignmentId]/components/LockGradesButton";
@@ -60,8 +77,60 @@ const CAT_AVG_LABEL: Record<string, string> = {
   EXAM: "E avg",
 };
 
+type CellJob = {
+  key: string;
+  assessmentId: string;
+  studentId: string;
+  raw: number;
+  text: string;
+};
+
+/** Key for one editable cell: `${assessmentId}:${studentId}`. */
+function cellKeyOf(assessmentId: string, studentId: string) {
+  return `${assessmentId}:${studentId}`;
+}
+
+/** Collect valid, changed cell drafts grouped against the saved scores. */
+function collectJobs(
+  drafts: Record<string, string>,
+  components: ClassComponent[],
+): CellJob[] {
+  const byId = new Map<string, ClassAssessment>();
+  for (const c of components) {
+    for (const a of c.assessments) byId.set(a.id, a);
+  }
+  const jobs: CellJob[] = [];
+  for (const [key, text] of Object.entries(drafts)) {
+    const sep = key.indexOf(":");
+    if (sep <= 0) continue;
+    const assessmentId = key.slice(0, sep);
+    const studentId = key.slice(sep + 1);
+    const assessment = byId.get(assessmentId);
+    if (!assessment) continue;
+    const trimmed = text.trim();
+    if (trimmed === "") continue;
+    const value = Number(trimmed);
+    if (!Number.isFinite(value) || value < 0 || value > assessment.maxScore) continue;
+    const saved = assessment.scores[studentId];
+    if (saved !== undefined && saved !== null && value === saved) continue;
+    jobs.push({ key, assessmentId, studentId, raw: value, text });
+  }
+  return jobs;
+}
+
+function jobSignature(jobs: CellJob[]) {
+  return jobs
+    .map((j) => `${j.key}=${j.text}`)
+    .sort()
+    .join("|");
+}
+
 export default function ClassRecordPage() {
   const params = useParams<{ assignmentId: string }>();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const session = useSession();
+  const { activeTerm } = useTerm();
   const param = decodeParam(params.assignmentId);
   // Record URLs carry the same human-readable `subject-section` slug as the
   // gradebook workspace; the internal `${subjectId}|${sectionId}` composite is
@@ -70,26 +139,170 @@ export default function ClassRecordPage() {
   const classes = gradebook.data?.classes ?? [];
   const match = classes.find((c) => c.id === param || gradebookSlug(c) === param);
   const assignmentId = match?.id ?? (param.includes("|") ? param : "");
-  const detailQuery = useQuery({
-    queryKey: ["teacher-grading-class", assignmentId],
-    queryFn: () => fetchClassDetail(assignmentId),
-    enabled: !!assignmentId,
-    staleTime: 0,
-    refetchOnMount: "always",
-  });
+  const detailQuery = useClassDetail(assignmentId);
 
   const data = detailQuery.data;
-  const students = data?.students ?? [];
-  const components = data?.components ?? [];
-  const gradeByStudent = new Map(
-    students.map((s) => [s.id, computeSubjectGrade(subjectEvidence(components, s.id))]),
+  const students = React.useMemo(() => data?.students ?? [], [data?.students]);
+  const components = React.useMemo(() => data?.components ?? [], [data?.components]);
+  const gradeByStudent = React.useMemo(
+    () =>
+      new Map(
+        students.map((s) => [s.id, computeSubjectGrade(subjectEvidence(components, s.id))]),
+      ),
+    [students, components],
   );
   const mascotById = React.useMemo(() => assignUniqueMascots(students), [students]);
-  const lockCount = students.filter((s) => s.final != null && s.final.lockStatus === "unlocked" && s.final.computedAverage != null).length;
+  const lockCount = students.filter(
+    (s) =>
+      s.final != null &&
+      s.final.lockStatus === "unlocked" &&
+      s.final.computedAverage != null,
+  ).length;
   const exportRef = React.useRef<HTMLDivElement | null>(null);
   const tableWrapRef = React.useRef<HTMLDivElement | null>(null);
   const [exporting, setExporting] = React.useState<"png" | "jpg" | null>(null);
   const [exportError, setExportError] = React.useState<string | null>(null);
+
+  // Inline cell editing: drafts are keyed by `${assessmentId}:${studentId}` and
+  // auto-saved shortly after the teacher pauses typing.
+  const [drafts, setDrafts] = React.useState<Record<string, string>>({});
+  const [saving, setSaving] = React.useState(false);
+  const [saveNote, setSaveNote] = React.useState<string | null>(null);
+  const [saveError, setSaveError] = React.useState<string | null>(null);
+  const [autoSaveBlocked, setAutoSaveBlocked] = React.useState<string | null>(null);
+
+  /* eslint-disable react-hooks/set-state-in-effect -- reset drafts when switching classes */
+  React.useEffect(() => {
+    setDrafts({});
+    setSaveNote(null);
+    setSaveError(null);
+    setAutoSaveBlocked(null);
+  }, [assignmentId]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  const saveJobs = async (jobs: CellJob[]) => {
+    if (!data || saving) return;
+    const termKey = `${activeTerm?.schoolYearId ?? ""}:${activeTerm?.termId ?? ""}`;
+    const detailKey = classDetailKey(session?.sub ?? null, assignmentId, termKey);
+    const byAssessment = new Map<string, CellJob[]>();
+    for (const job of jobs) {
+      const group = byAssessment.get(job.assessmentId) ?? [];
+      group.push(job);
+      byAssessment.set(job.assessmentId, group);
+    }
+    const signature = jobSignature(jobs);
+    setSaveError(null);
+    setSaveNote(null);
+    setSaving(true);
+    // Optimistic paint: computed/transmuted/remarks update immediately.
+    queryClient.setQueryData<ClassDetail>(detailKey, (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        components: old.components.map((c) => ({
+          ...c,
+          assessments: c.assessments.map((a) => {
+            const group = byAssessment.get(a.id);
+            if (!group) return a;
+            const scores = { ...a.scores };
+            for (const j of group) scores[j.studentId] = j.raw;
+            return { ...a, scores };
+          }),
+        })),
+      };
+    });
+    const failedKeys = new Set<string>();
+    const failureMessages: string[] = [];
+    try {
+      for (const [assessmentId, group] of byAssessment) {
+        try {
+          const bulk = await submitScores(
+            assessmentId,
+            group.map((j) => ({ studentId: j.studentId, rawScore: j.raw })),
+          );
+          const bad = (bulk.results ?? []).filter((r) => !r.ok);
+          for (const r of bad) {
+            failedKeys.add(cellKeyOf(assessmentId, r.studentId));
+            const name = students.find((s) => s.id === r.studentId)?.name ?? r.studentId;
+            failureMessages.push(`${name}: ${r.error ?? "save failed"}`);
+          }
+        } catch {
+          const results = await Promise.allSettled(
+            group.map((j) =>
+              submitScore(assessmentId, { studentId: j.studentId, rawScore: j.raw }),
+            ),
+          );
+          results.forEach((res, i) => {
+            if (res.status === "rejected") {
+              const job = group[i];
+              failedKeys.add(job.key);
+              const name = students.find((s) => s.id === job.studentId)?.name ?? job.studentId;
+              failureMessages.push(`${name}: ${apiErrorMessage(res.reason, "save failed")}`);
+            }
+          });
+        }
+      }
+      const savedJobs = jobs.filter((j) => !failedKeys.has(j.key));
+      if (savedJobs.length > 0) {
+        setDrafts((prev) => {
+          const next = { ...prev };
+          let changed = false;
+          for (const j of savedJobs) {
+            if (next[j.key] === j.text) {
+              delete next[j.key];
+              changed = true;
+            }
+          }
+          return changed ? next : prev;
+        });
+      }
+      if (failedKeys.size > 0) {
+        // Reconcile with the server so failed rows revert to their saved value.
+        queryClient.invalidateQueries({ queryKey: detailKey });
+        const shown = failureMessages.slice(0, 5).join("; ");
+        const more = failureMessages.length > 5 ? ` (+${failureMessages.length - 5} more)` : "";
+        setSaveError(
+          `${failedKeys.size} score${failedKeys.size === 1 ? "" : "s"} failed to save (${shown}${more})`,
+        );
+        setAutoSaveBlocked(signature);
+        return;
+      }
+      setAutoSaveBlocked(null);
+      setSaveNote(`${jobs.length} score${jobs.length === 1 ? "" : "s"} saved`);
+      queryClient.invalidateQueries({ queryKey: ["teacher-overview-gradebook"] });
+    } finally {
+      setSaving(false);
+    }
+  };
+  const saveJobsRef = React.useRef(saveJobs);
+  React.useEffect(() => {
+    saveJobsRef.current = saveJobs;
+  });
+
+  React.useEffect(() => {
+    if (saving || !data) return;
+    const jobs = collectJobs(drafts, components);
+    if (jobs.length === 0) return;
+    const signature = jobSignature(jobs);
+    if (signature === autoSaveBlocked) return;
+    const timer = window.setTimeout(() => {
+      void saveJobsRef.current(jobs);
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [drafts, components, data, saving, autoSaveBlocked]);
+
+  const handleCellChange = (assessment: ClassAssessment, studentId: string, value: string) => {
+    let next = value.replace(/[^0-9.]/g, "");
+    const parts = next.split(".");
+    if (parts.length > 2) next = `${parts[0]}.${parts.slice(1).join("")}`;
+    const parsed = Number(next);
+    if (next !== "" && Number.isFinite(parsed) && parsed > assessment.maxScore) {
+      next = String(assessment.maxScore);
+    }
+    setSaveNote(null);
+    setSaveError(null);
+    setDrafts((prev) => ({ ...prev, [cellKeyOf(assessment.id, studentId)]: next }));
+  };
 
   const saveImage = React.useCallback(
     async (format: "png" | "jpg") => {
@@ -173,15 +386,72 @@ export default function ClassRecordPage() {
   }
 
   const { assignment } = data;
+  const currentClassId = match?.id ?? assignmentId;
 
   return (
     <section className={styles.page}>
       <div className={styles.toolbar}>
-        <Link href={`/teacher/grading/${assignmentId}`} className={styles.back}>
+        <Link href={`/teacher/grading/${gradebookSlug({ subject: assignment.subjectName, section: assignment.sectionName })}`} className={styles.back}>
           <ArrowLeft className={styles.backIcon} />
           Back to workspace
         </Link>
         <span className={styles.toolbarSpacer} />
+        <span className={`print:hidden ${styles.saveStatus}`} role="status" aria-live="polite">
+          {saving ? (
+            <>
+              <Loader2 aria-hidden className="animate-spin" size={13} />
+              Saving…
+            </>
+          ) : saveNote ? (
+            saveNote
+          ) : null}
+        </span>
+        <span className="print:hidden">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                className="h-6 max-w-72 gap-1.5 px-3 text-xs"
+                aria-label="Switch class, section, or subject"
+              >
+                <Layers size={13} aria-hidden />
+                <span className="truncate">
+                  {assignment.subjectName} · {assignment.sectionName}
+                </span>
+                <ChevronDown size={13} aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="max-h-96 w-72">
+              <DropdownMenuLabel>Switch class</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {classes.length === 0 ? (
+                <DropdownMenuItem disabled>No classes assigned</DropdownMenuItem>
+              ) : (
+                classes.map((c) => {
+                  const active = c.id === currentClassId;
+                  return (
+                    <DropdownMenuItem
+                      key={c.id}
+                      onSelect={() => {
+                        if (!active) router.push(`/record/${gradebookSlug(c)}`);
+                      }}
+                      className="flex items-start gap-2"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[12px] font-medium">{c.subject}</span>
+                        <span className="block truncate text-[12px] text-muted-foreground">
+                          Section {c.section} · {gradeLabel(c.gradeLevel)} · {c.studentCount} student
+                          {c.studentCount === 1 ? "" : "s"}
+                        </span>
+                      </span>
+                      {active ? <Check size={14} aria-hidden className="mt-0.5 shrink-0 text-amber-500" /> : null}
+                    </DropdownMenuItem>
+                  );
+                })
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </span>
         <span className="print:hidden">
           <LockGradesButton
             assignmentId={assignmentId}
@@ -216,6 +486,11 @@ export default function ClassRecordPage() {
       {exportError ? (
         <p role="alert" className={styles.error}>
           {exportError}
+        </p>
+      ) : null}
+      {saveError ? (
+        <p role="alert" className={styles.error}>
+          {saveError}
         </p>
       ) : null}
 
@@ -341,18 +616,25 @@ export default function ClassRecordPage() {
                         if (list.length === 0) return <td key={t}>—</td>;
                         return list.map((a) => {
                           const raw = a.scores[s.id];
+                          const savedText = raw != null ? String(raw) : "";
+                          const key = cellKeyOf(a.id, s.id);
+                          const text = drafts[key] ?? savedText;
+                          const parsed = text.trim() === "" ? NaN : Number(text);
+                          const pct =
+                            Number.isFinite(parsed) && a.maxScore > 0
+                              ? `${((parsed / a.maxScore) * 100).toFixed(1)}%`
+                              : "—";
                           return (
                             <td key={a.id}>
-                              {raw != null ? (
-                                <>
-                                  {raw}
-                                  <span className={styles.cellSub}>
-                                    {a.maxScore > 0 ? `${((raw / a.maxScore) * 100).toFixed(1)}%` : "—"}
-                                  </span>
-                                </>
-                              ) : (
-                                "—"
-                              )}
+                              <input
+                                className={styles.scoreInput}
+                                inputMode="decimal"
+                                value={text}
+                                placeholder="—"
+                                aria-label={`${a.title} score for ${s.name}`}
+                                onChange={(e) => handleCellChange(a, s.id, e.target.value)}
+                              />
+                              <span className={styles.cellSub}>{pct}</span>
                             </td>
                           );
                         });
