@@ -212,19 +212,8 @@ export async function subjectAverageAttendance(
   const empty = new Map<string, SubjectAverageEntry>();
   if (sectionIds.length === 0) return empty;
   const archivedLearners = await archivedAdvisoryLearnerIds();
-  const [elapsed, records, profiles, rosters] = await Promise.all([
+  const [elapsed, profiles, rosters] = await Promise.all([
     elapsedSubjectMeetupDates(sectionIds, termId),
-    prisma.attendanceRecord.findMany({
-      where: { sectionId: { in: sectionIds }, termId, NOT: { subjectId: null } },
-      select: {
-        studentId: true,
-        rosterId: true,
-        subjectId: true,
-        sectionId: true,
-        status: true,
-        date: true,
-      },
-    }),
     prisma.studentProfile.findMany({
       where: { sectionId: { in: sectionIds }, ...excludeArchivedProfiles(archivedLearners) },
       select: { userId: true, sectionId: true },
@@ -248,29 +237,92 @@ export async function subjectAverageAttendance(
   // Transferees are rated from the day after their enlistment date, not the
   // term start — the enlistment day's sheets may predate them.
   const startOf = new Map<string, string>();
+  const transfereeRosterIds: string[] = [];
   for (const r of rosters) {
     const key = `roster:${r.id}`;
     sectionOf.set(key, r.sectionId);
     if (r.learnerType === "transferee") {
       startOf.set(key, r.createdAt.toISOString().slice(0, 10));
+      transfereeRosterIds.push(r.id);
     }
   }
 
-  const present = new Map<string, Set<string>>();
-  const touched = new Set<string>();
-  for (const r of records) {
-    const subjectId = r.subjectId as string;
-    const studentKey = r.rosterId ? `roster:${r.rosterId}` : (r.studentId as string);
-    touched.add(studentKey);
-    if (r.status !== "present") continue;
-    const k = `${studentKey}|${r.sectionId}|${subjectId}`;
-    let set = present.get(k);
+  // Aggregate in SQL instead of shipping every AttendanceRecord row (the term
+  // holds 100k+ rows and this runs on every live risk/guidance read). The
+  // elapsed-date join keeps the "only held meetups count" rule exact; only
+  // transferees need raw dates because their window starts at enlistment.
+  const eSections: string[] = [];
+  const eSubjects: string[] = [];
+  const eDates: string[] = [];
+  for (const [k, dates] of elapsed) {
+    const [sectionId, subjectId] = k.split("|");
+    for (const d of dates) {
+      eSections.push(sectionId);
+      eSubjects.push(subjectId);
+      eDates.push(d);
+    }
+  }
+  const [presentRows, transfereePresentRows, touchedRows] = await Promise.all([
+    prisma.$queryRaw<
+      { learner: string; sectionId: string; subjectId: string; presentDays: number }[]
+    >`
+      SELECT
+        CASE WHEN a."rosterId" IS NOT NULL THEN 'roster:' || a."rosterId" ELSE a."studentId" END AS learner,
+        a."sectionId" AS "sectionId",
+        a."subjectId" AS "subjectId",
+        COUNT(DISTINCT a.date)::int AS "presentDays"
+      FROM "AttendanceRecord" a
+      JOIN unnest(${eSections}::text[], ${eSubjects}::text[], ${eDates}::date[]) AS e(section_id, subject_id, day)
+        ON e.section_id = a."sectionId" AND e.subject_id = a."subjectId" AND e.day = a.date::date
+      WHERE a."sectionId" = ANY(${sectionIds}::text[])
+        AND a."termId" = ${termId}
+        AND a."subjectId" IS NOT NULL
+        AND a.status = 'present'
+        AND (a."rosterId" IS NULL OR NOT (a."rosterId" = ANY(${transfereeRosterIds}::text[])))
+      GROUP BY 1, 2, 3
+    `,
+    transfereeRosterIds.length
+      ? prisma.$queryRaw<
+          { learner: string; sectionId: string; subjectId: string; date: Date }[]
+        >`
+          SELECT DISTINCT
+            'roster:' || a."rosterId" AS learner,
+            a."sectionId" AS "sectionId",
+            a."subjectId" AS "subjectId",
+            a.date AS date
+          FROM "AttendanceRecord" a
+          WHERE a."sectionId" = ANY(${sectionIds}::text[])
+            AND a."termId" = ${termId}
+            AND a."rosterId" = ANY(${transfereeRosterIds}::text[])
+            AND a."subjectId" IS NOT NULL
+            AND a.status = 'present'
+        `
+      : Promise.resolve([] as { learner: string; sectionId: string; subjectId: string; date: Date }[]),
+    prisma.$queryRaw<{ learner: string }[]>`
+      SELECT DISTINCT
+        CASE WHEN a."rosterId" IS NOT NULL THEN 'roster:' || a."rosterId" ELSE a."studentId" END AS learner
+      FROM "AttendanceRecord" a
+      WHERE a."sectionId" = ANY(${sectionIds}::text[])
+        AND a."termId" = ${termId}
+        AND a."subjectId" IS NOT NULL
+    `,
+  ]);
+
+  const presentDaysByKey = new Map<string, number>();
+  for (const r of presentRows) {
+    presentDaysByKey.set(`${r.learner}|${r.sectionId}|${r.subjectId}`, r.presentDays);
+  }
+  const presentDatesByKey = new Map<string, Set<string>>();
+  for (const r of transfereePresentRows) {
+    const k = `${r.learner}|${r.sectionId}|${r.subjectId}`;
+    let set = presentDatesByKey.get(k);
     if (!set) {
       set = new Set();
-      present.set(k, set);
+      presentDatesByKey.set(k, set);
     }
     set.add(r.date.toISOString().slice(0, 10));
   }
+  const touched = new Set(touchedRows.map((r) => r.learner));
 
   const result = new Map<string, SubjectAverageEntry>();
   for (const [studentKey, sectionId] of sectionOf) {
@@ -292,9 +344,13 @@ export async function subjectAverageAttendance(
         : [...dates];
       if (inWindow.length === 0) continue;
       ratedSubjects += 1;
-      const presentDates = present.get(`${studentKey}|${sectionId}|${subjectId}`);
       let n = 0;
-      for (const d of presentDates ?? []) if (inWindow.includes(d)) n += 1;
+      if (startStr) {
+        const presentDates = presentDatesByKey.get(`${studentKey}|${sectionId}|${subjectId}`);
+        for (const d of presentDates ?? []) if (inWindow.includes(d)) n += 1;
+      } else {
+        n = presentDaysByKey.get(`${studentKey}|${sectionId}|${subjectId}`) ?? 0;
+      }
       sum += n / inWindow.length;
     }
     // No elapsed meetup since the learner joined — no attendance signal at all,

@@ -993,7 +993,6 @@ async function loadLiveCohort(
             subject: { select: { name: true, code: true } },
           },
         },
-        attendanceRecords: { where: { termId }, select: { status: true, date: true, subjectId: true } },
         anecdotalRecords: { where: { termId, deletedAt: null }, select: { id: true, observationDatetime: true } },
         interventions: {
           orderBy: { id: "desc" },
@@ -1048,7 +1047,6 @@ async function loadLiveCohort(
             subject: { select: { name: true, code: true } },
           },
         },
-        attendanceRecords: { where: { termId }, select: { status: true, date: true, subjectId: true } },
         anecdotalRecords: { where: { termId, deletedAt: null }, select: { id: true, observationDatetime: true } },
         interventions: {
           orderBy: { id: "desc" },
@@ -1109,11 +1107,53 @@ async function loadLiveCohort(
       ...rosters.map((r) => r.sectionId).filter(Boolean),
     ])
   );
-  const headcounts = await sectionHeadcounts(sectionIds);
-  const [sectionTotals, subjectAvgs] = await Promise.all([
+  // Summarise each learner's term attendance in SQL. Selecting the raw
+  // attendance relation shipped 100k+ rows per cohort scan (and blew the
+  // 384 MB heap on Render + the Supabase egress quota); the boards only need
+  // present/total counts, whether any row is subject-era, and the newest date.
+  const profileIds = profiles.map((p) => p.userId);
+  const rosterIds = rosters.map((r) => r.id);
+  const [attendanceSummaries, headcounts, sectionTotals, subjectAvgs] = await Promise.all([
+    prisma.$queryRaw<
+      {
+        learner: string;
+        total: number;
+        present: number;
+        hasSubject: boolean;
+        maxDate: Date | null;
+      }[]
+    >`
+      SELECT
+        CASE WHEN a."rosterId" IS NOT NULL THEN 'roster:' || a."rosterId" ELSE a."studentId" END AS learner,
+        COUNT(*)::int AS total,
+        COUNT(*) FILTER (WHERE a.status = 'present')::int AS present,
+        BOOL_OR(a."subjectId" IS NOT NULL) AS "hasSubject",
+        MAX(a.date) AS "maxDate"
+      FROM "AttendanceRecord" a
+      WHERE a."termId" = ${termId}
+        AND (
+          a."studentId" = ANY(${profileIds}::text[])
+          OR a."rosterId" = ANY(${rosterIds}::text[])
+        )
+      GROUP BY 1
+    `,
+    sectionHeadcounts(sectionIds),
     sectionAttendanceTotals(sectionIds, termId),
     subjectAverageAttendance(sectionIds, termId),
   ]);
+  const attendanceByLearner = new Map(attendanceSummaries.map((r) => [r.learner, r] as const));
+  type AttendanceSummary = {
+    present: number;
+    total: number;
+    hasSubject: boolean;
+    maxDate: Date | null;
+  };
+  const NO_ATTENDANCE: AttendanceSummary = {
+    present: 0,
+    total: 0,
+    hasSubject: false,
+    maxDate: null,
+  };
 
   type LiveInput = {
     studentId: string;
@@ -1126,7 +1166,7 @@ async function loadLiveCohort(
     enrolledFallback: number;
     gradeLevel: string;
     finalGrades: { computedAverage: number | null; transmutedGrade: number | null; subject: { name: string; code: string } }[];
-    attendanceRecords: { status: string; date: Date; subjectId: string | null }[];
+    attendance: AttendanceSummary;
     anecdotalRecords: { observationDatetime: Date }[];
     anecdotalCount: number;
     intervention: InterventionRow | undefined;
@@ -1144,7 +1184,12 @@ async function loadLiveCohort(
         computedAverage: g.computedAverage,
         transmutedGrade: g.transmutedGrade,
       })),
-      attendance: st.attendanceRecords.map((a) => ({ status: a.status, subjectId: a.subjectId })),
+      attendance: [],
+      attendanceSummary: {
+        present: st.attendance.present,
+        total: st.attendance.total,
+        hasSubject: st.attendance.hasSubject,
+      },
       attendanceRate: subjAvg && subjAvg.hasSubjectData ? subjAvg.average : null,
       attendanceTotal: attendanceTotalFor(sectionTotals, st.sectionId, st.rosterId),
       anecdotalCount: st.anecdotalCount,
@@ -1168,7 +1213,7 @@ async function loadLiveCohort(
       .map((s) => new Date(s.createdAt).getTime())
       .filter((t) => Number.isFinite(t));
     const evidenceTimes = [
-      ...st.attendanceRecords.map((a) => new Date(a.date).getTime()),
+      ...(st.attendance.maxDate ? [new Date(st.attendance.maxDate).getTime()] : []),
       ...st.anecdotalRecords.map((a) => new Date(a.observationDatetime).getTime()),
     ].filter((t) => Number.isFinite(t));
     const detectedAt =
@@ -1222,7 +1267,7 @@ async function loadLiveCohort(
       enrolledFallback: p.section?._count.students ?? 0,
       gradeLevel: p.section?.gradeLevel ?? p.gradeLevel,
       finalGrades: p.finalGrades,
-      attendanceRecords: p.attendanceRecords,
+      attendance: attendanceByLearner.get(p.userId) ?? NO_ATTENDANCE,
       anecdotalRecords: p.anecdotalRecords,
       anecdotalCount: p.anecdotalRecords.length,
       intervention: p.interventions[0],
@@ -1244,7 +1289,7 @@ async function loadLiveCohort(
       enrolledFallback: 0,
       gradeLevel: r.section?.gradeLevel ?? r.gradeLevel,
       finalGrades: r.finalGrades,
-      attendanceRecords: r.attendanceRecords,
+      attendance: attendanceByLearner.get(`roster:${r.id}`) ?? NO_ATTENDANCE,
       anecdotalRecords: r.anecdotalRecords,
       anecdotalCount: r.anecdotalRecords.length,
       intervention: r.interventions[0],

@@ -114,10 +114,16 @@ export async function sectionMeetupDates(
       },
       select: { sectionId: true, subjectId: true, day: true, period: true },
     }),
-    prisma.attendanceRecord.findMany({
-      where: { sectionId: { in: ids }, termId },
-      select: { sectionId: true, date: true, subjectId: true, slot: true, session: true },
-    }),
+    // The table holds one row per learner per subject per meetup (hundreds of
+    // thousands per term); the sheet fallback only needs one row per recorded
+    // sheet, so DISTINCT keeps this off the egress/heap hot path.
+    prisma.$queryRaw<
+      { sectionId: string; date: Date; subjectId: string | null; slot: number | null; session: string | null }[]
+    >`
+      SELECT DISTINCT "sectionId", date, "subjectId", slot, session
+      FROM "AttendanceRecord"
+      WHERE "sectionId" = ANY(${ids}::text[]) AND "termId" = ${termId}
+    `,
     noClassContextForTerm(termId),
   ]);
 
@@ -403,6 +409,14 @@ export interface FactorInputs {
 
   gradeMode?: GradeMode;
 
+  /**
+   * Pre-aggregated term attendance for this learner (present count, total
+   * rows, whether any row is subject-era). Live cohort boards read hundreds of
+   * learners at once and SQL can summarise their attendance without shipping
+   * every raw row. When set, `attendance` is ignored for the counts.
+   */
+  attendanceSummary?: { present: number; total: number; hasSubject: boolean };
+
   attendance: { status: string; subjectId?: string | null }[];
 
   /**
@@ -454,7 +468,13 @@ export function computeRiskFactors(inputs: FactorInputs): RiskFactors {
   const academicFlag =
     (finalAvgFromGrades != null && finalAvgFromGrades < 75) ||
     (rawAvg != null && rawAvg < 75);
-  const attPresent = attendance.filter((a) => a.status === "present").length;
+  const attPresent =
+    inputs.attendanceSummary?.present ??
+    attendance.filter((a) => a.status === "present").length;
+  const attCount = inputs.attendanceSummary?.total ?? attendance.length;
+  const attHasSubject =
+    inputs.attendanceSummary?.hasSubject ??
+    attendance.some((a) => a.subjectId != null);
 
   // Preferred denominator: the learner's term subject-average presence. It
   // already accounts for every subject they were taught and for the transferee
@@ -462,8 +482,8 @@ export function computeRiskFactors(inputs: FactorInputs): RiskFactors {
   // Fallback (legacy AM/PM sheets or no elapsed meetup): the section's
   // term-wide meetups when supplied, otherwise the learner's own marks. No
   // marks at all still means no signal.
-  const attTotal = Math.max(inputs.attendanceTotal ?? 0, attendance.length);
-  const subjectEra = attendance.some((a) => a.subjectId != null) || attendance.length === 0;
+  const attTotal = Math.max(inputs.attendanceTotal ?? 0, attCount);
+  const subjectEra = attHasSubject || attCount === 0;
   const attendanceFlag =
     inputs.attendanceExempt
       ? false
