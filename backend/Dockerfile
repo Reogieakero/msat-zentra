@@ -36,9 +36,14 @@ COPY scripts ./scripts
 RUN npm run build && npm prune --omit=dev
 
 FROM node:22-bookworm-slim AS runtime
+# Node sizes its default old-space from the cgroup: on a 512 MB Render free
+# instance that is only ~250 MB, and the API aborts with "JavaScript heap out
+# of memory" under normal traffic (Express + Prisma + ExcelJS/PDF work). Give
+# the heap 75% of the container and leave the rest for native/buffer/stack.
 ENV NODE_ENV=production \
     HOME=/tmp \
-    SF10_SOFFICE_PATH=/usr/bin/soffice
+    SF10_SOFFICE_PATH=/usr/bin/soffice \
+    NODE_OPTIONS=--max-old-space-size=384
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
