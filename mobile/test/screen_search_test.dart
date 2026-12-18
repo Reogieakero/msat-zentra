@@ -25,6 +25,23 @@ class _Api extends ApiClient {
   }
 }
 
+class _NoSessionApi extends _Api {
+  @override
+  Future<String?> accessToken() async => null;
+}
+
+class _LogoutAuth extends AuthNotifier {
+  _LogoutAuth(this.onLogout) : super(_NoSessionApi());
+
+  final VoidCallback onLogout;
+
+  @override
+  Future<void> logout() async {
+    onLogout();
+    state = const AuthState();
+  }
+}
+
 AdvisoryStudent learner(String id, String name, String lrn, double avg) =>
     AdvisoryStudent(
       studentId: id,
@@ -557,10 +574,7 @@ void main() {
     expect(preview.top, 0);
     expect(preview.height, tester.view.physicalSize.height);
     // Header height matches the Grade Record screen.
-    expect(
-      tester.getSize(find.byType(AppBar).hitTestable().first).height,
-      72,
-    );
+    expect(tester.getSize(find.byType(AppBar).hitTestable().first).height, 72);
     // The document-actions menu is enclosed by the same circular outline as
     // the Back button.
     final actions = tester.widget<PopupMenuButton<String>>(
@@ -637,4 +651,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('screen-search-field')), findsOneWidget);
   });
+
+  testWidgets(
+    'logging out requires confirmation and Cancel keeps the session',
+    (tester) async {
+      var loggedOut = 0;
+      await mountShell(
+        tester,
+        child: const _Probe(),
+        overrides: [
+          authProvider.overrideWith((ref) => _LogoutAuth(() => loggedOut++)),
+        ],
+      );
+      await tester.tap(find.byKey(const ValueKey('profile-avatar')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('profile-logout')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Log out?'), findsOneWidget);
+      expect(find.byKey(const ValueKey('logout-cancel')), findsOneWidget);
+      expect(find.byKey(const ValueKey('logout-confirm')), findsOneWidget);
+      final sheetTheme = Theme.of(tester.element(find.text('Log out?')));
+      expect(sheetTheme.colorScheme.surface, const Color(0xFF0B1411));
+      expect(loggedOut, 0);
+
+      await tester.tap(find.byKey(const ValueKey('logout-cancel')));
+      await tester.pumpAndSettle();
+      expect(find.text('Log out?'), findsNothing);
+      expect(find.byKey(const ValueKey('profile-logout')), findsOneWidget);
+      expect(loggedOut, 0);
+
+      await tester.tap(find.byKey(const ValueKey('profile-logout')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('logout-confirm')));
+      await tester.pumpAndSettle();
+      expect(loggedOut, 1);
+      expect(find.byKey(const ValueKey('profile-logout')), findsNothing);
+    },
+  );
 }

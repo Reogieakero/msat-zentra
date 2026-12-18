@@ -154,6 +154,114 @@ class StaffProfileScreen extends ConsumerWidget {
     router?.go('/login');
   }
 
+  Future<void> _confirmLogout(
+    BuildContext context,
+    WidgetRef ref,
+    ThemeData panelTheme,
+  ) async {
+    final dark = panelTheme.brightness == Brightness.dark;
+    final ink = panelTheme.colorScheme.onSurface;
+    final muted = panelTheme.colorScheme.onSurfaceVariant;
+    final border = panelTheme.colorScheme.outlineVariant;
+    final danger = panelTheme.colorScheme.error;
+    final confirmed = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: panelTheme.colorScheme.surface,
+      barrierColor: Colors.black.withValues(alpha: 0.68),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      builder: (ctx) => Theme(
+        data: panelTheme,
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: danger.withValues(alpha: dark ? 0.18 : 0.10),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(LucideIcons.logOut, size: 21, color: danger),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Log out?',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: ink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'You’ll need to sign in again to access your account on this '
+                  'device.',
+                  style: TextStyle(fontSize: 14, height: 1.45, color: muted),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        key: const ValueKey('logout-cancel'),
+                        onPressed: () => Navigator.pop(ctx, false),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                          foregroundColor: ink,
+                          side: BorderSide(color: border),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        key: const ValueKey('logout-confirm'),
+                        onPressed: () => Navigator.pop(ctx, true),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                          backgroundColor: danger,
+                          foregroundColor: dark
+                              ? const Color(0xFF1F0506)
+                              : Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: const Text('Logout'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await _logout(context, ref);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -473,7 +581,8 @@ class StaffProfileScreen extends ConsumerWidget {
                             ],
                             ListTile(
                               key: const ValueKey('profile-logout'),
-                              onTap: () => _logout(context, ref),
+                              onTap: () =>
+                                  _confirmLogout(context, ref, panelTheme),
                               leading: const Icon(LucideIcons.logOut, size: 20),
                               title: const Text(
                                 'Logout',
