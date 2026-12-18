@@ -1,0 +1,26 @@
+name: Keep-alive
+
+# Render free web services spin down after ~15 min idle; the first request on
+# wake can stall ~50 s against cold DB/Redis connections, and browsers report
+# the resulting 502 as a CORS error. Pinging /health every 10 min keeps the
+# instance warm. This is a stopgap until the service is on an always-on plan
+# (an external uptime monitor such as UptimeRobot/cron-job.org is equally fine
+# and does not depend on GitHub Actions scheduling).
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping backend health
+        run: |
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 60 https://zentra-api-g286.onrender.com/health || true)
+            echo "attempt $attempt -> HTTP $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 15
+          done
+          exit 1

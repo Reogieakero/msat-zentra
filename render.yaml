@@ -22,8 +22,11 @@ services:
         value: "10000"
       - key: TRUST_PROXY
         value: "1"
+      # Upstash is remote from Render Singapore; cache timeouts (1.2-3 s per
+      # cached GET) made every route feel slow after a wake. The cache is
+      # fail-open, so leave it off until Redis sits in the same region.
       - key: CACHE_ENABLED
-        value: "true"
+        value: "false"
       # Split hosting (Vercel web app + this API on *.onrender.com) is cross-site,
       # so the refresh cookie must be SameSite=None;Secure or it is never sent.
       - key: COOKIE_SAMESITE
