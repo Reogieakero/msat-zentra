@@ -5,7 +5,6 @@ import { pinoHttp } from "pino-http";
 import { getEnv } from "./config/env.js";
 import { errorHandler, notFound } from "./lib/errors.js";
 import { logger } from "./lib/pino.js";
-import { prisma } from "./lib/prisma.js";
 import { pushConfigured } from "./lib/push.js";
 import { authLimiter } from "./middleware/rateLimit.js";
 import { perfLog } from "./lib/perf.js";
@@ -93,13 +92,13 @@ export function createApp() {
   // Request timing + payload-size instrumentation (no PII).
   app.use("/api", perfLog);
 
-  app.get("/health", async (_req, res) => {
-    try {
-      await prisma.$queryRaw`SELECT 1`;
-      res.json({ status: "ok", push: pushConfigured() });
-    } catch {
-      res.status(503).json({ status: "degraded" });
-    }
+  // Liveness only: Render restarts the instance when its health check fails,
+  // and a DB round trip here (pooler reconnect or event-loop starvation on the
+  // free 0.1 CPU instance) sometimes takes >5s, sending the container into a
+  // restart loop that surfaces as browser 502/CORS bursts. API routes still
+  // fail on their own if the database is actually down.
+  app.get("/health", (_req, res) => {
+    res.json({ status: "ok", push: pushConfigured() });
   });
 
   app.use("/api/auth", authLimiter, authRoutes);
