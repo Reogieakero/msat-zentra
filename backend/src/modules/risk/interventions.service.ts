@@ -890,39 +890,55 @@ function liveCohort(
   hasIntervention: StudentFilters["hasIntervention"],
   sharedOnly: boolean,
 ): Promise<LiveCohort> {
+  // Cache only on the inputs that change the *query*. The risk/session filters
+  // used to be part of the key, so guidance overview, alerts/count and the
+  // interventions queue each ran the full school scan in parallel and held
+  // duplicate raw attendance/grade arrays in memory — enough to exhaust the
+  // 384 MB heap on Render's free 512 MB instance. Load one filtered-agnostic
+  // cohort and apply those predicates (plus sorting order) per caller in JS.
   const key = [
     // Bumped by the risk engine on every flag change, so a detection is never
     // served from a cohort memoized before it.
     `v${riskCohortVersion()}`,
     termId,
     schoolYearId ?? "-",
-    includeRecovered ? 1 : 0,
-    riskLevel ?? "-",
-    hasIntervention === undefined ? "-" : hasIntervention ? 1 : 0,
     sharedOnly ? "shared" : "all",
   ].join("|");
   const now = Date.now();
-  const hit = liveCohortCache.get(key);
-  if (hit && now - hit.at < LIVE_COHORT_TTL_MS) return hit.value;
-
-  const value = loadLiveCohort(
-    termId,
-    schoolYearId,
-    includeRecovered,
-    riskLevel,
-    hasIntervention,
-    sharedOnly,
-  );
-  liveCohortCache.set(key, { at: now, value });
-  value.catch(() => {
-    if (liveCohortCache.get(key)?.value === value) liveCohortCache.delete(key);
-  });
-  if (liveCohortCache.size > 32) {
-    for (const [k, entry] of liveCohortCache) {
-      if (now - entry.at >= LIVE_COHORT_TTL_MS) liveCohortCache.delete(k);
+  let entry = liveCohortCache.get(key);
+  if (!entry || now - entry.at >= LIVE_COHORT_TTL_MS) {
+    const value = loadLiveCohort(
+      termId,
+      schoolYearId,
+      true,
+      undefined,
+      undefined,
+      sharedOnly,
+    );
+    entry = { at: now, value };
+    liveCohortCache.set(key, entry);
+    value.catch(() => {
+      if (liveCohortCache.get(key)?.value === value) liveCohortCache.delete(key);
+    });
+    if (liveCohortCache.size > 32) {
+      for (const [k, e] of liveCohortCache) {
+        if (now - e.at >= LIVE_COHORT_TTL_MS) liveCohortCache.delete(k);
+      }
     }
   }
-  return value;
+
+  return entry.value.then(({ kept }) => {
+    const filtered = kept.filter((m) => {
+      const recovered = m.riskLevel === "Low" && m.intervention?.outcomeStatus === "ongoing";
+      const isHighOrModerate = m.riskLevel === "High" || m.riskLevel === "Moderate";
+      if (includeRecovered ? !isHighOrModerate && !recovered : !isHighOrModerate) return false;
+      if (riskLevel && m.riskLevel !== riskLevel) return false;
+      if (hasIntervention === true && !m.intervention) return false;
+      if (hasIntervention === false && m.intervention) return false;
+      return true;
+    });
+    return { kept: filtered, highModerate: filtered.length };
+  });
 }
 
 async function loadLiveCohort(
@@ -1137,13 +1153,9 @@ async function loadLiveCohort(
     const level = levelFromFlags(flags);
     const intervention = toInterventionLink(st.intervention);
 
-    const recovered = level === "Low" && intervention?.outcomeStatus === "ongoing";
-    if (!includeRecovered && level !== "High" && level !== "Moderate") return null;
-    if (includeRecovered && level !== "High" && level !== "Moderate" && !recovered) return null;
-    if (riskLevel && level !== riskLevel) return null;
-    if (hasIntervention === true && !intervention) return null;
-    if (hasIntervention === false && intervention) return null;
-
+    // Filtering (includeRecovered / riskLevel / hasIntervention) happens in
+    // liveCohort() over the shared cached cohort so one scan serves every
+    // guidance surface instead of one full scan per filter combination.
     const subjectGrades: SubjectGrade[] = st.finalGrades.map((g) => ({
       subject: g.subject.name,
       code: g.subject.code,
