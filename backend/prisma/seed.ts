@@ -526,7 +526,7 @@ async function main() {
         observerId: guidance.id,
         sectionId: section?.id ?? unassignedAtRisk.sectionId,
         observationDatetime: inTermDate(),
-        descriptionOfIncident: "Seeded behavioral note — unassigned at-risk student.",
+        descriptionOfIncident: "Seeded behavioral note unassigned at-risk student",
         category: "behavioral" as any,
         termId: term.id,
         confidentialityLevel: "restricted" as any,

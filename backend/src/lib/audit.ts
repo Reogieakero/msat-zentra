@@ -1,5 +1,6 @@
 import { prisma } from "./prisma.js";
 import { logger } from "./pino.js";
+import { plainText } from "./plainText.js";
 import type { ActionType } from "../generated/prisma/client.js";
 
 interface AuditInput {
@@ -38,7 +39,7 @@ export async function writeAudit(input: AuditInput, db?: AuditDb) {
         actionType: input.actionType,
         sourceTable: input.sourceTable,
         sourceId: input.sourceId,
-        reason: input.reason,
+        reason: input.reason === undefined ? undefined : plainText(input.reason),
         oldValue: input.oldValue as object | undefined,
         newValue: input.newValue as object | undefined,
       },

@@ -36,6 +36,7 @@ import type {
   NurseSessionItem,
 } from "@/services/nurse/nurse.types";
 import type { SessionDialogKind } from "./NurseReferralEntry";
+import { plainNoteText } from "@/lib/labels/note-text";
 import {
   activeSessionOf,
   anecdotalCategoryColor,
@@ -419,9 +420,9 @@ export function NurseCaseKanbanCard({
               boardTitle="Latest update"
               description="Most recent activity recorded on this case."
             >
-              {latest.label}
+              {plainNoteText(latest.label)}
               {latest.time && latest.time !== "—"
-                ? ` — ${formatActionTime(latest.time)}`
+                ? ` · ${formatActionTime(latest.time)}`
                 : ""}
             </DetailHover>
 

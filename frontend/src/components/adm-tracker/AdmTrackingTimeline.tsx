@@ -11,6 +11,7 @@ import {
   type TrackerCaseInput,
 } from "./adm-stage-activity";
 import styles from "./adm-tracking-timeline.module.css";
+import { plainNoteText } from "@/lib/labels/note-text";
 
 export function AdmTrackingTimeline({
   input,
@@ -196,8 +197,9 @@ export function AdmTrackingTimeline({
               {latest ? (
                 <p className={styles.latestAction}>
                   <span className={styles.latestLabel}>Latest action</span>
-                  {latest.actor && !/ by /i.test(latest.text) ? ` — ${latest.actor}` : ""} · {latest.text}
-                  {latest.detail ? ` — ${latest.detail}` : ""}
+                  {latest.actor && !/ by /i.test(latest.text) ? `${plainNoteText(latest.actor)} · ` : ""}
+                  {plainNoteText(latest.text)}
+                  {latest.detail ? ` · ${plainNoteText(latest.detail)}` : ""}
                   {latest.at ? ` · ${formatActionTime(latest.at)}` : ""}
                 </p>
               ) : null}

@@ -33,6 +33,7 @@ import {
   statusTone,
 } from "@/components/desk-alerts/case-detail-drawer";
 import { formatDate, formatTime, toDateInputValue } from "@/lib/labels/datetime";
+import { plainNoteText } from "@/lib/labels/note-text";
 import { cn } from "@/lib/utils";
 import type { GuidanceReferralItem, GuidanceRiskLevel } from "@/services/guidance/guidance.types";
 import type { AtRiskStudentItem } from "@/services/guidance/interventions.types";
@@ -182,7 +183,10 @@ export function GuidanceCaseDetailDialog({
     statusText = pipeline.label;
     statusVariant = statusToTone(pipeline.variant);
     sessions = iv?.sessions ?? [];
-    note = [iv?.recommendedAction, iv?.intakeNotes].filter((t) => t && t.trim() !== "").join(" — ") || null;
+    note =
+      plainNoteText(
+        [iv?.recommendedAction, iv?.intakeNotes].filter(Boolean).join(" "),
+      ) || null;
     outcome = iv && iv.outcomeNotes ? iv.outcomeNotes : null;
     fullCaseHref = `/guidance/interventions?highlight=${encodeURIComponent(item.studentKey)}`;
   } else {
@@ -194,7 +198,9 @@ export function GuidanceCaseDetailDialog({
     detectedText = formatActionTime(r.referredAt || r.date);
     sessions = r.sessions;
     meetings = r.meetings ?? [];
-    note = [r.reason, r.recommendations].filter((t) => t && t.trim() !== "").join(" — ") || null;
+    note =
+      plainNoteText([r.reason, r.recommendations].filter(Boolean).join(" ")) ||
+      null;
     fullCaseHref =
       r.type === "ADM"
         ? `/guidance/referrals/adm?highlight=${r.id}`
@@ -334,13 +340,13 @@ export function GuidanceCaseDetailDialog({
               <DetailField
                 icon={Lightbulb}
                 label="Recommendations"
-                value={row.referral.recommendations}
+                value={plainNoteText(row.referral.recommendations)}
                 className="sm:col-span-2"
               />
               <DetailField
                 icon={CheckCircle2}
                 label="Resolution"
-                value={row.referral.resolutionSummary}
+                value={plainNoteText(row.referral.resolutionSummary)}
                 className="sm:col-span-2"
               />
             </dl>

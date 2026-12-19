@@ -20,6 +20,7 @@ import {
   MoreHorizontal,
   User,
 } from "lucide-react";
+import { plainNoteText } from "@/lib/labels/note-text";
 import styles from "./session-plan-card.module.css";
 
 export interface PlanSessionItem {
@@ -229,25 +230,25 @@ export function SessionPlanCard<T extends PlanSessionItem>({
                     {/* Notes / outcome / cancel reason / docs count */}
                     {s.status === "completed" && s.sessionNotes ? (
                       <p className="m-0 text-[13px] leading-5 whitespace-pre-wrap text-foreground">
-                        {s.sessionNotes}
+                        {plainNoteText(s.sessionNotes)}
                       </p>
                     ) : null}
                     {s.status === "completed" && s.outcome ? (
                       <p className="m-0 text-[12px] leading-4 text-muted-foreground">
                         <span className="font-semibold text-foreground">Outcome: </span>
-                        {s.outcome}
+                        {plainNoteText(s.outcome)}
                       </p>
                     ) : null}
                     {s.status === "cancelled" && s.cancelReason ? (
                       <p className="m-0 text-[12px] leading-4 text-muted-foreground">
-                        {s.cancelReason}
+                        {plainNoteText(s.cancelReason)}
                       </p>
                     ) : null}
                     {docsSupported && (s.attachmentsCount ?? 0) > 0 ? (
                       <p className="m-0 text-[12px] leading-4 text-muted-foreground">
                         <span className="font-semibold text-foreground">Docs: </span>
                         {s.attachmentsCount} photo{s.attachmentsCount === 1 ? "" : "s"} filed
-                        {" — "}
+                        {" · "}
                         <button
                           type="button"
                           className={styles.folderBtn}

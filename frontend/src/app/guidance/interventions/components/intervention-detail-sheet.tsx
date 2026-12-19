@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { Check, CheckCircle2, Clock, FileText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { plainNoteText } from "@/lib/labels/note-text";
 import type {
   AtRiskStudentItem,
   CounselingSessionItem,
@@ -96,9 +97,9 @@ export function InterventionDetailSheet({
         : "bg-green-600 dark:bg-green-400";
   const riskLabel =
     risk === "moderate" ? "Moderate" : displayLevel.charAt(0).toUpperCase() + displayLevel.slice(1).toLowerCase();
-  const noteText = [followUp?.recommendedAction, followUp?.intakeNotes]
-    .filter((t) => t && t.trim() !== "")
-    .join(" — ");
+  const noteText = plainNoteText(
+    [followUp?.recommendedAction, followUp?.intakeNotes].filter(Boolean).join(" "),
+  );
   const completedSessions =
     followUp?.sessions.filter((s) => s.status === "completed") ?? [];
   const lastCompleted = completedSessions[completedSessions.length - 1] ?? null;

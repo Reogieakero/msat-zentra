@@ -111,9 +111,15 @@ async function main() {
     orderBy: { termNumber: "asc" },
   });
   const now = new Date();
+  // `endDate` is stored at UTC midnight, so treat the whole end day as in-term
+  // (otherwise the last day of a term fell through to Term 1).
   const term =
-    terms.find((t) => t.startDate && t.endDate && t.startDate <= now && now <= t.endDate) ??
-    terms[0];
+    terms.find((t) => {
+      if (!t.startDate || !t.endDate) return false;
+      const endOfDay = new Date(t.endDate);
+      endOfDay.setUTCHours(23, 59, 59, 999);
+      return t.startDate <= now && now <= endOfDay;
+    }) ?? terms[0];
   if (!term) throw new Error("No term found for the active school year.");
 
   const principal = await byRole("principal", ["principal@zentra.test"]);

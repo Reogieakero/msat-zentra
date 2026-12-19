@@ -42,6 +42,7 @@ import {
   timeAgo,
 } from "./guidance-referrals-format";
 import { GuidanceEntryDocsHost } from "./guidance-entry-docs-host";
+import { plainNoteText } from "@/lib/labels/note-text";
 
 /* Pill recipe (shape/palette) comes from the shared ui/Pill. */
 const ICON_BTN =
@@ -389,9 +390,9 @@ export function GuidanceCaseKanbanCard({
             boardTitle="Latest update"
             description="Most recent activity recorded on this case."
           >
-            {latest.label}
+            {plainNoteText(latest.label)}
             {latest.time && latest.time !== "—"
-              ? ` — ${formatActionTime(latest.time)}`
+              ? ` · ${formatActionTime(latest.time)}`
               : ""}
           </DetailHover>
 

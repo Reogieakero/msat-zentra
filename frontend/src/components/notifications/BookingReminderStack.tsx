@@ -102,12 +102,12 @@ const SESSION_KIND_LABELS: Record<string, string> = {
 function sessionMessage(p: SessionText): string {
   const venue = p.venue ? ` · ${p.venue}` : "";
   if (p.phase === "live") {
-    return `${p.student} — ${p.kind} meetup in progress, ${p.when}${venue}`;
+    return `${p.student} · ${p.kind} meetup in progress, ${p.when}${venue}`;
   }
   if (p.phase === "overdue") {
-    return `${p.student} — overdue ${p.kind} meetup, ${p.when}${venue} — still unattended`;
+    return `${p.student} · overdue ${p.kind} meetup, ${p.when}${venue} · still unattended`;
   }
-  return `${p.student} — upcoming ${p.kind} meetup, ${p.when}${venue}`;
+  return `${p.student} · upcoming ${p.kind} meetup, ${p.when}${venue}`;
 }
 
 interface SessionText {
@@ -389,11 +389,11 @@ export function BookingReminderStack({ desk }: { desk: ReminderDesk }) {
         <p className={styles.message}>
           <span className={styles.pill}>{r.student}</span>
           {r.phase === "live"
-            ? ` — ${r.kind} meetup in progress, `
-            : ` — ${overdue ? "overdue" : "upcoming"} ${r.kind} meetup, `}
+            ? ` · ${r.kind} meetup in progress, `
+            : ` · ${overdue ? "overdue" : "upcoming"} ${r.kind} meetup, `}
           <span className={styles.pill}>{r.when}</span>
           {r.venue ? ` · ${r.venue}` : null}
-          {overdue ? " — still unattended" : null}
+          {overdue ? " · still unattended" : null}
         </p>
       </div>
     );

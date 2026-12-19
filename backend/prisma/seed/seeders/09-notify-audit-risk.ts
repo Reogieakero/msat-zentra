@@ -68,7 +68,7 @@ export async function seedNotifyAuditRisk(
           interventionRows.push({
             rosterId: r.id,
             riskLevelAtFlag: f.level as any,
-            recommendedAction: "Auto-flagged at-risk student — assigned to Guidance Counselor for follow-up.",
+            recommendedAction: "Auto flagged at risk student assigned to Guidance Counselor for follow up",
             assignedTo: guidanceId,
             assignedAt: new Date(),
             approvalStatus: "approved" as const,
@@ -103,7 +103,7 @@ export async function seedNotifyAuditRisk(
           interventionRows.push({
             studentId: p.userId,
             riskLevelAtFlag: f.level as any,
-            recommendedAction: "Auto-flagged at-risk student — assigned to Guidance Counselor for follow-up.",
+            recommendedAction: "Auto flagged at risk student assigned to Guidance Counselor for follow up",
             assignedTo: guidanceId,
             assignedAt: new Date(),
             approvalStatus: "approved" as const,

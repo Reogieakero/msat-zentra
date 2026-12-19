@@ -22,6 +22,7 @@ import {
   prettifyNotificationType,
   type BellNotificationTarget,
 } from "@/lib/notifications/label";
+import { plainNoteText } from "@/lib/labels/note-text";
 import styles from "./notifications-bell.module.css";
 
 export interface BellNotice {
@@ -247,7 +248,7 @@ export function NotificationsBell({
                 : undefined
             }
           >
-            {n.message}
+            {plainNoteText(n.message)}
           </span>
           <span className={styles.bellDate}>
             {recipient ? `${recipient} · ` : ""}

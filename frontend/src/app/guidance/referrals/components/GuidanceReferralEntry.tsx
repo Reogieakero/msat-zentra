@@ -31,6 +31,7 @@ import {
   watermarkColor,
 } from "./guidance-referrals-format";
 import { latestActionDay, latestSentence, observedSentence, useGuidanceEntryMeta } from "./use-guidance-entry-meta";
+import { plainNoteText } from "@/lib/labels/note-text";
 import { GuidanceEntryDocsHost } from "./guidance-entry-docs-host";
 import styles from "./GuidanceReferralEntry.module.css";
 
@@ -175,7 +176,7 @@ export function GuidanceReferralEntry({
             {rowStatusHelp(row.type, row.status, row)}
           </p>
         ) : null}
-        <h2 className={styles.reason}>{row.reason}</h2>
+        <h2 className={styles.reason}>{plainNoteText(row.reason)}</h2>
 
         {row.anecdotalExcerpt ? (
           <div className={styles.block}>
@@ -189,7 +190,7 @@ export function GuidanceReferralEntry({
         {row.intakeNotes ? (
           <p className={styles.calloutMuted}>
             <span className={styles.calloutPrefix}>First impressions: </span>
-            {row.intakeNotes}
+            {plainNoteText(row.intakeNotes)}
           </p>
         ) : null}
 
@@ -211,13 +212,13 @@ export function GuidanceReferralEntry({
         {row.notes && !isAdmTrack ? (
           <p className={styles.calloutMuted}>
             <span className={styles.calloutPrefix}>Internal note: </span>
-            {row.notes}
+            {plainNoteText(row.notes)}
           </p>
         ) : null}
         {row.resolutionSummary ? (
           <p className={styles.calloutMuted}>
             <span className={styles.calloutPrefix}>How this ended: </span>
-            {row.resolutionSummary}
+            {plainNoteText(row.resolutionSummary)}
           </p>
         ) : null}
 

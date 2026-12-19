@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { cn } from "@/lib/utils";
 import { outcomeLabel } from "@/lib/labels/status-tone";
+import { plainNoteText } from "@/lib/labels/note-text";
 import type { InterventionSession, RiskSnapshotStudent } from "../types";
 import {
   FACTOR_META,
@@ -320,7 +321,7 @@ export function LearnerDossier({
             </dl>
             <p className={styles.action}>
               <UserRound size={13} aria-hidden="true" />
-              <span>{intervention.recommendedAction}</span>
+              <span>{plainNoteText(intervention.recommendedAction)}</span>
             </p>
             {sessions.length === 0 ? (
               <p className={styles.note}>
@@ -334,7 +335,7 @@ export function LearnerDossier({
               </ol>
             )}
             {intervention.outcomeNotes ? (
-              <p className={styles.note}>{intervention.outcomeNotes}</p>
+              <p className={styles.note}>{plainNoteText(intervention.outcomeNotes)}</p>
             ) : null}
           </>
         ) : (

@@ -36,6 +36,7 @@ import {
 } from "@/components/session-plan/SessionPlanCard";
 import { SessionBoardOverlay } from "@/components/session-plan/SessionBoardOverlay";
 import assign from "@/app/principal/academics/assign/components/section-assignments.module.css";
+import { plainNoteText } from "@/lib/labels/note-text";
 import styles from "./NurseReferralEntry.module.css";
 
 export type SessionDialogKind = "finish" | "move" | "cancel" | "delete";
@@ -164,7 +165,7 @@ export function NurseReferralEntry({
           {rowStatusHelp(row.type, row.status, row) ? (
             <p className={styles.statusHelp}>{rowStatusHelp(row.type, row.status, row)}</p>
           ) : null}
-          <h2 className={styles.reason}>{row.reason}</h2>
+          <h2 className={styles.reason}>{plainNoteText(row.reason)}</h2>
 
           {incident ? (
             <div className={styles.block}>
@@ -176,7 +177,7 @@ export function NurseReferralEntry({
         {row.intakeNotes && !isAdm ? (
           <p className={styles.calloutMuted}>
             <span className={styles.calloutPrefix}>First impressions: </span>
-            {row.intakeNotes}
+            {plainNoteText(row.intakeNotes)}
           </p>
         ) : null}
         {row.followUpDate ? (
@@ -197,7 +198,7 @@ export function NurseReferralEntry({
         {row.notes && !isAdm ? (
           <p className={styles.calloutMuted}>
             <span className={styles.calloutPrefix}>Internal note: </span>
-            {row.notes}
+            {plainNoteText(row.notes)}
           </p>
         ) : null}
 

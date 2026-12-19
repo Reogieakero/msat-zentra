@@ -217,7 +217,887 @@ Everything else — endpoints, RBAC, validation, risks, grading logic, database 
 
 # PART III — ENTITY RELATIONSHIP DIAGRAM (SQL)
 
-The system of record for **both** web and mobile is the same PostgreSQL database modelled with Prisma. It follows the **dual-identity pattern**: learner-owned rows (`StudentGrade`, `FinalGrade`, `AttendanceRecord`, `AnecdotalRecord`, `Referral`, `Intervention`, `RiskSnapshot`) carry either `studentId` (a `StudentProfile` with an account) or `rosterId` (a `StudentRoster` entry for an enlisted learner without an account), enforced by a database CHECK (`studentId XOR rosterId`). For readability the ERD is split into three domain views.
+The system of record for **both** web and mobile is the same PostgreSQL database modelled with Prisma. It follows the **dual-identity pattern**: learner-owned rows (`StudentGrade`, `FinalGrade`, `AttendanceRecord`, `AnecdotalRecord`, `Referral`, `Intervention`, `RiskSnapshot`) carry either `studentId` (a `StudentProfile` with an account) or `rosterId` (a `StudentRoster` entry for an enlisted learner without an account), enforced by a database CHECK (`studentId XOR rosterId`). For readability the ERD is also split into three domain views (§3.1–3.3); §3.0 shows the complete schema in one diagram.
+
+## 3.0 Full ERD — Overall & Breakdown
+
+**Overall.** Zentra uses a single normalized PostgreSQL schema of 56 Prisma models, with model and field names matching table and column names exactly. Its core design choice is a **dual-identity pattern**: a learner is either an enrolled account holder (`User` with `StudentProfile`) or a roster-only learner with no account (`StudentRoster`), and every learner-linked table (`StudentGrade`, `FinalGrade`, `AttendanceRecord`, `AnecdotalRecord`, `Referral`, `Intervention`, `RiskSnapshot`) carries a mutually exclusive `studentId` or `rosterId` pair enforced by a database `CHECK` constraint. This allows the school to record data before a learner signs in and attach it to an account later without rewriting history. Relationships are otherwise conventional: configuration entities fan out into transactional entities, which fan out into outcome entities, and every consequential write is shadowed by an append-only `AuditLog` row. Cardinality is mostly one-to-many downward, one-to-one between a `User` and its role profile, and many-to-many only through explicit join tables such as `ParentStudentLink`, `TeacherSubjectAssignment`, and `StudentGrade`.
+
+**Breakdown.** The **identity cluster** centers on `User` with three optional one-to-one profiles (`StudentProfile`, `ParentProfile`, `StaffProfile`), bridged to learners by `ParentStudentLink` and extended by `RefreshToken` for sessions. The **academic cluster** descends from `SchoolYear` to three `Term` rows, which scope `Section`, `Subject`, and `TeacherSubjectAssignment`, supported by `SectionTimetableEntry`, `ScheduleConfig`, and `NoClassDay`. The **grading cluster** chains `GradeComponent` (weights) to `Assessment` (individual task, tagged `regular` or `adm`), to `StudentGrade` (raw score per learner and assessment), while `FinalGrade` (the transmuted subject grade) is computed per learner, subject, and term with lock status, and `GradeFlag` sits alongside as a side entity. The **attendance cluster** centers on `AttendanceRecord` alongside retained legacy AM/PM tables, which feed the derived attendance rate. The **welfare cluster** is the longest chain: `AnecdotalRecord` may spawn a `Referral`, which branches into `CounselingSession`, `HealthRecord`, and `HomeVisitationRecord`, and is summarized by `Intervention` and `RiskSnapshot`. The **ADM cluster** extends `Referral` through `AdmLearnerProfile` (stage, eligibility, principal approval) into `AdmParentMeeting`, `AdmModule`, `AdmDevice`, and `AdmForm`. The **records cluster** is deliberately decoupled, keying `Sf10Record` by LRN rather than a profile relation and holding append-only `Sf10RecordVersion` snapshots so released forms are never mutated. The **cross-cutting cluster** consists of `Notification`, `DeviceToken`, `AuditLog`, `ReportSnapshot`, `TeacherTermGrant`, `AdviserSf10AccessRequest`, `AdviserArchivedStudent`, `AdvisoryModule` with `AdvisoryModuleSubmission`, `SelfReflection`, and `EmailVerification` with `LoginEvent`. On the mobile side, the app keeps no separate server database; §3.5 describes its local **Hive** model (session state, term scope, query/document cache entries, outbox operations, and device token) that mirrors a subset of this SQL schema for offline use, with credentials held in `flutter_secure_storage`.
+
+### Full erDiagram
+
+```mermaid
+erDiagram
+    %% =====================================================================
+    %% IDENTITY, AUTH & ACCOUNTS (shared PostgreSQL)
+    %% =====================================================================
+    User ||--o| StudentProfile : "has (student)"
+    User ||--o| ParentProfile : "has (parent)"
+    User ||--o| StaffProfile : "has (staff)"
+    User ||--o| TeacherName : "claims catalog name"
+    User ||--o{ LoginEvent : "signs in / out"
+    User ||--o{ RefreshToken : "holds sessions"
+    User ||--o{ AuditLog : "performs"
+    User ||--o{ Notification : "receives"
+    User ||--o{ DeviceToken : "registers (mobile push)"
+
+    ParentProfile ||--o{ ParentStudentLink : "parent linked"
+    StudentProfile ||--o{ ParentStudentLink : "linked to"
+
+    User {
+        uuid id PK
+        string email UK
+        string passwordHash
+        string role "enum Role"
+        string fullName
+        string contactNumber "AES-256-GCM encrypted"
+        string lrn "claimed at sign-up"
+        string status "enum UserStatus"
+        string approvedBy
+        datetime approvedAt
+        datetime createdAt
+        datetime lastActiveAt
+        string lastIp
+        string lastCity
+        string lastCountry
+        float lastLat
+        float lastLng
+    }
+    StudentProfile {
+        uuid userId PK,FK
+        string lrn UK
+        string gradeLevel "enum GradeLevel"
+        uuid sectionId FK
+        datetime birthdate
+        string gender
+        string address
+        string photoUrl
+        string mascot
+        int riskCount
+        string riskLevel "enum RiskLevel"
+        boolean academicFlag
+        boolean attendanceFlag
+        boolean behavioralFlag
+        datetime createdAt
+    }
+    ParentProfile {
+        uuid userId PK,FK
+        string address
+        string occupation
+    }
+    ParentStudentLink {
+        uuid id PK
+        uuid parentId FK
+        uuid studentId FK
+        string relationship
+        string approvedBy
+        datetime createdAt
+    }
+    StaffProfile {
+        uuid userId PK,FK
+        string employeeId UK
+        string department
+        boolean isAdviser
+        string_list handledGradeLevels "enum GradeLevel[]"
+        string signatureImageUrl
+        string photoUrl
+        string mascot
+        string primaryColor
+        string secondaryColor
+        boolean shareStudentData
+        datetime shareUpdatedAt
+    }
+    LoginEvent {
+        uuid id PK
+        uuid userId FK
+        string ip
+        string kind "login | logout"
+        datetime occurredAt
+    }
+    EmailVerification {
+        uuid id PK
+        string email
+        string purpose
+        string codeHash
+        int attempts
+        datetime expiresAt
+        datetime consumedAt
+        datetime createdAt
+    }
+    RefreshToken {
+        uuid id PK
+        uuid userId FK
+        string tokenHash UK
+        datetime expiresAt
+        datetime createdAt
+    }
+
+    %% =====================================================================
+    %% ACADEMIC STRUCTURE
+    %% =====================================================================
+    SchoolYear ||--o{ Term : "contains (3)"
+    SchoolYear ||--o{ Section : "offers"
+    SchoolYear ||--o{ StudentRoster : "covers"
+    SchoolYear ||--o{ ScheduleConfig : "presets"
+    SchoolYear ||--o{ NoClassDay : "has"
+
+    Term ||--o{ StudentRoster : "enlisted in"
+    Term ||--o{ TermRosterConfirmation : "confirmed in"
+    Term ||--o{ TeacherSubjectAssignment : "scheduled in"
+    Term ||--o{ SectionTimetableEntry : "in"
+    Term ||--o{ TeacherTermGrant : "grants"
+    Term ||--o{ GradeComponent : "held in"
+    Term ||--o{ FinalGrade : "computed per"
+    Term ||--o{ AttendanceRecord : "dated in"
+    Term ||--o{ GradeFlag : "in"
+    Term ||--o{ AnecdotalRecord : "filed in"
+    Term ||--o{ Referral : "filed in"
+    Term ||--o{ Intervention : "opened in"
+    Term ||--o{ HealthRecord : "in"
+    Term ||--o{ HomeVisitationRecord : "in"
+    Term ||--o{ AdmLearnerProfile : "opened in"
+    Term ||--o{ RiskSnapshot : "per term"
+    Term ||--o{ ReportSnapshot : "requested per"
+    Term ||--o{ AdvisoryModule : "scoped to"
+    Term ||--o{ SelfReflection : "in"
+
+    User |o--o{ Section : "advises (adviserId)"
+    User ||--o{ TeacherSubjectAssignment : "teaches"
+    User ||--o{ TermRosterConfirmation : "confirms"
+    User |o--o{ SectionTimetableEntry : "submits / reviews"
+    TeacherName ||--o{ SectionTimetableEntry : "taught by"
+    TeacherName ||--o{ TeacherTermGrant : "named in"
+    User ||--o{ TeacherTermGrant : "verified for"
+    User ||--o{ AdviserArchivedStudent : "hides advisee"
+
+    Section ||--o{ StudentProfile : "enrolls"
+    Section ||--o{ StudentRoster : "enlists"
+    Section ||--o{ TeacherSubjectAssignment : "has"
+    Section ||--o{ SectionTimetableEntry : "scheduled via"
+    Section ||--o{ Assessment : "taken by"
+    Section ||--o{ AttendanceRecord : "taken for"
+    Section ||--o{ GradeFlag : "in"
+    Section ||--o{ AnecdotalRecord : "in"
+    Section ||--o{ AdvisoryModule : "releases"
+    Section ||--o{ AdviserSf10AccessRequest : "for section"
+
+    Subject ||--o{ TeacherSubjectAssignment : "assigned in"
+    Subject ||--o{ SectionTimetableEntry : "in"
+    Subject ||--o{ GradeComponent : "weighted by"
+    Subject ||--o{ FinalGrade : "summarised in"
+    Subject ||--o{ AttendanceRecord : "records"
+    Subject ||--o{ GradeFlag : "in"
+    Subject |o--o{ AdvisoryModule : "tagged with"
+
+    SchoolYear {
+        uuid id PK
+        string name
+        datetime startDate
+        datetime endDate
+        boolean isActive
+        string createdBy
+        datetime createdAt
+        boolean scheduleSharedAcrossTerms
+    }
+    Term {
+        uuid id PK
+        uuid schoolYearId FK
+        int termNumber
+        datetime startDate
+        datetime endDate
+    }
+    Section {
+        uuid id PK
+        string name
+        string gradeLevel "enum GradeLevel"
+        uuid schoolYearId FK
+        uuid adviserId FK
+        string adviserLabel
+        string adviserCode UK
+    }
+    StudentRoster {
+        uuid id PK
+        string lrn
+        string fullName
+        string gradeLevel "enum GradeLevel"
+        uuid sectionId FK
+        uuid schoolYearId FK
+        string mascot
+        string learnerType "regular | transferee"
+        int riskCount
+        string riskLevel "enum RiskLevel"
+        boolean academicFlag
+        boolean attendanceFlag
+        boolean behavioralFlag
+        datetime createdAt
+        uuid enlistedTermId FK
+        string linkCode UK
+        datetime linkCodeIssuedAt
+        datetime linkCodeRevokedAt
+    }
+    TermRosterConfirmation {
+        uuid id PK
+        uuid userId FK
+        uuid termId FK
+        string kind "roster | classes"
+        string rosterFingerprint
+        boolean sameAsPrevious
+        datetime acknowledgedAt
+    }
+    Subject {
+        uuid id PK
+        string name
+        string code
+        string gradeLevel "enum GradeLevel"
+        string category "CORE | APPLIED | SPECIALIZED"
+    }
+    TeacherSubjectAssignment {
+        uuid id PK
+        uuid teacherId FK
+        uuid subjectId FK
+        uuid sectionId FK
+        uuid termId FK
+    }
+    ScheduleConfig {
+        uuid id PK
+        uuid schoolYearId FK
+        string name
+        boolean isActive
+        string startTime
+        int periodMins
+        int lunchAfter
+        int lunchMins
+        boolean recessAmOn
+        int recessAmAfter
+        int recessAmMins
+        boolean recessPmOn
+        int recessPmAfter
+        int recessPmMins
+    }
+    SectionTimetableEntry {
+        uuid id PK
+        uuid sectionId FK
+        uuid subjectId FK
+        uuid termId FK
+        int day
+        int period
+        uuid teacherNameId FK
+        string status "DRAFT | SUBMITTED | APPROVED"
+        uuid submittedBy FK
+        datetime submittedAt
+        uuid reviewedBy FK
+        datetime reviewedAt
+        string reviewNote
+    }
+    TeacherName {
+        uuid id PK
+        string name UK
+        string code UK
+        uuid userId FK
+        datetime attendanceVerifiedAt
+    }
+    TeacherTermGrant {
+        uuid id PK
+        uuid userId FK
+        uuid termId FK
+        string via
+        uuid teacherNameId FK
+        datetime attendanceVerifiedAt
+        datetime createdAt
+    }
+    AdviserArchivedStudent {
+        uuid id PK
+        uuid teacherId FK
+        uuid studentId "XOR rosterId (raw, no FK)"
+        uuid rosterId "XOR studentId (raw, no FK)"
+        datetime createdAt
+    }
+    NoClassDay {
+        uuid id PK
+        datetime date UK
+        string scope "whole_day | am | pm"
+        string reason
+        uuid schoolYearId FK
+        string createdBy
+        datetime createdAt
+        datetime updatedAt
+    }
+
+    %% =====================================================================
+    %% GRADING & ATTENDANCE
+    %% =====================================================================
+    GradeComponent ||--o{ Assessment : "contains"
+    Section |o--o{ Assessment : "scoped to"
+    Assessment ||--o{ StudentGrade : "scores"
+    StudentProfile |o--o{ StudentGrade : "receives"
+    StudentRoster |o--o{ StudentGrade : "receives"
+
+    StudentProfile |o--o{ FinalGrade : "gets"
+    StudentRoster |o--o{ FinalGrade : "gets"
+
+    StudentProfile |o--o{ AttendanceRecord : "attends"
+    StudentRoster |o--o{ AttendanceRecord : "attends"
+    TeacherSubjectAssignment ||--o{ AttendanceRecord : "taken under"
+
+    StudentProfile ||--o{ GradeFlag : "flagged"
+    User ||--o{ GradeFlag : "raises / owns / resolves"
+
+    GradeComponent {
+        uuid id PK
+        uuid subjectId FK
+        uuid termId FK
+        string componentType "enum ComponentType"
+        int weightPercentage
+    }
+    Assessment {
+        uuid id PK
+        uuid gradeComponentId FK
+        uuid sectionId FK
+        string title
+        float maxScore
+        datetime dateGiven
+        string audience "regular | adm"
+        string createdBy
+        datetime createdAt
+    }
+    StudentGrade {
+        uuid id PK
+        uuid assessmentId FK
+        uuid studentId FK "XOR rosterId"
+        uuid rosterId FK "XOR studentId"
+        float rawScore
+        float percentageScore
+    }
+    FinalGrade {
+        uuid id PK
+        uuid studentId FK "XOR rosterId"
+        uuid rosterId FK "XOR studentId"
+        uuid subjectId FK
+        uuid termId FK
+        float computedAverage
+        float transmutedGrade
+        string remarks
+        string lockStatus "unlocked | locked"
+        string lockedBy
+        datetime lockedAt
+        string adviserApprovedBy
+        datetime adviserApprovedAt
+        string finalizedBy
+        datetime finalizedAt
+    }
+    GradeFlag {
+        uuid id PK
+        uuid studentId FK
+        uuid subjectId FK
+        uuid sectionId FK
+        uuid termId FK
+        string reason "enum GradeFlagReason"
+        string note
+        string status "enum GradeFlagStatus"
+        uuid raisedBy FK
+        uuid ownerId FK
+        uuid resolvedBy FK
+        datetime resolvedAt
+        string resolutionNote
+        datetime escalatedAt
+        datetime createdAt
+        datetime updatedAt
+    }
+    AttendanceRecord {
+        uuid id PK
+        uuid studentId FK "XOR rosterId"
+        uuid rosterId FK "XOR studentId"
+        uuid sectionId FK
+        datetime date
+        string session "AM | PM (legacy)"
+        string status "enum AttendanceStatus"
+        string recordedBy
+        uuid termId FK
+        uuid subjectId FK
+        uuid assignmentId FK
+        int slot
+    }
+    AttendanceRecordLegacy {
+        uuid id PK
+        uuid studentId "raw, no FK"
+        uuid rosterId "raw, no FK"
+        uuid sectionId
+        datetime date
+        string session "AM | PM"
+        string status "enum AttendanceStatus"
+        string recordedBy
+        uuid termId
+        datetime archivedAt
+    }
+
+    %% =====================================================================
+    %% STUDENT WELFARE: ANECDOTAL -> REFERRAL -> SESSIONS / INTERVENTIONS
+    %% =====================================================================
+    User ||--o{ AnecdotalFolder : "owns"
+    User ||--o{ AnecdotalRecord : "observes"
+    User ||--o{ AnecdotalRecordFollowup : "writes"
+    StudentProfile |o--o{ AnecdotalRecord : "about"
+    StudentRoster |o--o{ AnecdotalRecord : "about"
+    AnecdotalFolder ||--o{ AnecdotalRecord : "groups"
+    AnecdotalRecord ||--o{ AnecdotalRecordFollowup : "followed by"
+    AnecdotalRecord ||--o{ Referral : "spawns"
+
+    User ||--o{ Referral : "referred by"
+    StudentProfile |o--o{ Referral : "about"
+    StudentRoster |o--o{ Referral : "about"
+    Referral ||--o{ CounselingSession : "has sessions"
+    Referral ||--o{ HealthRecord : "clinic record"
+    Referral ||--o{ HomeVisitationRecord : "home visit"
+    Referral ||--o{ AdmLearnerProfile : "ADM case"
+    Referral ||--o{ AdmParentMeeting : "meetings"
+
+    Intervention ||--o{ CounselingSession : "has sessions"
+    StudentProfile |o--o{ Intervention : "for (XOR roster)"
+    StudentRoster |o--o{ Intervention : "for (XOR student)"
+    User ||--o{ Intervention : "assigned to"
+    User ||--o{ CounselingSession : "created by"
+    User ||--o{ ClinicSessionAttachment : "uploaded by"
+    CounselingSession ||--o{ ClinicSessionAttachment : "evidence"
+
+    User ||--o{ HealthRecord : "recorded by"
+    User ||--o{ HomeVisitationRecord : "certified by"
+
+    AnecdotalFolder {
+        uuid id PK
+        uuid ownerId FK
+        string name
+        datetime createdAt
+    }
+    AnecdotalRecord {
+        uuid id PK
+        uuid studentId FK "XOR rosterId"
+        uuid rosterId FK "XOR studentId"
+        uuid observerId FK
+        uuid sectionId FK
+        datetime observationDatetime
+        string descriptionOfIncident
+        string descriptionOfLocation
+        string notesRecommendationsActions
+        string classPerformance
+        string attendanceSummary
+        string attachmentUrl
+        uuid termId FK
+        string category "enum AnecdotalCategory"
+        string confidentialityLevel "enum Confidentiality"
+        uuid folderId FK
+        string signedBy
+        datetime signedAt
+        string signatureImageUrl
+        datetime deletedAt "soft delete"
+        string deletedBy
+    }
+    AnecdotalRecordFollowup {
+        uuid id PK
+        uuid anecdotalRecordId FK
+        uuid followupBy FK
+        datetime followupDate
+        string notes
+    }
+    Referral {
+        uuid id PK
+        uuid anecdotalRecordId FK
+        string referredToRole "enum ReferralTarget"
+        uuid referredBy FK
+        string reason
+        string consultReviewer
+        datetime consultReviewedAt
+        boolean referralFormReady
+        string status "enum ReferralStatus"
+        string notes
+        string escalationReason
+        datetime followUpDate
+        string escalatedTo
+        string priority
+        string intakeNotes
+        datetime acceptedAt
+        string resolutionSummary
+        datetime resolvedAt
+        uuid studentId FK "XOR rosterId"
+        uuid rosterId FK "XOR studentId"
+        uuid termId FK
+    }
+    CounselingSession {
+        uuid id PK
+        uuid referralId FK "XOR interventionId"
+        uuid interventionId FK "XOR referralId"
+        string sessionType "individual | parent_conference | group | home_visit"
+        datetime scheduledAt
+        string venue
+        string status "scheduled | completed | cancelled"
+        string sessionNotes
+        string outcome
+        string cancelReason
+        uuid createdBy FK
+        datetime createdAt
+        datetime completedAt
+    }
+    ClinicSessionAttachment {
+        uuid id PK
+        uuid sessionId FK
+        string fileUrl
+        string fileName
+        string mimeType
+        int fileSize
+        uuid uploadedBy FK
+        datetime uploadedAt
+    }
+    Intervention {
+        uuid id PK
+        uuid studentId FK "XOR rosterId"
+        uuid rosterId FK "XOR studentId"
+        string riskLevelAtFlag "enum RiskLevel"
+        string recommendedAction
+        uuid assignedTo FK
+        datetime assignedAt
+        string approvalStatus "enum ApprovalStatus"
+        string outcomeStatus "enum OutcomeStatus"
+        string outcomeNotes
+        string priority
+        string intakeNotes
+        uuid termId FK
+    }
+    HealthRecord {
+        uuid id PK
+        uuid studentId FK
+        uuid referralId FK
+        datetime visitDatetime
+        string complaint
+        string diagnosis
+        string treatmentGiven
+        uuid recordedBy FK
+        uuid termId FK
+        string confidentialityLevel "enum Confidentiality"
+    }
+    HomeVisitationRecord {
+        uuid id PK
+        uuid studentId FK
+        uuid referralId FK
+        string personVisited
+        string homeCondition
+        string familyCondition
+        string agreements
+        string parentSignature
+        string studentSignature
+        uuid certificationBy FK
+        uuid termId FK
+        string confidentialityLevel "enum Confidentiality"
+    }
+
+    %% =====================================================================
+    %% ADM CASE FLOW
+    %% =====================================================================
+    StudentProfile ||--o{ AdmLearnerProfile : "for"
+    User ||--o{ AdmLearnerProfile : "prepared by"
+    User |o--o{ AdmLearnerProfile : "approved by (principal)"
+    AdmLearnerProfile ||--o{ AdmParentMeeting : "has"
+    AdmLearnerProfile ||--o{ AdmModule : "releases"
+    AdmLearnerProfile ||--o{ AdmDevice : "issues"
+    AdmLearnerProfile ||--o{ AdmForm : "collects"
+    User ||--o{ AdmParentMeeting : "recorded by"
+    AdmParentMeeting ||--o{ AdmMeetingInvitee : "invites"
+    User ||--o{ AdmMeetingInvitee : "invited user"
+    AdmParentMeeting ||--o{ AdmMeetingAttachment : "minutes files"
+    User ||--o{ AdmMeetingAttachment : "uploaded by"
+    User ||--o{ AdmModule : "recorded by"
+    User ||--o{ AdmDevice : "issued by"
+    User ||--o{ AdmForm : "uploaded by"
+
+    AdmLearnerProfile {
+        uuid id PK
+        uuid studentId FK
+        uuid referralId FK
+        datetime createdAt
+        string eligibilityStatus "enum AdmEligibility"
+        string stage "enum AdmStage"
+        uuid preparedBy FK
+        uuid approvedBy FK
+        datetime approvedAt
+        datetime returnedAt
+        string returnReason
+        json certificationDetails
+        uuid termId FK
+        string confidentialityLevel "enum Confidentiality"
+    }
+    AdmParentMeeting {
+        uuid id PK
+        uuid admLearnerProfileId FK "XOR referralId"
+        uuid referralId FK "XOR profile"
+        uuid recordedBy FK
+        datetime meetingDatetime
+        string venue "school | home"
+        boolean attended
+        datetime parentConfirmedAt
+        string minutesOfMeeting
+        string attendanceLogbookRef
+        json attendees
+    }
+    AdmMeetingInvitee {
+        uuid id PK
+        uuid meetingId FK
+        uuid userId FK
+        datetime invitedAt
+    }
+    AdmMeetingAttachment {
+        uuid id PK
+        uuid meetingId FK
+        string fileUrl
+        string fileName
+        string mimeType
+        int fileSize
+        uuid uploadedBy FK
+        datetime uploadedAt
+    }
+    AdmModule {
+        uuid id PK
+        uuid admLearnerProfileId FK
+        string moduleName
+        datetime releaseDate
+        datetime dueDate
+        boolean submitted
+        datetime submissionDate
+        string submissionUrl
+        string studentSubmissionUrl
+        string remarks
+        uuid recordedBy FK
+        datetime createdAt
+        datetime updatedAt
+    }
+    AdmDevice {
+        uuid id PK
+        uuid admLearnerProfileId FK
+        string deviceType
+        string deviceSerial
+        uuid issuedBy FK
+        datetime issuedDate
+        datetime returnedDate
+        string conditionNotes
+    }
+    AdmForm {
+        uuid id PK
+        uuid admLearnerProfileId FK
+        string formType "enum AdmFormType"
+        string title
+        string fileUrl
+        string status "pending | submitted | verified"
+        uuid uploadedBy FK
+        datetime uploadedAt
+        string notes
+    }
+
+    %% =====================================================================
+    %% ADVISORY MODULES, SELF-REFLECTION & RISK
+    %% =====================================================================
+    User ||--o{ AdvisoryModule : "creates"
+    AdvisoryModule ||--o{ AdvisoryModuleSubmission : "submissions"
+    StudentProfile |o--o{ AdvisoryModuleSubmission : "submits"
+    StudentRoster |o--o{ AdvisoryModuleSubmission : "submits"
+    User ||--o{ AdvisoryModuleSubmission : "records"
+    StudentProfile ||--o{ SelfReflection : "writes"
+
+    StudentProfile |o--o{ RiskSnapshot : "snapshot"
+    StudentRoster |o--o{ RiskSnapshot : "snapshot"
+
+    AdvisoryModule {
+        uuid id PK
+        uuid sectionId FK
+        uuid termId FK
+        string kind "general | adm"
+        string moduleName
+        uuid subjectId FK
+        string moduleUrl
+        string description
+        datetime releaseDate
+        datetime dueDate
+        uuid createdBy FK
+        datetime createdAt
+        datetime updatedAt
+    }
+    AdvisoryModuleSubmission {
+        uuid id PK
+        uuid moduleId FK
+        uuid studentId FK "XOR rosterId"
+        uuid rosterId FK "XOR studentId"
+        string submissionUrl
+        string submissionKind "link | file | physical"
+        string fileUrl
+        string fileName
+        string fileMimeType
+        int fileSize
+        boolean submitted
+        datetime submittedAt
+        string remarks
+        uuid recordedBy FK
+        datetime createdAt
+        datetime updatedAt
+    }
+    SelfReflection {
+        uuid id PK
+        uuid studentId FK
+        uuid termId FK
+        uuid sectionId "raw, no relation field"
+        string submissionKind "link | file | physical"
+        string submissionUrl
+        string fileUrl
+        string fileName
+        string fileMimeType
+        int fileSize
+        string remarks
+        datetime submittedAt
+        datetime createdAt
+        datetime updatedAt
+    }
+    RiskSnapshot {
+        uuid id PK
+        uuid studentId FK "XOR rosterId"
+        uuid rosterId FK "XOR studentId"
+        string riskLevel "enum RiskLevel"
+        string riskLevelRaw "enum RiskLevel"
+        string riskLevelFinal "enum RiskLevel"
+        boolean academicFlag
+        boolean attendanceFlag
+        boolean behavioralFlag
+        boolean academicFlagRaw
+        boolean attendanceFlagRaw
+        boolean behavioralFlagRaw
+        int riskCount
+        datetime snapshotDate
+        uuid termId FK
+    }
+
+    %% =====================================================================
+    %% RECORDS, REPORTS & ACCESS (SF10, audit, snapshots)
+    %% =====================================================================
+    Sf10Record ||--o{ Sf10RecordVersion : "versions"
+    Sf10Record ||--o{ Sf10Submission : "adviser submissions"
+    User |o--o{ Sf10Record : "verified / validated by"
+    User ||--o{ Sf10RecordVersion : "changed by"
+    User ||--o{ Sf10Submission : "adviser"
+    User |o--o{ Sf10Submission : "reviewer"
+    User ||--o{ AdviserSf10AccessRequest : "adviser"
+    User |o--o{ AdviserSf10AccessRequest : "decided by"
+
+    Sf10Record {
+        uuid id PK
+        string lrn "business key, not a FK"
+        string learnerName
+        string gradeLevel "enum GradeLevel"
+        string desk "record_keeper | registrar"
+        string source "upload | ocr | generated | autofill"
+        string status "attach → verified → validated → released"
+        string uploadedFileUrl
+        json ocrExtractedData
+        uuid verifiedBy FK
+        datetime verifiedAt
+        uuid validatedBy FK
+        datetime validatedAt
+        datetime releasedAt
+        datetime archivedAt
+        datetime uploadedAt
+        datetime updatedAt
+        int currentVersion
+    }
+    Sf10RecordVersion {
+        uuid id PK
+        uuid sf10RecordId FK
+        int versionNumber
+        json dataSnapshot
+        uuid changedBy FK
+        string changeReason
+        datetime changedAt
+    }
+    Sf10Submission {
+        uuid id PK
+        uuid recordId FK
+        int versionNumber
+        string lrn
+        string learnerName
+        string gradeLevel "enum GradeLevel"
+        string desk "record_keeper | registrar"
+        uuid sectionId
+        string sectionName
+        int termNumber
+        string schoolYearName
+        uuid adviserId FK
+        string fileUrl
+        json extraction
+        string status "pending | approved | rejected"
+        string note
+        uuid reviewedBy FK
+        datetime reviewedAt
+        datetime createdAt
+        datetime updatedAt
+    }
+    AdviserSf10AccessRequest {
+        uuid id PK
+        uuid adviserId FK
+        uuid sectionId FK
+        string gradeLevel "enum GradeLevel"
+        string reason
+        string_list requestedLrns
+        datetime checkedAt
+        string checkedBy
+        json checkSummary
+        string_list reportedMissingLrns
+        json reportedLrnAt
+        string_list approvedLrns
+        json approvedLrnAt
+        string status "enum AccessRequestStatus"
+        uuid decidedBy FK
+        datetime decidedAt
+        string decisionReason
+        datetime requestedAt
+        datetime createdAt
+    }
+    AuditLog {
+        uuid id PK
+        uuid userId FK
+        string actionType "enum ActionType"
+        string sourceTable
+        string sourceId
+        string reason
+        json oldValue
+        json newValue
+        datetime createdAt
+    }
+    ReportSnapshot {
+        uuid id PK
+        string reportType "trends | intervention_success | heat_map | honor_roll"
+        string scope "school | grade | section"
+        string scopeId
+        uuid termId FK
+        json payload
+        datetime generatedAt
+    }
+
+    %% =====================================================================
+    %% SYSTEM / NOTIFICATIONS
+    %% =====================================================================
+    Notification {
+        uuid id PK
+        uuid userId FK
+        string type
+        string sourceTable
+        string sourceId
+        string_list channel
+        string message
+        boolean isRead
+        datetime createdAt
+    }
+    DeviceToken {
+        uuid id PK
+        uuid userId FK
+        string token UK "FCM registration token"
+        string platform "android | ios | web"
+        datetime createdAt
+        datetime lastSeenAt
+    }
+```
 
 ## 3.1 ERD 1 — Identity & Academic Core [https://mermaid.live/edit#pako:eNq1WNtu4zYQ_RVCTy2QbONc7NRvWkfOuuvYgaQA3cKAwYhjmV2KFEjK2TTJvxeSLFsXyla6aZ4ics5w5syFHL9YgSBgDS2QNxSHEkcLueAIIfTgOS56fT09Fa_I8x9unJm_vHfn48nUQUO0sNZYoV-UTghw_evCMsHubdeIirFsB3m-PR6bTsKrVQlS052BX4rVwt7pZPY1U8Eo_6724Lo_HdBAkBa5hp2W0Zf5fLr85thuocF33LsMEgiuMeUK_XJRMtqA8JyRP5nPMpBYrUCWzdzuFaKGKACXgrHjGHfu-Y67hTCqtDpsVRMWiE3FuMzVY6cAQZRXWdvHOqXLHn1x3KX38PkPZ-Qvbc-b3M7unJmf6dCAgzWULc3lOsKxUjTkJRMM_BxRscYtHh_BqWANJGEG92su3Lr2jbMcze_u57MC_AQ0XKfUPT6bDzeB1sCqjtaFtljb8xzP2xla5OkeVxKoRTfTuHVPSDheT02ghADoxgTdpk5HZAub48nMnpbtTKIIS6pqOVDmsg4JRBQnKfkxyKMO1sEh6KOutWNanLJ935nd2LORs3Sd0dy9KfgQkrRkpxlCsD5cDGaYxt-Bo5U4TocZj7UGTo7y0gHc1uPyz6U_uXN8-_PUWToz3_1WK8QNxa2N5JCGtsTpiin3u3Kzx2RDVT2fTc0xPTTNl23FbkDSFQVSjYipN9WAocS8nJ7ls_JmMZ7at3ly4dQ09BsST_x4mdfAK4bDEEgr2TXxA_l4QLLZDhtiFT9fiq_0L0koQZSg-6_lVaUl5SGCCFOGHkxbMVbqSUjyBau1YVsKBtnNl0TIFQz21paElMY6UYXYgwLpZStG4VXC2AxHYNjKGnegZ0n0CBItLNvxTs-v-qe3ozsEPJDPsS7H4K0thk1iEgVykpJzMjaRwCQ3sxNKTGAKG2CFd7e7lap32TEKAk0FnxC0P-at5XX3biMxIRKUMuyIIEhinJ5soKb88nz3mQRiLHUEXJvCTkOOdSJhEuEQHiRrc7ny-OyQtdlq_qCuULnnOX-iNzaLpAWWsaHWNG4yUnoZdq8gXsvY9N7RNII096W-wdq8C5zU9x6FYIA5osoONN1Aw8CsDXRlSQVrIdg3wLJBBuUaaZBRXk4_b_xbvaN9gI3Zfn5ryLZocnOz6Faaby0XdPfIM8nf18U-oGd0pq6YSHyQkbnrFBfVf0_1XXMmP-dtoQdrCIV8NuR96_jRNdPy4aqFK5U8_g1BW0c5FAXdym59IOlcEodsaRxXiUIUCw5c-8_x7mIelRerpKdNIJ-97kEGwDUOmwVdGo-6OpCFfXfu-zjduqKpZpWMWjGBNYrwDy8dxYwtKf3nlm7AVJI4IRR4ANkgESYMS_SKMIkONIN8YunqM1YKlIo63UpoYf05d5EUSqf5aKj7YqumKSdB4qcKCTvLy5PW_5dsH-1OMYDaG5ClBNwLaIm5ilKRrHuY2rAIvnvFOzPh6ScQ9Iryfwwxbs5enfl6Vy_o2F8-gsxKGRx9h9vZmIl5APXXeP0mb8x7H8LU-9MubVYEP9eXYpBUkKP--jQCjR9Zu7uGIbKrp4lqu1YOdet0PjdfGdlk15nmlufuR19rlSc0VoJXrvQxw6GbLXcYAneIRjCsEyuUlFhDLRM4sSKQEU4_rZdUYGHpNUSwsLIfd2CFE6YX1oKnsBjzv4SICqQUSbi2hivMFJxYSZwWxfb3_p0IcAJyJBKurWHvPFNhDV-sH9awNxh86p9d9_pXZ_3B5fVl_8R6toanF72LT4Pe4GJw8fvZ9eCsd_52Yv2THdr7dHl2cdnrD67Or3tX55f9_tu_oLVkYQ](https://mermaid.live/edit#pako:eNq1WNtu4zYQ_RVCTy2QbONc7NRvWkfOuuvYgaQA3cKAwYhjmV2KFEjK2TTJvxeSLFsXyla6aZ4ics5w5syFHL9YgSBgDS2QNxSHEkcLueAIIfTgOS56fT09Fa_I8x9unJm_vHfn48nUQUO0sNZYoV-UTghw_evCMsHubdeIirFsB3m-PR6bTsKrVQlS052BX4rVwt7pZPY1U8Eo_6724Lo_HdBAkBa5hp2W0Zf5fLr85thuocF33LsMEgiuMeUK_XJRMtqA8JyRP5nPMpBYrUCWzdzuFaKGKACXgrHjGHfu-Y67hTCqtDpsVRMWiE3FuMzVY6cAQZRXWdvHOqXLHn1x3KX38PkPZ-Qvbc-b3M7unJmf6dCAgzWULc3lOsKxUjTkJRMM_BxRscYtHh_BqWANJGEG92su3Lr2jbMcze_u57MC_AQ0XKfUPT6bDzeB1sCqjtaFtljb8xzP2xla5OkeVxKoRTfTuHVPSDheT02ghADoxgTdpk5HZAub48nMnpbtTKIIS6pqOVDmsg4JRBQnKfkxyKMO1sEh6KOutWNanLJ935nd2LORs3Sd0dy9KfgQkrRkpxlCsD5cDGaYxt-Bo5U4TocZj7UGTo7y0gHc1uPyz6U_uXN8-_PUWToz3_1WK8QNxa2N5JCGtsTpiin3u3Kzx2RDVT2fTc0xPTTNl23FbkDSFQVSjYipN9WAocS8nJ7ls_JmMZ7at3ly4dQ09BsST_x4mdfAK4bDEEgr2TXxA_l4QLLZDhtiFT9fiq_0L0koQZSg-6_lVaUl5SGCCFOGHkxbMVbqSUjyBau1YVsKBtnNl0TIFQz21paElMY6UYXYgwLpZStG4VXC2AxHYNjKGnegZ0n0CBItLNvxTs-v-qe3ozsEPJDPsS7H4K0thk1iEgVykpJzMjaRwCQ3sxNKTGAKG2CFd7e7lap32TEKAk0FnxC0P-at5XX3biMxIRKUMuyIIEhinJ5soKb88nz3mQRiLHUEXJvCTkOOdSJhEuEQHiRrc7ny-OyQtdlq_qCuULnnOX-iNzaLpAWWsaHWNG4yUnoZdq8gXsvY9N7RNII096W-wdq8C5zU9x6FYIA5osoONN1Aw8CsDXRlSQVrIdg3wLJBBuUaaZBRXk4_b_xbvaN9gI3Zfn5ryLZocnOz6Faaby0XdPfIM8nf18U-oGd0pq6YSHyQkbnrFBfVf0_1XXMmP-dtoQdrCIV8NuR96_jRNdPy4aqFK5U8_g1BW0c5FAXdym59IOlcEodsaRxXiUIUCw5c-8_x7mIelRerpKdNIJ-97kEGwDUOmwVdGo-6OpCFfXfu-zjduqKpZpWMWjGBNYrwDy8dxYwtKf3nlm7AVJI4IRR4ANkgESYMS_SKMIkONIN8YunqM1YKlIo63UpoYf05d5EUSqf5aKj7YqumKSdB4qcKCTvLy5PW_5dsH-1OMYDaG5ClBNwLaIm5ilKRrHuY2rAIvnvFOzPh6ScQ9Iryfwwxbs5enfl6Vy_o2F8-gsxKGRx9h9vZmIl5APXXeP0mb8x7H8LU-9MubVYEP9eXYpBUkKP--jQCjR9Zu7uGIbKrp4lqu1YOdet0PjdfGdlk15nmlufuR19rlSc0VoJXrvQxw6GbLXcYAneIRjCsEyuUlFhDLRM4sSKQEU4_rZdUYGHpNUSwsLIfd2CFE6YX1oKnsBjzv4SICqQUSbi2hivMFJxYSZwWxfb3_p0IcAJyJBKurWHvPFNhDV-sH9awNxh86p9d9_pXZ_3B5fVl_8R6toanF72LT4Pe4GJw8fvZ9eCsd_52Yv2THdr7dHl2cdnrD67Or3tX55f9_tu_oLVkYQ)
 
@@ -777,7 +1657,9 @@ erDiagram
     }
 ```
 
-### 3.4 Remaining tables not drawn (to keep the diagrams readable)
+### 3.4 Remaining tables not drawn in the split views (§3.1–3.3)
+
+These tables are drawn in the full ERD (§3.0) but omitted from the three domain views to keep them readable.
 
 | Domain | Tables |
 |---|---|

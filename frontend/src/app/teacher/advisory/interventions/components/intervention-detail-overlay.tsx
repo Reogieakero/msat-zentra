@@ -18,6 +18,7 @@ import { SidePanel } from "@/components/ui/side-panel";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { sessionTypeLabel } from "@/lib/labels/sessions";
 import { formatStatus } from "@/lib/labels/text";
+import { plainNoteText } from "@/lib/labels/note-text";
 import { formatSurnameFirst } from "@/lib/names";
 import { useTerm } from "@/lib/term/TermContext";
 import type {
@@ -315,7 +316,9 @@ function CaseSheet({ row }: { row: AdvisoryInterventionRow }) {
               <>
                 <div className={styles.action}>
                   <p className={styles.actionLabel}>Recommended action</p>
-                  <p className={styles.actionText}>{intervention.recommendedAction}</p>
+                  <p className={styles.actionText}>
+                    {plainNoteText(intervention.recommendedAction)}
+                  </p>
                 </div>
                 <dl className={styles.metaGrid}>
                   <MetaItem label="Assignee">
@@ -331,10 +334,14 @@ function CaseSheet({ row }: { row: AdvisoryInterventionRow }) {
                   </MetaItem>
                 </dl>
                 {intervention.intakeNotes ? (
-                  <NoteBlock label="Intake notes">{intervention.intakeNotes}</NoteBlock>
+                  <NoteBlock label="Intake notes">
+                    {plainNoteText(intervention.intakeNotes)}
+                  </NoteBlock>
                 ) : null}
                 {intervention.outcomeNotes ? (
-                  <NoteBlock label="Outcome notes">{intervention.outcomeNotes}</NoteBlock>
+                  <NoteBlock label="Outcome notes">
+                    {plainNoteText(intervention.outcomeNotes)}
+                  </NoteBlock>
                 ) : null}
               </>
             ) : (

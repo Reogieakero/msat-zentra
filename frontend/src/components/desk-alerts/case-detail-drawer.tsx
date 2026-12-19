@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/tooltip";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { formatDate, formatTime } from "@/lib/labels/datetime";
+import { plainNoteText } from "@/lib/labels/note-text";
 import { sessionTypeLabel } from "@/lib/labels/sessions";
 import { cn } from "@/lib/utils";
 
@@ -246,19 +247,19 @@ export function SessionList({
               {s.status === "completed" && s.sessionNotes ? (
                 <>
                   <dt className="text-muted-foreground">Notes</dt>
-                  <dd className="text-foreground">{s.sessionNotes}</dd>
+                  <dd className="text-foreground">{plainNoteText(s.sessionNotes)}</dd>
                 </>
               ) : null}
               {s.status === "completed" && s.outcome ? (
                 <>
                   <dt className="text-muted-foreground">Outcome</dt>
-                  <dd className="text-foreground">{s.outcome}</dd>
+                  <dd className="text-foreground">{plainNoteText(s.outcome)}</dd>
                 </>
               ) : null}
               {s.status === "cancelled" && s.cancelReason ? (
                 <>
                   <dt className="text-muted-foreground">Reason</dt>
-                  <dd className="text-foreground">{s.cancelReason}</dd>
+                  <dd className="text-foreground">{plainNoteText(s.cancelReason)}</dd>
                 </>
               ) : null}
             </dl>

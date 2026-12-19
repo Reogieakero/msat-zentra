@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatActionTime, toDateInputValue } from "@/lib/labels/datetime";
+import { plainNoteText } from "@/lib/labels/note-text";
 import { OcForm01PreviewDialog } from "@/components/ocform01/OcForm01PreviewDialog";
 import { PrivacyNoticeDialog } from "@/components/privacy-notice-dialog";
 import { fetchOcForm01Detail } from "@/components/ocform01/ocform01";
@@ -149,9 +150,8 @@ export function NurseCaseDetailDialog({
   const reportClosed = isClosed;
 
   const note =
-    [row.reason, row.recommendations]
-      .filter((t) => t && t.trim() !== "")
-      .join(" — ") || null;
+    plainNoteText([row.reason, row.recommendations].filter(Boolean).join(" ")) ||
+    null;
 
   const fullCaseHref = isAdm
     ? `/nurse/referrals/adm?highlight=${row.id}`
@@ -282,13 +282,13 @@ export function NurseCaseDetailDialog({
           <DetailField
             icon={Lightbulb}
             label="Recommendations"
-            value={row.recommendations}
+            value={plainNoteText(row.recommendations)}
             className="sm:col-span-2"
           />
           <DetailField
             icon={CheckCircle2}
             label="Resolution"
-            value={row.resolutionSummary}
+            value={plainNoteText(row.resolutionSummary)}
             className="sm:col-span-2"
           />
         </dl>

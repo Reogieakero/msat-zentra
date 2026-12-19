@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Zentra Data Dictionary</title>
+<style>body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#000;margin:24px;}h1{font-size:16pt;}h2{font-size:13pt;}h3{font-size:11pt;}table{border-collapse:collapse;width:100%;margin:4px 0 12px;font-size:8pt;}th,td{border:1px solid #000;padding:3px;text-align:left;vertical-align:top;}th{font-weight:bold;}p{margin:4px 0;}</style>
+</head><body>
+<h1>Zentra Data Dictionary</h1>
+<p>This data dictionary lists the database tables, their columns, and the enum values used by the system.</p>
+<p>It is taken directly from backend/prisma/schema.prisma.</p>
+<p>Key: PK = Primary Key, FK = Foreign Key, UK = Unique.</p>
+<h2>Tables</h2>
+<h3>User</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>email</td><td>text</td><td>No</td><td>UK</td><td>-</td><td>-</td></tr>
+<tr><td>passwordHash</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>role</td><td>Role</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>fullName</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>contactNumber</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>lrn</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>claimed LRN at sign-up; verified against StudentRoster at approval</td></tr>
+<tr><td>status</td><td>UserStatus</td><td>No</td><td>-</td><td>pending</td><td>-</td></tr>
+<tr><td>approvedBy</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>approvedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>lastActiveAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>lastIp</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>lastCity</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>lastCountry</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>lastLat</td><td>double precision</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>lastLng</td><td>double precision</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>LoginEvent</h3>
+<p>A sign-in or sign-out event, used by the administrator overview&#x27;s login-activity chart.</p>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>userId</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>ip</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>kind</td><td>LoginEventKind</td><td>No</td><td>-</td><td>login</td><td>-</td></tr>
+<tr><td>occurredAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>EmailVerification</h3>
+<p>Short-lived email codes. Teacher sign-up proves ownership of the email before the account row exists, so the code lives here rather than on User (which starts its life as &quot;pending admin approval&quot;, a different state). Codes are stored as argon2 hashes, expire after 10 minutes, and are single-use.</p>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>email</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>purpose</td><td>text</td><td>No</td><td>-</td><td>-</td><td>&quot;teacher_signup&quot; today; kept as text so other flows can reuse the table.</td></tr>
+<tr><td>codeHash</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>attempts</td><td>integer</td><td>No</td><td>-</td><td>0</td><td>-</td></tr>
+<tr><td>expiresAt</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>consumedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>StudentProfile</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>userId</td><td>text</td><td>No</td><td>PK; FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>lrn</td><td>text</td><td>No</td><td>UK</td><td>-</td><td>-</td></tr>
+<tr><td>gradeLevel</td><td>GradeLevel</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>sectionId</td><td>text</td><td>Yes</td><td>FK -&gt; Section.id</td><td>-</td><td>-</td></tr>
+<tr><td>birthdate</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>gender</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>address</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>photoUrl</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>mascot</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>riskCount</td><td>integer</td><td>No</td><td>-</td><td>0</td><td>-</td></tr>
+<tr><td>riskLevel</td><td>RiskLevel</td><td>No</td><td>-</td><td>Low</td><td>-</td></tr>
+<tr><td>academicFlag</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>attendanceFlag</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>behavioralFlag</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>ParentProfile</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>userId</td><td>text</td><td>No</td><td>PK; FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>address</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>occupation</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>ParentStudentLink</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>parentId</td><td>text</td><td>No</td><td>FK -&gt; ParentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>No</td><td>FK -&gt; StudentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>relationship</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>approvedBy</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>StaffProfile</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>userId</td><td>text</td><td>No</td><td>PK; FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>employeeId</td><td>text</td><td>No</td><td>UK</td><td>-</td><td>-</td></tr>
+<tr><td>department</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>isAdviser</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>handledGradeLevels</td><td>GradeLevel[]</td><td>Array</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>signatureImageUrl</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>photoUrl</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>mascot</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>primaryColor</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>secondaryColor</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>shareStudentData</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>shareUpdatedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>SchoolYear</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>name</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>startDate</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>endDate</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>isActive</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>createdBy</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>scheduleSharedAcrossTerms</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>Term</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>schoolYearId</td><td>text</td><td>No</td><td>FK -&gt; SchoolYear.id</td><td>-</td><td>-</td></tr>
+<tr><td>termNumber</td><td>integer</td><td>No</td><td>-</td><td>-</td><td>1,2,3</td></tr>
+<tr><td>startDate</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>endDate</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>Section</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>name</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>gradeLevel</td><td>GradeLevel</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>schoolYearId</td><td>text</td><td>No</td><td>FK -&gt; SchoolYear.id</td><td>-</td><td>-</td></tr>
+<tr><td>adviserId</td><td>text</td><td>Yes</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>adviserLabel</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>adviserCode</td><td>text</td><td>Yes</td><td>UK</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>StudentRoster</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>lrn</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>fullName</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>gradeLevel</td><td>GradeLevel</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>sectionId</td><td>text</td><td>No</td><td>FK -&gt; Section.id</td><td>-</td><td>-</td></tr>
+<tr><td>schoolYearId</td><td>text</td><td>No</td><td>FK -&gt; SchoolYear.id</td><td>-</td><td>-</td></tr>
+<tr><td>mascot</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>learnerType</td><td>LearnerType</td><td>No</td><td>-</td><td>regular</td><td>-</td></tr>
+<tr><td>riskCount</td><td>integer</td><td>No</td><td>-</td><td>0</td><td>-</td></tr>
+<tr><td>riskLevel</td><td>RiskLevel</td><td>No</td><td>-</td><td>Low</td><td>-</td></tr>
+<tr><td>academicFlag</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>attendanceFlag</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>behavioralFlag</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>enlistedTermId</td><td>text</td><td>Yes</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>linkCode</td><td>text</td><td>Yes</td><td>UK</td><td>-</td><td>-</td></tr>
+<tr><td>linkCodeIssuedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>linkCodeRevokedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>TermRosterConfirmation</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>userId</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>kind</td><td>text</td><td>No</td><td>-</td><td>-</td><td>&quot;roster&quot; \</td><td>&quot;classes&quot;</td></tr>
+<tr><td>rosterFingerprint</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>sameAsPrevious</td><td>boolean</td><td>No</td><td>-</td><td>true</td><td>-</td></tr>
+<tr><td>acknowledgedAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>Subject</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>name</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>code</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>gradeLevel</td><td>GradeLevel</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>category</td><td>SubjectCategory</td><td>No</td><td>-</td><td>CORE</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>TeacherSubjectAssignment</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>teacherId</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>subjectId</td><td>text</td><td>No</td><td>FK -&gt; Subject.id</td><td>-</td><td>-</td></tr>
+<tr><td>sectionId</td><td>text</td><td>No</td><td>FK -&gt; Section.id</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>ScheduleConfig</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>schoolYearId</td><td>text</td><td>No</td><td>FK -&gt; SchoolYear.id</td><td>-</td><td>-</td></tr>
+<tr><td>name</td><td>text</td><td>No</td><td>-</td><td>Default</td><td>-</td></tr>
+<tr><td>isActive</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>startTime</td><td>text</td><td>No</td><td>-</td><td>07:30</td><td>-</td></tr>
+<tr><td>periodMins</td><td>integer</td><td>No</td><td>-</td><td>60</td><td>-</td></tr>
+<tr><td>lunchAfter</td><td>integer</td><td>No</td><td>-</td><td>4</td><td>-</td></tr>
+<tr><td>lunchMins</td><td>integer</td><td>No</td><td>-</td><td>90</td><td>-</td></tr>
+<tr><td>recessAmOn</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>recessAmAfter</td><td>integer</td><td>No</td><td>-</td><td>2</td><td>-</td></tr>
+<tr><td>recessAmMins</td><td>integer</td><td>No</td><td>-</td><td>15</td><td>-</td></tr>
+<tr><td>recessPmOn</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>recessPmAfter</td><td>integer</td><td>No</td><td>-</td><td>6</td><td>-</td></tr>
+<tr><td>recessPmMins</td><td>integer</td><td>No</td><td>-</td><td>15</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>SectionTimetableEntry</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>sectionId</td><td>text</td><td>No</td><td>FK -&gt; Section.id</td><td>-</td><td>-</td></tr>
+<tr><td>subjectId</td><td>text</td><td>No</td><td>FK -&gt; Subject.id</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>day</td><td>integer</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>period</td><td>integer</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>teacherNameId</td><td>text</td><td>Yes</td><td>FK -&gt; TeacherName.id</td><td>-</td><td>-</td></tr>
+<tr><td>status</td><td>TimetableStatus</td><td>No</td><td>-</td><td>DRAFT</td><td>-</td></tr>
+<tr><td>submittedBy</td><td>text</td><td>Yes</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>submittedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>reviewedBy</td><td>text</td><td>Yes</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>reviewedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>reviewNote</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>TeacherName</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>name</td><td>text</td><td>No</td><td>UK</td><td>-</td><td>-</td></tr>
+<tr><td>code</td><td>text</td><td>Yes</td><td>UK</td><td>-</td><td>-</td></tr>
+<tr><td>userId</td><td>text</td><td>Yes</td><td>UK; FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>attendanceVerifiedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>TeacherTermGrant</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>userId</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>via</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>teacherNameId</td><td>text</td><td>Yes</td><td>FK -&gt; TeacherName.id</td><td>-</td><td>-</td></tr>
+<tr><td>attendanceVerifiedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AdviserArchivedStudent</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>teacherId</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>rosterId</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>GradeComponent</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>subjectId</td><td>text</td><td>No</td><td>FK -&gt; Subject.id</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>componentType</td><td>ComponentType</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>weightPercentage</td><td>integer</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>Assessment</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>gradeComponentId</td><td>text</td><td>No</td><td>FK -&gt; GradeComponent.id</td><td>-</td><td>-</td></tr>
+<tr><td>sectionId</td><td>text</td><td>Yes</td><td>FK -&gt; Section.id</td><td>-</td><td>-</td></tr>
+<tr><td>title</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>maxScore</td><td>double precision</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>dateGiven</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>audience</td><td>AssessmentAudience</td><td>No</td><td>-</td><td>regular</td><td>-</td></tr>
+<tr><td>createdBy</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>StudentGrade</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>assessmentId</td><td>text</td><td>No</td><td>FK -&gt; Assessment.id</td><td>-</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>rosterId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentRoster.id</td><td>-</td><td>-</td></tr>
+<tr><td>rawScore</td><td>double precision</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>percentageScore</td><td>double precision</td><td>No</td><td>-</td><td>-</td><td>computed</td></tr>
+</tbody>
+</table>
+<h3>FinalGrade</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>rosterId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentRoster.id</td><td>-</td><td>-</td></tr>
+<tr><td>subjectId</td><td>text</td><td>No</td><td>FK -&gt; Subject.id</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>computedAverage</td><td>double precision</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>transmutedGrade</td><td>double precision</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>remarks</td><td>Remarks</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>lockStatus</td><td>LockStatus</td><td>No</td><td>-</td><td>unlocked</td><td>-</td></tr>
+<tr><td>lockedBy</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>lockedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>adviserApprovedBy</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>adviserApprovedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>finalizedBy</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>finalizedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>GradeFlag</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>No</td><td>FK -&gt; StudentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>subjectId</td><td>text</td><td>No</td><td>FK -&gt; Subject.id</td><td>-</td><td>-</td></tr>
+<tr><td>sectionId</td><td>text</td><td>No</td><td>FK -&gt; Section.id</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>reason</td><td>GradeFlagReason</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>note</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>status</td><td>GradeFlagStatus</td><td>No</td><td>-</td><td>open</td><td>-</td></tr>
+<tr><td>raisedBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>ownerId</td><td>text</td><td>Yes</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>resolvedBy</td><td>text</td><td>Yes</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>resolvedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>resolutionNote</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>escalatedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>updatedAt</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AttendanceRecord</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>rosterId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentRoster.id</td><td>-</td><td>-</td></tr>
+<tr><td>sectionId</td><td>text</td><td>No</td><td>FK -&gt; Section.id</td><td>-</td><td>-</td></tr>
+<tr><td>date</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>session</td><td>Session</td><td>No</td><td>-</td><td>AM</td><td>-</td></tr>
+<tr><td>status</td><td>AttendanceStatus</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>recordedBy</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>subjectId</td><td>text</td><td>Yes</td><td>FK -&gt; Subject.id</td><td>-</td><td>-</td></tr>
+<tr><td>assignmentId</td><td>text</td><td>Yes</td><td>FK -&gt; TeacherSubjectAssignment.id</td><td>-</td><td>-</td></tr>
+<tr><td>slot</td><td>integer</td><td>No</td><td>-</td><td>1</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>NoClassDay</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>date</td><td>timestamp</td><td>No</td><td>UK</td><td>-</td><td>-</td></tr>
+<tr><td>scope</td><td>NoClassScope</td><td>No</td><td>-</td><td>whole_day</td><td>-</td></tr>
+<tr><td>reason</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>schoolYearId</td><td>text</td><td>No</td><td>FK -&gt; SchoolYear.id</td><td>-</td><td>-</td></tr>
+<tr><td>createdBy</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>updatedAt</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AttendanceRecordLegacy</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>-</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>rosterId</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>sectionId</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>date</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>session</td><td>Session</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>status</td><td>AttendanceStatus</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>recordedBy</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>archivedAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AnecdotalRecord</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>rosterId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentRoster.id</td><td>-</td><td>-</td></tr>
+<tr><td>observerId</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>sectionId</td><td>text</td><td>No</td><td>FK -&gt; Section.id</td><td>-</td><td>-</td></tr>
+<tr><td>observationDatetime</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>descriptionOfIncident</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>descriptionOfLocation</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>notesRecommendationsActions</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>classPerformance</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>attendanceSummary</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>attachmentUrl</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>category</td><td>AnecdotalCategory</td><td>No</td><td>-</td><td>behavioral</td><td>-</td></tr>
+<tr><td>confidentialityLevel</td><td>Confidentiality</td><td>No</td><td>-</td><td>restricted</td><td>-</td></tr>
+<tr><td>folderId</td><td>text</td><td>Yes</td><td>FK -&gt; AnecdotalFolder.id</td><td>-</td><td>-</td></tr>
+<tr><td>signedBy</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>signedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>signatureImageUrl</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>deletedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>deletedBy</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AnecdotalFolder</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>ownerId</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>name</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AnecdotalRecordFollowup</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>anecdotalRecordId</td><td>text</td><td>No</td><td>FK -&gt; AnecdotalRecord.id</td><td>-</td><td>-</td></tr>
+<tr><td>followupBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>followupDate</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>notes</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>Referral</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>anecdotalRecordId</td><td>text</td><td>No</td><td>FK -&gt; AnecdotalRecord.id</td><td>-</td><td>-</td></tr>
+<tr><td>referredToRole</td><td>ReferralTarget</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>referredBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>reason</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>consultReviewer</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>consultReviewedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>referralFormReady</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>status</td><td>ReferralStatus</td><td>No</td><td>-</td><td>pending</td><td>-</td></tr>
+<tr><td>notes</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>escalationReason</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>followUpDate</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>escalatedTo</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>priority</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>intakeNotes</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>acceptedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>resolutionSummary</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>resolvedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>rosterId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentRoster.id</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>CounselingSession</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>referralId</td><td>text</td><td>Yes</td><td>FK -&gt; Referral.id</td><td>-</td><td>-</td></tr>
+<tr><td>interventionId</td><td>text</td><td>Yes</td><td>FK -&gt; Intervention.id</td><td>-</td><td>-</td></tr>
+<tr><td>sessionType</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>scheduledAt</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>venue</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>status</td><td>text</td><td>No</td><td>-</td><td>scheduled</td><td>-</td></tr>
+<tr><td>sessionNotes</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>outcome</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>cancelReason</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>completedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>ClinicSessionAttachment</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>sessionId</td><td>text</td><td>No</td><td>FK -&gt; CounselingSession.id</td><td>-</td><td>-</td></tr>
+<tr><td>fileUrl</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>fileName</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>mimeType</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>fileSize</td><td>integer</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>uploadedBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>uploadedAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>Intervention</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>rosterId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentRoster.id</td><td>-</td><td>-</td></tr>
+<tr><td>riskLevelAtFlag</td><td>RiskLevel</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>recommendedAction</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>assignedTo</td><td>text</td><td>Yes</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>assignedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>approvalStatus</td><td>ApprovalStatus</td><td>No</td><td>-</td><td>pending</td><td>-</td></tr>
+<tr><td>outcomeStatus</td><td>OutcomeStatus</td><td>No</td><td>-</td><td>ongoing</td><td>-</td></tr>
+<tr><td>outcomeNotes</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>priority</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>intakeNotes</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>HealthRecord</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>No</td><td>FK -&gt; StudentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>referralId</td><td>text</td><td>Yes</td><td>FK -&gt; Referral.id</td><td>-</td><td>-</td></tr>
+<tr><td>visitDatetime</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>complaint</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>diagnosis</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>treatmentGiven</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>recordedBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>confidentialityLevel</td><td>Confidentiality</td><td>No</td><td>-</td><td>restricted</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>HomeVisitationRecord</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>No</td><td>FK -&gt; StudentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>referralId</td><td>text</td><td>Yes</td><td>FK -&gt; Referral.id</td><td>-</td><td>-</td></tr>
+<tr><td>personVisited</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>homeCondition</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>familyCondition</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>agreements</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>parentSignature</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>studentSignature</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>certificationBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>confidentialityLevel</td><td>Confidentiality</td><td>No</td><td>-</td><td>restricted</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AdmLearnerProfile</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>No</td><td>FK -&gt; StudentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>referralId</td><td>text</td><td>No</td><td>FK -&gt; Referral.id</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>eligibilityStatus</td><td>AdmEligibility</td><td>No</td><td>-</td><td>pending</td><td>-</td></tr>
+<tr><td>stage</td><td>AdmStage</td><td>No</td><td>-</td><td>anecdotal</td><td>-</td></tr>
+<tr><td>preparedBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>approvedBy</td><td>text</td><td>Yes</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>approvedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>returnedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>returnReason</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>certificationDetails</td><td>jsonb</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>confidentialityLevel</td><td>Confidentiality</td><td>No</td><td>-</td><td>restricted</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AdmParentMeeting</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>admLearnerProfileId</td><td>text</td><td>Yes</td><td>FK -&gt; AdmLearnerProfile.id</td><td>-</td><td>-</td></tr>
+<tr><td>referralId</td><td>text</td><td>Yes</td><td>FK -&gt; Referral.id</td><td>-</td><td>-</td></tr>
+<tr><td>recordedBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>meetingDatetime</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>venue</td><td>text</td><td>No</td><td>-</td><td>school</td><td>-</td></tr>
+<tr><td>attended</td><td>boolean</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>parentConfirmedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>minutesOfMeeting</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>attendanceLogbookRef</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>attendees</td><td>jsonb</td><td>No</td><td>-</td><td>[]</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AdmMeetingInvitee</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>meetingId</td><td>text</td><td>No</td><td>FK -&gt; AdmParentMeeting.id</td><td>-</td><td>-</td></tr>
+<tr><td>userId</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>invitedAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AdmMeetingAttachment</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>meetingId</td><td>text</td><td>No</td><td>FK -&gt; AdmParentMeeting.id</td><td>-</td><td>-</td></tr>
+<tr><td>fileUrl</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>fileName</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>mimeType</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>fileSize</td><td>integer</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>uploadedBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>uploadedAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AdmModule</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>admLearnerProfileId</td><td>text</td><td>No</td><td>FK -&gt; AdmLearnerProfile.id</td><td>-</td><td>-</td></tr>
+<tr><td>moduleName</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>releaseDate</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>dueDate</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>submitted</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>submissionDate</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>submissionUrl</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>studentSubmissionUrl</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>remarks</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>recordedBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>updatedAt</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AdmDevice</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>admLearnerProfileId</td><td>text</td><td>No</td><td>FK -&gt; AdmLearnerProfile.id</td><td>-</td><td>-</td></tr>
+<tr><td>deviceType</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>deviceSerial</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>issuedBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>issuedDate</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>returnedDate</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>conditionNotes</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AdmForm</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>admLearnerProfileId</td><td>text</td><td>No</td><td>FK -&gt; AdmLearnerProfile.id</td><td>-</td><td>-</td></tr>
+<tr><td>formType</td><td>AdmFormType</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>title</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>fileUrl</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>status</td><td>AdmFormStatus</td><td>No</td><td>-</td><td>submitted</td><td>-</td></tr>
+<tr><td>uploadedBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>uploadedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>notes</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AdvisoryModule</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>sectionId</td><td>text</td><td>No</td><td>FK -&gt; Section.id</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>Yes</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>kind</td><td>AdvisoryModuleKind</td><td>No</td><td>-</td><td>general</td><td>-</td></tr>
+<tr><td>moduleName</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>subjectId</td><td>text</td><td>Yes</td><td>FK -&gt; Subject.id</td><td>-</td><td>-</td></tr>
+<tr><td>moduleUrl</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>description</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>releaseDate</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>dueDate</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>updatedAt</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AdvisoryModuleSubmission</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>moduleId</td><td>text</td><td>No</td><td>FK -&gt; AdvisoryModule.id</td><td>-</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>rosterId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentRoster.id</td><td>-</td><td>-</td></tr>
+<tr><td>submissionUrl</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>submissionKind</td><td>AdvisorySubmissionKind</td><td>No</td><td>-</td><td>link</td><td>-</td></tr>
+<tr><td>fileUrl</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>fileName</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>fileMimeType</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>fileSize</td><td>integer</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>submitted</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>submittedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>remarks</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>recordedBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>updatedAt</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>SelfReflection</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>No</td><td>FK -&gt; StudentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>sectionId</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>submissionKind</td><td>AdvisorySubmissionKind</td><td>No</td><td>-</td><td>link</td><td>-</td></tr>
+<tr><td>submissionUrl</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>fileUrl</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>fileName</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>fileMimeType</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>fileSize</td><td>integer</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>remarks</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>submittedAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>updatedAt</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>Sf10Record</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>lrn</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>learnerName</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>gradeLevel</td><td>GradeLevel</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>desk</td><td>Sf10Desk</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>source</td><td>Sf10Source</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>status</td><td>Sf10Status</td><td>No</td><td>-</td><td>attach</td><td>-</td></tr>
+<tr><td>uploadedFileUrl</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>ocrExtractedData</td><td>jsonb</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>verifiedBy</td><td>text</td><td>Yes</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>verifiedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>validatedBy</td><td>text</td><td>Yes</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>validatedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>releasedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>archivedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>uploadedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>updatedAt</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>currentVersion</td><td>integer</td><td>No</td><td>-</td><td>1</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>Sf10RecordVersion</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>sf10RecordId</td><td>text</td><td>No</td><td>FK -&gt; Sf10Record.id</td><td>-</td><td>-</td></tr>
+<tr><td>versionNumber</td><td>integer</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>dataSnapshot</td><td>jsonb</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>changedBy</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>changeReason</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>changedAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>Sf10Submission</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>recordId</td><td>text</td><td>No</td><td>FK -&gt; Sf10Record.id</td><td>-</td><td>-</td></tr>
+<tr><td>versionNumber</td><td>integer</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>lrn</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>learnerName</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>gradeLevel</td><td>GradeLevel</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>desk</td><td>Sf10Desk</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>sectionId</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>sectionName</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>termNumber</td><td>integer</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>schoolYearName</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>adviserId</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>fileUrl</td><td>text</td><td>No</td><td>-</td><td>-</td><td>The auto-fill render this version produced (PDF/XLSX public URL).</td></tr>
+<tr><td>extraction</td><td>jsonb</td><td>Yes</td><td>-</td><td>-</td><td>Subjects read off the render, shown as the extraction on the review desk.</td></tr>
+<tr><td>status</td><td>Sf10SubmissionStatus</td><td>No</td><td>-</td><td>pending</td><td>-</td></tr>
+<tr><td>note</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>reviewedBy</td><td>text</td><td>Yes</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>reviewedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>updatedAt</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AuditLog</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>userId</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>actionType</td><td>ActionType</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>sourceTable</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>sourceId</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>reason</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>oldValue</td><td>jsonb</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>newValue</td><td>jsonb</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>RiskSnapshot</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>studentId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentProfile.userId</td><td>-</td><td>-</td></tr>
+<tr><td>rosterId</td><td>text</td><td>Yes</td><td>FK -&gt; StudentRoster.id</td><td>-</td><td>-</td></tr>
+<tr><td>riskLevel</td><td>RiskLevel</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>riskLevelRaw</td><td>RiskLevel</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>riskLevelFinal</td><td>RiskLevel</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>academicFlag</td><td>boolean</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>attendanceFlag</td><td>boolean</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>behavioralFlag</td><td>boolean</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>academicFlagRaw</td><td>boolean</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>attendanceFlagRaw</td><td>boolean</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>behavioralFlagRaw</td><td>boolean</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>riskCount</td><td>integer</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>snapshotDate</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>ReportSnapshot</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>reportType</td><td>text</td><td>No</td><td>-</td><td>-</td><td>trends \</td><td>intervention_success \</td><td>heat_map \</td><td>honor_roll</td></tr>
+<tr><td>scope</td><td>text</td><td>No</td><td>-</td><td>-</td><td>school \</td><td>grade \</td><td>section</td></tr>
+<tr><td>scopeId</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>termId</td><td>text</td><td>No</td><td>FK -&gt; Term.id</td><td>-</td><td>-</td></tr>
+<tr><td>payload</td><td>jsonb</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>generatedAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>AdviserSf10AccessRequest</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>adviserId</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>sectionId</td><td>text</td><td>No</td><td>FK -&gt; Section.id</td><td>-</td><td>-</td></tr>
+<tr><td>gradeLevel</td><td>GradeLevel</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>reason</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>requestedLrns</td><td>text[]</td><td>Array</td><td>-</td><td>[]</td><td>-</td></tr>
+<tr><td>checkedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>checkedBy</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>checkSummary</td><td>jsonb</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>reportedMissingLrns</td><td>text[]</td><td>Array</td><td>-</td><td>[]</td><td>-</td></tr>
+<tr><td>reportedLrnAt</td><td>jsonb</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>approvedLrns</td><td>text[]</td><td>Array</td><td>-</td><td>[]</td><td>-</td></tr>
+<tr><td>approvedLrnAt</td><td>jsonb</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>status</td><td>AccessRequestStatus</td><td>No</td><td>-</td><td>pending</td><td>-</td></tr>
+<tr><td>decidedBy</td><td>text</td><td>Yes</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>decidedAt</td><td>timestamp</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>decisionReason</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>requestedAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>Notification</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>userId</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>type</td><td>text</td><td>No</td><td>-</td><td>-</td><td>generated by service layer (O7)</td></tr>
+<tr><td>sourceTable</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>sourceId</td><td>text</td><td>Yes</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>channel</td><td>NotifChannel[]</td><td>Array</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>message</td><td>text</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>isRead</td><td>boolean</td><td>No</td><td>-</td><td>false</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>DeviceToken</h3>
+<p>FCM registration token for one signed-in device. A user may have several (phone + tablet); token is unique so a device that transfers accounts is re-pointed instead of duplicated. Push fanout prunes tokens FCM rejects.</p>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>userId</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>token</td><td>text</td><td>No</td><td>UK</td><td>-</td><td>-</td></tr>
+<tr><td>platform</td><td>text</td><td>No</td><td>-</td><td>-</td><td>android \</td><td>ios \</td><td>web</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+<tr><td>lastSeenAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h3>RefreshToken</h3>
+<table>
+<thead><tr><th>Column</th><th>Data Type</th><th>Nullable</th><th>Key</th><th>Default</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>id</td><td>text</td><td>No</td><td>PK</td><td>uuid()</td><td>-</td></tr>
+<tr><td>userId</td><td>text</td><td>No</td><td>FK -&gt; User.id</td><td>-</td><td>-</td></tr>
+<tr><td>tokenHash</td><td>text</td><td>No</td><td>UK</td><td>-</td><td>-</td></tr>
+<tr><td>expiresAt</td><td>timestamp</td><td>No</td><td>-</td><td>-</td><td>-</td></tr>
+<tr><td>createdAt</td><td>timestamp</td><td>No</td><td>-</td><td>now()</td><td>-</td></tr>
+</tbody>
+</table>
+<h2>Enums</h2>
+<table>
+<thead><tr><th>Enum</th><th>Values</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td>Role</td><td>student, parent, subject_teacher, adviser, nurse, adm_coordinator, guidance_counselor, record_keeper, registrar, principal, admin</td><td>-</td></tr>
+<tr><td>UserStatus</td><td>pending, active, suspended</td><td>-</td></tr>
+<tr><td>GradeLevel</td><td>G7, G8, G9, G10, G11, G12</td><td>-</td></tr>
+<tr><td>RiskLevel</td><td>Low, Moderate, High</td><td>-</td></tr>
+<tr><td>Confidentiality</td><td>restricted, confidential</td><td>-</td></tr>
+<tr><td>AttendanceStatus</td><td>present, absent, late, excused</td><td>-</td></tr>
+<tr><td>Session</td><td>AM, PM</td><td>-</td></tr>
+<tr><td>ComponentType</td><td>WRITTEN_WORK, PERFORMANCE_TASK, EXAM</td><td>-</td></tr>
+<tr><td>AssessmentAudience</td><td>regular, adm</td><td>Which learners an assessment counts for. ADM learners with a signed case are graded only from adm assessments; everyone else from regular.</td></tr>
+<tr><td>LockStatus</td><td>unlocked, locked, adviser_approved</td><td>-</td></tr>
+<tr><td>Remarks</td><td>Passed, Failed</td><td>-</td></tr>
+<tr><td>ReferralTarget</td><td>nurse, guidance_counselor, adm_coordinator, principal</td><td>-</td></tr>
+<tr><td>AnecdotalCategory</td><td>behavioral, bullying, academic, attendance, health</td><td>-</td></tr>
+<tr><td>ReferralStatus</td><td>pending, in_progress, resolved, escalated, info_requested, dismissed, follow_up</td><td>-</td></tr>
+<tr><td>GradeFlagReason</td><td>wrong_score, missing_assessment, transmutation_error, late_submission, other</td><td>-</td></tr>
+<tr><td>GradeFlagStatus</td><td>open, resolved, escalated</td><td>-</td></tr>
+<tr><td>ApprovalStatus</td><td>pending, approved, rejected, modified</td><td>-</td></tr>
+<tr><td>OutcomeStatus</td><td>ongoing, resolved, unresolved</td><td>-</td></tr>
+<tr><td>AdmEligibility</td><td>pending, eligible, ineligible</td><td>-</td></tr>
+<tr><td>AdmStage</td><td>anecdotal, consultation, meeting_parents, home_visitation, certification, principal_approval, enrollment_monitoring, completion</td><td>-</td></tr>
+<tr><td>AdmFormType</td><td>REFERRAL_FORM, ANECDOTAL_REPORT, CERTIFICATION, MINUTES_OF_MEETING, HV_FORM, PRINCIPAL_SIGNAGE</td><td>-</td></tr>
+<tr><td>Sf10Source</td><td>auto_populated, ocr_upload, manual</td><td>-</td></tr>
+<tr><td>Sf10Status</td><td>attach, available, released</td><td>-</td></tr>
+<tr><td>Sf10Desk</td><td>registrar, record_keeper</td><td>-</td></tr>
+<tr><td>ActionType</td><td>sf10_update, grade_lock, grade_unlock, anecdotal_edit, health_record_edit, home_visitation_edit, adm_edit, referral_status_change, referral_accepted, referral_escalated, referral_reassigned, referral_note_added, referral_follow_up, referral_dismissed, referral_referred_specialist, referral_adm_initiated, session_scheduled, session_completed, session_cancelled, session_rescheduled, session_document_added, intervention_approval, intervention_assigned, intervention_outcome, account_approval, role_change, adm_principal_approve, school_year_create, term_create, school_year_set_active, school_year_edit, honor_roll_mark_awarded, report_refresh, principal_profile_change, principal_password_change, sf10_access_grant, sf10_access_deny, grade_flag_raise, grade_flag_resolve, attendance_submit, no_class_day_create, no_class_day_update, no_class_day_delete, create, update, delete</td><td>-</td></tr>
+<tr><td>AccessRequestStatus</td><td>pending, approved, denied</td><td>-</td></tr>
+<tr><td>NotifChannel</td><td>web, mobile, email</td><td>-</td></tr>
+<tr><td>LoginEventKind</td><td>login, logout</td><td>Sign-in/out history for the administrator overview&#x27;s activity chart.</td></tr>
+<tr><td>LearnerType</td><td>regular, transferee</td><td>Advisory enlistment tag. A transferee joined mid-term, so their attendance window starts on the day they were enlisted (StudentRoster.createdAt), not on the term start date. Everyone else is rated from the term start.</td></tr>
+<tr><td>SubjectCategory</td><td>CORE, APPLIED, SPECIALIZED</td><td>DepEd Senior High School subject classification: Core, Applied (applied track subjects), or Specialized (strand-specific). JHS subjects are Core or Specialized.</td></tr>
+<tr><td>TimetableStatus</td><td>DRAFT, SUBMITTED, APPROVED</td><td>-</td></tr>
+<tr><td>NoClassScope</td><td>whole_day, am, pm</td><td>-</td></tr>
+<tr><td>AdmFormStatus</td><td>pending, submitted, verified</td><td>-</td></tr>
+<tr><td>AdvisoryModuleKind</td><td>general, adm</td><td>-</td></tr>
+<tr><td>AdvisorySubmissionKind</td><td>link, file, physical</td><td>-</td></tr>
+<tr><td>Sf10SubmissionStatus</td><td>pending, approved, rejected</td><td>An adviser&#x27;s auto-fill render sent to its banded registry desk for review. Approving copies the render onto the record&#x27;s original file and moves the submission into the desk&#x27;s vault.</td></tr>
+</tbody>
+</table>
+</body></html>

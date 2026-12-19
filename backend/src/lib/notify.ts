@@ -3,6 +3,7 @@ import { logger } from "./pino.js";
 import { invalidateTags } from "./cache.js";
 import { CACHE_TAGS } from "./cacheTags.js";
 import { sendPushToUser } from "./push.js";
+import { plainText } from "./plainText.js";
 import type { NotifChannel } from "../generated/prisma/client.js";
 
 const TYPE_MAP: Record<string, string> = {
@@ -140,7 +141,7 @@ export async function fanoutNotification(input: NotifyInput) {
   try {
     const type = deriveNotifType(input.sourceTable, input.action);
 
-    const message = input.message ?? "";
+    const message = plainText(input.message ?? "");
     const created = await prisma.$transaction(async (tx) => {
       if (input.sourceId) {
         await tx.$executeRawUnsafe(
@@ -166,7 +167,7 @@ export async function fanoutNotification(input: NotifyInput) {
           type,
           sourceTable: input.sourceTable,
           sourceId: input.sourceId,
-          message: input.message,
+          message,
           channel: input.channel ?? ["web", "mobile", "email"],
         },
         select: { id: true },
