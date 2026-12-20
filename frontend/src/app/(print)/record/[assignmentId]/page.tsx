@@ -384,9 +384,10 @@ function ClassRecordPageInner() {
     setDrafts((prev) => ({ ...prev, [cellKeyOf(assessment.id, studentId)]: next }));
   };
 
-  // Tab / Shift+Tab walk down the same assessment column (row by row),
-  // wrapping to the next/previous assessment column at the ends — the
-  // spreadsheet flow teachers expect while encoding a class list.
+  // Tab / Shift+Tab (and Enter / Shift+Enter, which mirror Tab) walk down the
+  // same assessment column (row by row), wrapping to the next/previous
+  // assessment column at the ends — the spreadsheet flow teachers expect while
+  // encoding a class list.
   const handleCellKeyDown = (
     e: React.KeyboardEvent<HTMLInputElement>,
     rowIndex: number,
@@ -394,7 +395,8 @@ function ClassRecordPageInner() {
     totalRows: number,
     totalCols: number,
   ) => {
-    if (e.key !== "Tab" || e.altKey || e.ctrlKey || e.metaKey) return;
+    if ((e.key !== "Tab" && e.key !== "Enter") || e.altKey || e.ctrlKey || e.metaKey) return;
+    // Enter follows the same shift semantics as Tab (Shift+Enter = Shift+Tab).
     e.preventDefault();
     let nextRow = rowIndex;
     let nextCol = colIndex;
