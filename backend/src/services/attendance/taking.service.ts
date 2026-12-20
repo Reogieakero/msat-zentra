@@ -6,11 +6,7 @@ import { adviserSectionsOr404 } from "../../modules/teacher/advisory.repository.
 import { recomputeRisk, recomputeRosterRisk } from "../risk.js";
 import { admExemptStudentIds } from "../adm/attendancePolicy.js";
 import { archivedAdvisoryLearnerIds } from "../../lib/learnerVisibility.js";
-import {
-  mondayOf,
-  phDayKey,
-  phWeekday,
-} from "../../modules/attendance/attendance.repository.js";
+import { phDayKey, phWeekday } from "../../modules/attendance/attendance.repository.js";
 import type { AttendanceContext } from "./attendance.types.js";
 import {
   blocksPeriod,
@@ -72,12 +68,6 @@ export async function submitLegacyBulk(ctx: AttendanceContext, input: LegacyBulk
         "NO_CLASS_DAY",
         `The administrator marked ${recordDay} as no class (${cancellation?.reason ?? "no classes"}) — no ${legacySession} attendance can be recorded.`,
       );
-    }
-  }
-  if (recordDay < todayKey) {
-
-    if (mondayOf(recordDay) !== mondayOf(todayKey)) {
-      throw new AppError(403, "PAST_LOCKED", "Days before this week are locked");
     }
   }
   const normalizedDate = new Date(`${recordDay}T00:00:00Z`);
@@ -414,9 +404,6 @@ export async function submitSubjectBulk(ctx: AttendanceContext, input: SubjectBu
         `The administrator marked ${recordDay} ${cancellation?.scope === "whole_day" ? "as a no-class day" : `as no class in the ${cancellation?.scope.toUpperCase()}`} (${cancellation?.reason ?? "no classes"}) — this meetup is cancelled.`,
       );
     }
-  }
-  if (recordDay < todayKey && mondayOf(recordDay) !== mondayOf(todayKey)) {
-    throw new AppError(403, "PAST_LOCKED", "Days before this week are locked");
   }
   const normalizedDate = new Date(`${recordDay}T00:00:00Z`);
   const dayStart = new Date(`${recordDay}T00:00:00Z`);

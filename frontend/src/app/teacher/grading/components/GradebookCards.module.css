@@ -235,12 +235,25 @@
   border-radius: 0.75rem;
 }
 
+.subjectIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid color-mix(in oklch, var(--border) 85%, transparent);
+  border-radius: 0.5rem;
+  background-color: color-mix(in oklch, var(--muted) 55%, transparent);
+  color: #f59e0b;
+}
+
 /* ── Loading skeleton: the real card footprint, shape by shape ────────── */
 .skelAvatar {
   width: 2.75rem;
   height: 2.75rem;
   flex: none;
-  border-radius: 999px;
+  border-radius: 0.5rem;
 }
 
 .skelName {

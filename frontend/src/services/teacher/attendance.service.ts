@@ -368,12 +368,4 @@ export function phTodayKey(): string {
   return new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
 }
 
-function mondayOf(dayKey: string): string {
-  const d = new Date(`${dayKey}T00:00:00Z`);
-  const back = (d.getUTCDay() + 6) % 7;
-  return new Date(d.getTime() - back * 86_400_000).toISOString().slice(0, 10);
-}
 
-export function isEditableDay(dateKey: string): boolean {
-  return mondayOf(dateKey) === mondayOf(phTodayKey());
-}

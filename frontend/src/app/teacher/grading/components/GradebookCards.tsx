@@ -1,11 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, Check, ChevronRight, ClipboardList, Users } from "lucide-react";
+import {
+  Activity,
+  Briefcase,
+  Calculator,
+  Check,
+  ChevronRight,
+  ClipboardList,
+  FlaskConical,
+  Globe,
+  Heart,
+  Languages,
+  Microscope,
+  Monitor,
+  Music,
+  Newspaper,
+  Palette,
+  Users,
+  Wrench,
+  BookOpen,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ShimmerGroup } from "@/components/ui/shimmer-skeleton";
-import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import { gradebookSlug } from "@/lib/gradebookSlug";
 import type {
   ClassAverageRow,
@@ -23,6 +42,26 @@ type Props = {
 /** "G7" → "Grade 7"; leaves already-spelled labels alone. */
 function gradeLabel(grade: string): string {
   return /^G\d/i.test(grade) ? `Grade ${grade.slice(1)}` : grade;
+}
+
+/** Subject-appropriate icon for a gradebook card, matched on name + code. */
+function subjectIcon(subject: string, code: string): LucideIcon {
+  const s = `${subject} ${code}`.toLowerCase();
+  if (/research/.test(s)) return Microscope;
+  if (/technology and livelihood|\btle\b/.test(s)) return Wrench;
+  if (/empowerment|\bict\b|computer/.test(s)) return Monitor;
+  if (/media and information/.test(s)) return Newspaper;
+  if (/accountancy|business|management|entrepreneurship|economics/.test(s)) return Briefcase;
+  if (/filipino|komunikasyon|wika|panitik/.test(s)) return Languages;
+  if (/english|literature|oral communication|reading/.test(s)) return BookOpen;
+  if (/math|calculus|statistic|geometry|algebra/.test(s)) return Calculator;
+  if (/science|biology|chemistry|physics|earth and life/.test(s)) return FlaskConical;
+  if (/araling panlipunan|kultura|society|politics|history|kasaysayan/.test(s)) return Globe;
+  if (/edukasyon sa pagpapakatao|values|personal development/.test(s)) return Heart;
+  if (/mapeh|arts/.test(s)) return Palette;
+  if (/music/.test(s)) return Music;
+  if (/physical education|\bpe\b|health/.test(s)) return Activity;
+  return BookOpen;
 }
 
 export function GradebookCards({ classes, assessments, standings }: Props) {
@@ -73,6 +112,7 @@ export function GradebookCards({ classes, assessments, standings }: Props) {
           ? `${totalScored} of ${totalPossible} graded`
           : `${standing?.assessed ?? 0} of ${standing?.students ?? c.studentCount} assessed`;
         const complete = assessmentCount > 0 && pct >= 100;
+        const SubjectIcon = subjectIcon(c.subject, c.subjectCode);
         return (
           <article
             key={c.id}
@@ -81,7 +121,9 @@ export function GradebookCards({ classes, assessments, standings }: Props) {
             style={{ animationDelay: `${Math.min(i, 11) * 35}ms` }}
           >
             <header className={styles.cardHead}>
-              <StudentMascot name={c.subject} seed={c.id} size={44} />
+              <span className={styles.subjectIcon} aria-hidden>
+                <SubjectIcon size={20} strokeWidth={1.75} />
+              </span>
               <div className={styles.cardId}>
                 <span className={styles.subjectName} title={c.subject}>
                   {c.subject}
@@ -173,7 +215,7 @@ export function GradebookCards({ classes, assessments, standings }: Props) {
 }
 
 /** Loading state for the gradebook grid: the same elevated card anatomy as
- *  `GradebookCards` (mascot, subject + section, grade, status line, progress
+ *  `GradebookCards` (subject icon, subject + section, grade, status line, progress
  *  rail, facts row, action row) so the swap to live data causes no shift. */
 export function GradebookCardsSkeleton({ cards = 6 }: { cards?: number }) {
   return (

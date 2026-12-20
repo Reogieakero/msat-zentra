@@ -21,7 +21,6 @@ import {
 } from "./components/attendance-timetable";
 import { useAttendancePairs, type LinkedName } from "./components/use-attendance-pairs";
 import {
-  isEditableDay,
   phTodayKey,
   useMeetupDates,
   useOfferedSubjects,
@@ -251,22 +250,6 @@ export default function TeacherAdvisoryAttendancePage() {
     }
     if (date < todayPH) {
       const subjectName = selectedPair?.subject?.name;
-      // The API locks anything before this week (PAST_LOCKED); mirror it here
-      // so old sheets read as locked instead of looking editable and failing
-      // only on save. Past days inside the current week stay editable.
-      if (!isEditableDay(date)) {
-        return {
-          live: {
-            ...base,
-            locked: true,
-            tone: "lock",
-            message: subjectName
-              ? `${subjectName} · sheet ${date} is from a previous week — attendance is locked.`
-              : `Sheet ${date} is from a previous week — attendance is locked.`,
-          },
-          slot: 1,
-        };
-      }
       return {
         live: {
           ...base,
