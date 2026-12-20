@@ -84,6 +84,20 @@ export async function approveAccount(ctx: AuthContext, targetUserId: string) {
         skipDuplicates: true,
       });
     }
+    if (target.role === "subject_teacher" || target.role === "adviser") {
+      // Approved teacher desks always share learner data with other roles.
+      await tx.staffProfile.upsert({
+        where: { userId: target.id },
+        update: { shareStudentData: true, shareUpdatedAt: new Date() },
+        create: {
+          userId: target.id,
+          employeeId: `T-${target.id.slice(0, 8)}`,
+          isAdviser: target.role === "adviser",
+          shareStudentData: true,
+          shareUpdatedAt: new Date(),
+        },
+      });
+    }
     return u;
   });
 

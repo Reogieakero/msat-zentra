@@ -20,8 +20,21 @@ export function isBookableRow(r: AdmCaseRow): boolean {
 }
 /** The latest audit action on a case, falling back to its milestone dates. */
 export function latestUpdateFor(r: AdmCaseRow): { label: string; at: string | null } {
+  if (r.approvedBy) {
+    return {
+      label: "Approved by Principal",
+      at: r.approvedAt ?? r.approvalDate ?? r.lastActionAt ?? null,
+    };
+  }
   if (r.lastActionType) {
-    return { label: friendlyActionType(r.lastActionType), at: r.lastActionAt ?? null };
+    const reason = r.lastActionReason ?? "";
+    if (/endorsed to principal/i.test(reason)) {
+      return { label: "Endorsed to Principal", at: r.lastActionAt ?? null };
+    }
+    return {
+      label: friendlyActionType(r.lastActionType),
+      at: r.lastActionAt ?? null,
+    };
   }
   const fb = latestActionFallback(r);
   return fb ? { label: fb.label, at: fb.at } : { label: "—", at: null };

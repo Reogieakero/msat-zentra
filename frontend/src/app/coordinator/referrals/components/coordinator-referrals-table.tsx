@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowUpRight, CalendarClock, CalendarPlus, History, Loader2 } from "lucide-react";
+import { ArrowUpRight, CalendarPlus, CalendarClock, History, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StudentMascot } from "@/components/student-mascot/StudentMascot";
 import {
@@ -16,8 +16,8 @@ import {
   admCaseStatusVariant,
   deriveAdmCaseStatus,
   formatManilaDateLong,
+  formatManilaTime,
 } from "@/services/coordinator/labels";
-import { formatElapsedShort, msSinceDate } from "@/lib/clock";
 import type { AdmCaseRow } from "@/services/coordinator/coordinator.types";
 import type { HistoryTarget } from "../../components/CaseHistoryDialog";
 import { historyTargetFor } from "../../components/CaseHistoryDialog";
@@ -48,7 +48,7 @@ const STATUS_COLOR: Record<ReturnType<typeof admCaseStatusVariant>, string> = {
  */
 export function CoordinatorReferralsTable({
   rows,
-  now,
+  now: _now,
   bookPendingId,
   onHistory,
   onBook,
@@ -92,7 +92,8 @@ export function CoordinatorReferralsTable({
             const bookable = isBookableRow(r);
             const closedRow = isClosedCase(r);
             const latest = latestUpdateFor(r);
-            const latestMs = latest.at ? msSinceDate(latest.at, now) : null;
+            const latestAt = latest.at ?? null;
+            const dateOnly = latestAt ? /^\d{4}-\d{2}-\d{2}$/.test(latestAt) : false;
 
             return (
               <TableRow
@@ -139,11 +140,10 @@ export function CoordinatorReferralsTable({
                 <TableCell>
                   <span className={styles.updateCell}>
                     <span className={styles.updateLabel}>{latest.label}</span>
-                    {latest.at ? (
+                    {latestAt ? (
                       <span className={styles.updateAt}>
-                        {latestMs === null
-                          ? formatManilaDateLong(latest.at)
-                          : `${formatElapsedShort(latestMs)} ago`}
+                        {formatManilaDateLong(latestAt)}
+                        {dateOnly ? "" : ` · ${formatManilaTime(latestAt)}`}
                       </span>
                     ) : null}
                   </span>

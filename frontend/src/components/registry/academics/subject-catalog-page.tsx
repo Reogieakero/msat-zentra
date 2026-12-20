@@ -61,10 +61,12 @@ function SubjectRow({
   subject,
   index,
   onOpen,
+  showOutcome,
 }: {
   subject: RegistrySubject;
   index: number;
   onOpen: (subject: RegistrySubject) => void;
+  showOutcome: boolean;
 }) {
   return (
     <TableRow
@@ -123,17 +125,21 @@ function SubjectRow({
         </span>
       </TableCell>
 
-      <TableCell className="text-right">
-        <span className="text-[12px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-          {subject.passed}
-        </span>
-      </TableCell>
+      {showOutcome ? (
+        <>
+          <TableCell className="text-right">
+            <span className="text-[12px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+              {subject.passed}
+            </span>
+          </TableCell>
 
-      <TableCell className="text-right">
-        <span className="text-[12px] font-semibold tabular-nums text-red-600 dark:text-red-400">
-          {subject.failed}
-        </span>
-      </TableCell>
+          <TableCell className="text-right">
+            <span className="text-[12px] font-semibold tabular-nums text-red-600 dark:text-red-400">
+              {subject.failed}
+            </span>
+          </TableCell>
+        </>
+      ) : null}
 
       <TableCell>
         <OutcomeMeter passed={subject.passed} failed={subject.failed} />
@@ -168,7 +174,7 @@ const SKEL_TAGS = [5, 7, 7, 7];
  * live layout (header + count pill, grade tags + search, the data table head
  * and six rows), so nothing shifts when the catalog lands.
  */
-function SubjectCatalogSkeleton() {
+function SubjectCatalogSkeleton({ showOutcome }: { showOutcome: boolean }) {
   return (
     <ShimmerGroup>
       <section className={styles.page} aria-busy="true" aria-label="Loading subjects">
@@ -201,13 +207,17 @@ function SubjectCatalogSkeleton() {
             <Table className="w-full table-fixed">
               <TableHeader>
                 <TableRow className="bg-muted/50 [&>th]:border-t-0">
-                  <TableHead className="h-10 w-[32%]">Subject</TableHead>
-                  <TableHead className="h-10 w-[10%]">Grade</TableHead>
-                  <TableHead className="h-10 w-[18%]">Category</TableHead>
-                  <TableHead className="h-10 w-[9%] text-right">Enrolled</TableHead>
-                  <TableHead className="h-10 w-[9%] text-right">Passed</TableHead>
-                  <TableHead className="h-10 w-[9%] text-right">Failed</TableHead>
-                  <TableHead className="h-10 w-[9%]">Outcome</TableHead>
+                  <TableHead className={`h-10 ${showOutcome ? "w-[32%]" : "w-[38%]"}`}>Subject</TableHead>
+                  <TableHead className={`h-10 ${showOutcome ? "w-[10%]" : "w-[12%]"}`}>Grade</TableHead>
+                  <TableHead className={`h-10 ${showOutcome ? "w-[18%]" : "w-[20%]"}`}>Category</TableHead>
+                  <TableHead className={`h-10 ${showOutcome ? "w-[9%]" : "w-[12%]"} text-right`}>Enrolled</TableHead>
+                  {showOutcome ? (
+                    <>
+                      <TableHead className="h-10 w-[9%] text-right">Passed</TableHead>
+                      <TableHead className="h-10 w-[9%] text-right">Failed</TableHead>
+                    </>
+                  ) : null}
+                  <TableHead className={`h-10 ${showOutcome ? "w-[9%]" : "w-[14%]"}`}>Outcome</TableHead>
                   <TableHead className="h-10 w-[4%]" aria-hidden />
                 </TableRow>
               </TableHeader>
@@ -232,12 +242,16 @@ function SubjectCatalogSkeleton() {
                     <TableCell>
                       <Skeleton className="ml-auto h-3 w-8" />
                     </TableCell>
-                    <TableCell>
-                      <Skeleton className="ml-auto h-3 w-8" />
-                    </TableCell>
-                    <TableCell>
-                      <Skeleton className="ml-auto h-3 w-8" />
-                    </TableCell>
+                    {showOutcome ? (
+                      <>
+                        <TableCell>
+                          <Skeleton className="ml-auto h-3 w-8" />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className="ml-auto h-3 w-8" />
+                        </TableCell>
+                      </>
+                    ) : null}
                     <TableCell>
                       <Skeleton className={styles.skelMeter} />
                     </TableCell>
@@ -321,6 +335,10 @@ export function SubjectCatalogPage({
 
   const openRow = (s: RegistrySubject) => setOpenSubject(s);
 
+  // The record keeper's subject catalog keeps only the outcome meter — the
+  // separate Passed / Failed count columns belong to the registrar desk.
+  const showOutcome = desk !== "record-keeper";
+
   const gradeOptions = React.useMemo(
     () => [
       { value: "all", label: "All", count: subjects.length },
@@ -341,7 +359,7 @@ export function SubjectCatalogPage({
   };
 
   // First load → shimmer copy of the live board, so nothing shifts on arrival.
-  if (isPending && !data) return <SubjectCatalogSkeleton />;
+  if (isPending && !data) return <SubjectCatalogSkeleton showOutcome={showOutcome} />;
 
   // No catalog at all → one centered callout instead of an empty table.
   const isTrueEmpty = !isError && subjects.length === 0;
@@ -407,20 +425,24 @@ export function SubjectCatalogPage({
           <Table className={`${cascade.table} w-full table-fixed`}>
             <TableHeader>
               <TableRow className="bg-muted/50 [&>th]:border-t-0">
-                <TableHead className="h-10 w-[32%]">Subject</TableHead>
-                <TableHead className="h-10 w-[10%]">Grade</TableHead>
-                <TableHead className="h-10 w-[18%]">Category</TableHead>
-                <TableHead className="h-10 w-[9%] text-right">Enrolled</TableHead>
-                <TableHead className="h-10 w-[9%] text-right">Passed</TableHead>
-                <TableHead className="h-10 w-[9%] text-right">Failed</TableHead>
-                <TableHead className="h-10 w-[9%]">Outcome</TableHead>
+                <TableHead className={`h-10 ${showOutcome ? "w-[32%]" : "w-[38%]"}`}>Subject</TableHead>
+                <TableHead className={`h-10 ${showOutcome ? "w-[10%]" : "w-[12%]"}`}>Grade</TableHead>
+                <TableHead className={`h-10 ${showOutcome ? "w-[18%]" : "w-[20%]"}`}>Category</TableHead>
+                <TableHead className={`h-10 ${showOutcome ? "w-[9%]" : "w-[12%]"} text-right`}>Enrolled</TableHead>
+                {showOutcome ? (
+                  <>
+                    <TableHead className="h-10 w-[9%] text-right">Passed</TableHead>
+                    <TableHead className="h-10 w-[9%] text-right">Failed</TableHead>
+                  </>
+                ) : null}
+                <TableHead className={`h-10 ${showOutcome ? "w-[9%]" : "w-[14%]"}`}>Outcome</TableHead>
                 <TableHead className="h-10 w-[4%]" aria-hidden />
               </TableRow>
             </TableHeader>
             <TableBody>
               {isError ? (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={8} className="h-40 whitespace-normal">
+                  <TableCell colSpan={showOutcome ? 8 : 6} className="h-40 whitespace-normal">
                     <div className="flex w-full justify-center">
                       <InsightCallout role="status" className="w-full max-w-xl text-left">
                         Could not load subjects. Try again in a moment.
@@ -435,7 +457,7 @@ export function SubjectCatalogPage({
                 </TableRow>
               ) : filtered.length === 0 ? (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={8} className="h-40 whitespace-normal">
+                  <TableCell colSpan={showOutcome ? 8 : 6} className="h-40 whitespace-normal">
                     <div className="flex w-full flex-col items-center justify-center gap-2">
                       <InsightCallout role="status" className="w-full max-w-xl text-left">
                         {q.trim() ? (
@@ -465,6 +487,7 @@ export function SubjectCatalogPage({
                     subject={s}
                     index={index}
                     onOpen={openRow}
+                    showOutcome={showOutcome}
                   />
                 ))
               )}

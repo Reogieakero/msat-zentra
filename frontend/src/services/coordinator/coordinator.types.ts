@@ -29,6 +29,8 @@ export interface AdmCaseRow {
   datePrepared: string | null;
   approvedBy: string | null;
   approvalDate: string | null;
+  /** Full ISO timestamp of the Principal's signature when present. */
+  approvedAt?: string | null;
   forms: AdmFormRef[];
   studentId?: string;
   section?: string;
@@ -53,6 +55,7 @@ export interface AdmCaseRow {
 
   lastActionAt?: string | null;
   lastActionType?: string | null;
+  lastActionReason?: string | null;
 
   modulesSubmitted?: number;
   modulesTotal?: number;
@@ -270,6 +273,7 @@ export interface CoordinatorCaseDetail {
   datePrepared: string | null;
   approvedBy: string | null;
   approvalDate: string | null;
+  approvedAt?: string | null;
   certificationDetails: unknown;
   referral: {
     id: string;

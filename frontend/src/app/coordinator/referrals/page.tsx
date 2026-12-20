@@ -45,6 +45,7 @@ function rowFromDetail(d: CoordinatorCaseDetail): AdmCaseRow {
     datePrepared: d.datePrepared,
     approvedBy: d.approvedBy,
     approvalDate: d.approvalDate,
+    approvedAt: d.approvedAt ?? null,
     forms: d.forms,
     meeting: attended
       ? {

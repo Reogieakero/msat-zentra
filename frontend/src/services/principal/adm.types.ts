@@ -78,6 +78,8 @@ export interface AdmReferralRow {
   datePrepared: string;
   approvedBy: string | null;
   approvalDate: string | null;
+  /** Full ISO timestamp of the Principal's signature (date + time log). */
+  approvedAt?: string | null;
   /** Set when the Principal returned the case; cleared once re-certified. */
   returnedAt: string | null;
   returnReason: string | null;

@@ -229,6 +229,17 @@ export async function updateSection(
   if (input.adviserId) {
     const adv = await prisma.user.findUnique({ where: { id: input.adviserId } });
     if (!adv) throw new AppError(404, "ADVISER_NOT_FOUND", "Adviser not found");
+    await prisma.staffProfile.upsert({
+      where: { userId: input.adviserId },
+      update: { isAdviser: true, shareStudentData: true, shareUpdatedAt: new Date() },
+      create: {
+        userId: input.adviserId,
+        employeeId: `T-${input.adviserId.slice(0, 8)}`,
+        isAdviser: true,
+        shareStudentData: true,
+        shareUpdatedAt: new Date(),
+      },
+    });
   }
 
   const updated = await prisma.section.update({

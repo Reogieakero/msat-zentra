@@ -123,6 +123,7 @@ export async function listApprovals(ctx: AdmContext, query: ApprovalsQuery) {
       preparedBy: p.preparedByUser.fullName,
       approvedBy: p.approvedByUser?.fullName ?? "Principal",
       approvalDate: p.approvedAt ? p.approvedAt.toISOString().slice(0, 10) : null,
+      approvedAt: p.approvedAt ? p.approvedAt.toISOString() : null,
       forms: p.forms.map((f) => ({
         id: f.id,
         formType: f.formType,

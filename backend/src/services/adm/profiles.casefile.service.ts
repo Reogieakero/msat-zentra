@@ -514,6 +514,7 @@ export async function getCaseFile(id: string, schoolYearId: string | null = null
     approvalDate: profile?.approvedAt
       ? profile.approvedAt.toISOString().slice(0, 10)
       : null,
+    approvedAt: profile?.approvedAt ? profile.approvedAt.toISOString() : null,
     certificationDetails: profile?.certificationDetails ?? null,
     referral: referral
       ? {

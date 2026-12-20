@@ -142,9 +142,16 @@ export async function claimSection(ctx: AdvisoryContext, input: ClaimInput, year
     );
   }
 
-  await prisma.staffProfile.updateMany({
+  await prisma.staffProfile.upsert({
     where: { userId: teacherId },
-    data: { isAdviser: true },
+    update: { isAdviser: true, shareStudentData: true, shareUpdatedAt: new Date() },
+    create: {
+      userId: teacherId,
+      employeeId: `T-${teacherId.slice(0, 8)}`,
+      isAdviser: true,
+      shareStudentData: true,
+      shareUpdatedAt: new Date(),
+    },
   });
   await writeAudit({
     userId: teacherId,

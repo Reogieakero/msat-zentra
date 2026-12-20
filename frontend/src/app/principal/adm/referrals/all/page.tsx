@@ -162,6 +162,7 @@ function PrincipalAdmReferralsAllPageInner() {
                   ...r,
                   approvedBy: "Principal",
                   approvalDate: new Date().toISOString().slice(0, 10),
+                  approvedAt: new Date().toISOString(),
                 }
               : r,
           ),

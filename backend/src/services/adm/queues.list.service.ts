@@ -428,6 +428,7 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
       datePrepared: p.createdAt ? p.createdAt.toISOString().slice(0, 10) : null,
       approvedBy: p.approvedBy ? "Principal" : null,
       approvalDate: p.approvedAt ? p.approvedAt.toISOString().slice(0, 10) : null,
+      approvedAt: p.approvedAt ? p.approvedAt.toISOString() : null,
       returnedAt: p.returnedAt ? p.returnedAt.toISOString().slice(0, 10) : null,
       returnReason: p.returnReason ?? null,
 
@@ -527,6 +528,7 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
       endorsedAt: endorsedAtById.get(r.id) ?? null,
       approvedBy: null as string | null,
       approvalDate: null as string | null,
+      approvedAt: null as string | null,
 
       consultReviewer: r.consultReviewer ?? null,
       referralStatus: r.status,
@@ -543,9 +545,10 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
     datePrepared: string | null;
     endorsedAt?: string | null;
     approvalDate?: string | null;
+    approvedAt?: string | null;
   }) => {
     const preferred =
-      row.approvalDate ?? row.endorsedAt ?? row.datePrepared ?? null;
+      row.approvedAt ?? row.approvalDate ?? row.endorsedAt ?? row.datePrepared ?? null;
     if (!preferred) return 0;
     // Dates are day-scoped; endorsement timestamps are full ISO strings. Normalise
     // both so same-day hand-offs still sort newest-first.
@@ -594,7 +597,7 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
         }
       }
     }
-    const lastActionByCase = new Map<string, { type: string; at: string }>();
+    const lastActionByCase = new Map<string, { type: string; at: string; reason: string | null }>();
     if (refIds.size > 0 || profIds.size > 0 || meetingIds.size > 0) {
       const logs = await prisma.auditLog.findMany({
         where: {
@@ -604,7 +607,7 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
             ...(meetingIds.size > 0 ? [{ sourceTable: "adm_parent_meetings", sourceId: { in: [...meetingIds] } }] : []),
           ],
         },
-        select: { sourceId: true, sourceTable: true, actionType: true, createdAt: true },
+        select: { sourceId: true, sourceTable: true, actionType: true, reason: true, createdAt: true },
         orderBy: { createdAt: "desc" },
 
         take: 1000,
@@ -623,6 +626,7 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
         lastActionByCase.set(caseKey, {
           type: String(log.actionType),
           at: log.createdAt.toISOString(),
+          reason: log.reason ?? null,
         });
       }
     }
@@ -630,6 +634,7 @@ export async function listAllReferrals(ctx: AdmContext, query: AllReferralsQuery
       ...row,
       lastActionAt: lastActionByCase.get(row.id)?.at ?? null,
       lastActionType: lastActionByCase.get(row.id)?.type ?? null,
+      lastActionReason: lastActionByCase.get(row.id)?.reason ?? null,
     }));
   })();
 

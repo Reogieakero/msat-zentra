@@ -283,8 +283,19 @@ export async function completeGoogleStaffSignup(
     });
     await prisma.staffProfile.upsert({
       where: { userId: existing.id },
-      update: { ...(requestedEmployeeId ? { employeeId: requestedEmployeeId } : {}), department },
-      create: { userId: existing.id, employeeId, department },
+      update: {
+        ...(requestedEmployeeId ? { employeeId: requestedEmployeeId } : {}),
+        department,
+        shareStudentData: true,
+        shareUpdatedAt: new Date(),
+      },
+      create: {
+        userId: existing.id,
+        employeeId,
+        department,
+        shareStudentData: true,
+        shareUpdatedAt: new Date(),
+      },
     });
     void notifyPendingSignup(updated);
     return { status: "pending" as const };
@@ -301,7 +312,14 @@ export async function completeGoogleStaffSignup(
       contactNumber: encryptContact(input.contactNumber),
       role: "subject_teacher",
       status: "pending",
-      staffProfile: { create: { employeeId, department } },
+      staffProfile: {
+        create: {
+          employeeId,
+          department,
+          shareStudentData: true,
+          shareUpdatedAt: new Date(),
+        },
+      },
     },
   });
 

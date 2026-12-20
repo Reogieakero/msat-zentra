@@ -28,14 +28,24 @@ function timeAgo(value: string): string {
   return new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString(undefined, {
+/** Date-only stamp for the row cell — "Dec 11, 2026" — so a log entry reads the
+ * day it happened instead of a relative "9d ago" (full date+time stays on hover). */
+function formatDate(value: string): string {
+  const d = new Date(value);
+  if (!Number.isFinite(d.getTime())) return value.slice(0, 10);
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function formatTooltip(value: string): string {
+  const d = new Date(value);
+  if (!Number.isFinite(d.getTime())) return value;
+  return `${d.toLocaleString("en-US", {
     year: "numeric",
-    month: "short",
+    month: "long",
     day: "numeric",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
-  });
+  })} (${timeAgo(value)})`;
 }
 
 /**
@@ -107,9 +117,9 @@ export function AuditTable({
               </td>
               <td
                 className="px-4 py-2.5 align-middle whitespace-nowrap text-[12px] tabular-nums text-muted-foreground"
-                title={formatDateTime(entry.timestamp)}
+                title={formatTooltip(entry.timestamp)}
               >
-                {timeAgo(entry.timestamp)}
+                {formatDate(entry.timestamp)}
               </td>
               <td className="px-4 py-2.5 text-right align-middle whitespace-nowrap">
                 <Button

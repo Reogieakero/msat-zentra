@@ -71,6 +71,11 @@ export async function register(input: RegisterInput) {
               create: {
                 employeeId: requestedEmployeeId ?? `T-${randomUUID().slice(0, 8)}`,
                 department: input.department?.trim() || null,
+                // Teachers share their learner data with other allowed desks
+                // (guidance, nurse, coordinators, principal) as soon as the
+                // account is approved.
+                shareStudentData: true,
+                shareUpdatedAt: new Date(),
               },
             },
           }

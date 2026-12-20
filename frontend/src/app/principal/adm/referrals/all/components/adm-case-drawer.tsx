@@ -13,6 +13,7 @@ import {
   AnecdotalRecordKanbanCard,
 } from "@/components/anecdotal/anecdotal-record-kanban-card";
 import { eligibilityLabel, formStatusLabel, formStatusTone } from "@/lib/labels/status-tone";
+import { formatManilaDateLong, formatManilaTime } from "@/lib/labels/datetime";
 import type { AdmReferralForm, AdmReferralRow } from "@/services/principal/adm.types";
 import { canReturn, isAwaitingSignature, stageLabel, type AdmCase } from "../../../adm";
 import styles from "../all.module.css";
@@ -140,13 +141,15 @@ export function AdmCaseDrawer({
                   {row.datePrepared || "—"}
                 </dd>
               </div>
-              {row.approvalDate ? (
+              {row.approvalDate || row.approvedAt ? (
                 <div className="flex min-w-0 flex-col gap-0.5 rounded-md border border-border bg-muted/30 px-3 py-2">
                   <dt className="text-[12px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
                     Signed on
                   </dt>
                   <dd className="m-0 text-[13px] tabular-nums text-foreground">
-                    {row.approvalDate}
+                    {row.approvedAt
+                      ? `${formatManilaDateLong(row.approvedAt)} · ${formatManilaTime(row.approvedAt)}`
+                      : row.approvalDate}
                   </dd>
                 </div>
               ) : null}

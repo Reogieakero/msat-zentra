@@ -151,12 +151,17 @@ export async function createAccount(ctx: AdminAccountContext, input: CreateAccou
     });
 
     if (isStaff) {
+      const isAdviserAccount = input.isAdviser ?? input.role === "adviser";
       await tx.staffProfile.create({
         data: {
           userId: user.id,
           employeeId: employeeId,
           department: input.department?.trim() || null,
-          isAdviser: input.isAdviser ?? input.role === "adviser",
+          isAdviser: isAdviserAccount,
+          // Every teacher desk shares learner data with the other allowed
+          // roles by default (adviser, subject teacher, guidance, nurse, …).
+          shareStudentData: true,
+          shareUpdatedAt: new Date(),
           handledGradeLevels:
             input.handledGradeLevels && input.handledGradeLevels.length > 0
               ? (input.handledGradeLevels as GradeLevel[])

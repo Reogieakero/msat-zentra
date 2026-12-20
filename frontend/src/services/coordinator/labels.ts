@@ -36,6 +36,7 @@ const HISTORY_ACTION_LABELS: Record<string, string> = {
   referral_dismissed: "Referral dismissed",
   referral_referred_specialist: "Referred to specialist",
   adm_edit: "ADM update",
+  adm_approved: "Approved by Principal",
   intervention_approval: "Intervention approval",
   account_approval: "Account approval",
 };
@@ -106,7 +107,7 @@ export function deriveAdmCaseStatus(
         ? { key: "ready_to_endorse", label: "Ready to endorse" }
         : { key: "for_certification", label: "For certification" };
     case "principal_approval":
-      if (approvedBy) return { key: "endorsed", label: "Endorsed" };
+      if (approvedBy) return { key: "endorsed", label: "Approved by Principal" };
       return eligibility === "eligible"
         ? { key: "endorsed", label: "Endorsed to Principal" }
         : { key: "needs_revision", label: "Needs revision" };
@@ -175,7 +176,7 @@ function parseActionTime(value: string | null | undefined): number | null {
 export function latestActionFallback(
   row: Pick<
     AdmCaseRow,
-    "approvalDate" | "meeting" | "endorsedAt" | "datePrepared"
+    "approvalDate" | "approvedAt" | "meeting" | "endorsedAt" | "datePrepared"
   >,
 ): LatestActionFallback | null {
   const candidates: { label: string; at: string; t: number }[] = [];
@@ -184,7 +185,7 @@ export function latestActionFallback(
     if (t === null || !at) return;
     candidates.push({ label, at, t });
   };
-  consider("Principal approval", row.approvalDate);
+  consider("Approved by Principal", row.approvedAt ?? row.approvalDate);
   if (row.meeting) {
     consider(
       row.meeting.attended ? "Parent meeting attended" : "Parent meeting booked",

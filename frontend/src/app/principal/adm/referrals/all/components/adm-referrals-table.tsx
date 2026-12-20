@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { InsightCallout } from "@/components/ui/insight-callout";
 import { Spinner } from "@/components/ui/spinner";
 import { eligibilityLabel } from "@/lib/labels/status-tone";
+import { formatManilaDateLong, formatManilaTime } from "@/lib/labels/datetime";
 import type { AdmReferralRow } from "@/services/principal/adm.types";
 import {
   canReturn,
@@ -211,7 +212,12 @@ export function AdmReferralsTable({
                 </td>
                 <td className={`${TD} whitespace-nowrap text-[12px] text-muted-foreground tabular-nums`}>
                   <span className="block">Prepared {row.datePrepared}</span>
-                  {row.approvalDate ? (
+                  {row.approvedAt ? (
+                    <span className="block">
+                      Signed {formatManilaDateLong(row.approvedAt)} ·{" "}
+                      {formatManilaTime(row.approvedAt)}
+                    </span>
+                  ) : row.approvalDate ? (
                     <span className="block">Signed {row.approvalDate}</span>
                   ) : null}
                   {returned ? (
