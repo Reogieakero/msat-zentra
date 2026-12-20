@@ -335,9 +335,9 @@ export function SubjectCatalogPage({
 
   const openRow = (s: RegistrySubject) => setOpenSubject(s);
 
-  // The record keeper's subject catalog keeps only the outcome meter — the
-  // separate Passed / Failed count columns belong to the registrar desk.
-  const showOutcome = desk !== "record-keeper";
+  // Both registry desks keep only the outcome meter — no separate Passed /
+  // Failed count columns in the subject catalog table.
+  const showOutcome = false;
 
   const gradeOptions = React.useMemo(
     () => [
