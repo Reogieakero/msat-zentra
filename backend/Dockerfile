@@ -30,7 +30,7 @@ FROM deps AS build
 WORKDIR /app
 COPY tsconfig.json ./
 COPY src ./src
-COPY scripts ./scripts
+COPY build-scripts ./build-scripts
 # Compile, then drop dev dependencies so the runtime copies a production tree
 # (with the already-compiled native addons) instead of reinstalling.
 RUN npm run build && npm prune --omit=dev
