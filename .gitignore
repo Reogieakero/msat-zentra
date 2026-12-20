@@ -36,6 +36,10 @@ frontend/public/sounds/env.md
 **/.env.*.local
 .env.local
 
+# Prisma folder (schema, migrations, seeds) and local scripts stay local-only (never commit)
+backend/prisma/
+backend/scripts/
+
 # Seeded account credentials (never commit)
 backend/prisma/seed2026-teacher-accounts.md
 backend/prisma/seed2026-credentials.txt
