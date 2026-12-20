@@ -33,7 +33,7 @@ interface SupabaseUserPayload {
   email_confirmed_at?: unknown;
   confirmed_at?: unknown;
   user_metadata?: { full_name?: unknown; name?: unknown } | null;
-  app_metadata?: { provider?: unknown } | null;
+  app_metadata?: { provider?: unknown; providers?: unknown } | null;
 }
 
 interface GoogleIdentity {
@@ -70,10 +70,23 @@ async function verifySupabaseToken(supabaseAccessToken: string): Promise<GoogleI
     throw new AppError(401, "EMAIL_NOT_VERIFIED", "Your Google email is not verified.");
   }
   // Supabase can host other providers (magic link, etc.); this endpoint is for
-  // the Google flow only, so refuse a non-Google identity when it advertises
-  // one. Missing app_metadata is tolerated for token shapes without it.
-  const provider = payload.app_metadata?.provider;
-  if (typeof provider === "string" && provider !== "google") {
+  // the Google flow only, so refuse an identity that has no Google link. An
+  // email-OTP verification (teacher sign-up / password reset via
+  // /auth/v1/otp) creates a Supabase user with provider "email"; a later
+  // Google sign-in links the Google identity to it but leaves `provider` as
+  // the original "email" and only adds "google" to `providers`. Checking the
+  // list keeps those accounts working while still refusing non-Google tokens.
+  // Missing app_metadata is tolerated for token shapes without it.
+  const meta = payload.app_metadata;
+  const provider = meta?.provider;
+  const providers = Array.isArray(meta?.providers)
+    ? meta.providers.filter((p): p is string => typeof p === "string")
+    : [];
+  const hasProviderInfo = typeof provider === "string" || providers.length > 0;
+  const isGoogle = provider === "google" || providers.includes("google");
+  if (hasProviderInfo && !isGoogle) {
+    // A token whose only identity is non-Google (e.g. email OTP) came from a
+    // different sign-in path; only a Google-linked identity belongs here.
     throw new AppError(401, "INVALID_GOOGLE_TOKEN", "Sign in with Google to continue.");
   }
 
