@@ -390,10 +390,10 @@ class PortalModulesBody extends ConsumerWidget {
                     else if (m.tracked)
                       Text('Not yet submitted', style: theme.textTheme.labelSmall),
                   ]),
-                  if (canSubmit && m.tracked && m.moduleUrl != null)
+                  if (canSubmit && m.tracked && m.moduleUrl != null && !m.submitted)
                     TextButton.icon(
                       icon: const Icon(Icons.upload_outlined, size: 16),
-                      label: Text(m.submitted ? 'Update answer' : 'Submit answer'),
+                      label: const Text('Submit answer'),
                       onPressed: () => showModalBottomSheet(
                         context: context, isScrollControlled: true, showDragHandle: true,
                         builder: (_) => ModuleSubmissionSheet(module: m),

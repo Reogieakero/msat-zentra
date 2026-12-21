@@ -144,6 +144,8 @@ String _apiMessage(
     'EMAIL_EXISTS' => 'That email already has a Zentra account. Sign in instead, or use another address.',
     'DUPLICATE' => 'This information is already on record. Check the existing entry before adding it again.',
     'REFERRAL_ALREADY_OPEN' => 'This learner already has an open referral for this service. Open the existing referral instead.',
+    'MODULE_ALREADY_SUBMITTED' =>
+      'You already submitted this module. Your answer is on file and can’t be changed here.',
     'ADM_EXEMPT_LEARNER' => 'This learner is on an approved ADM program and does not need classroom attendance marks.',
     'ASSESSMENT_AUDIENCE_MISMATCH' => 'This assessment is for a different learner group. Choose the assessment for this learner’s program.',
     'NO_TERM' => 'Choose a school year and term to continue.',

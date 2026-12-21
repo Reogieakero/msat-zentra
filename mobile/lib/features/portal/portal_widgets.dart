@@ -1082,7 +1082,10 @@ class ModuleDetails extends StatelessWidget {
       ),
     );
     final canSubmit =
-        onSubmit != null && module.tracked && module.moduleUrl != null;
+        onSubmit != null &&
+        module.tracked &&
+        module.moduleUrl != null &&
+        !module.submitted;
     return ColoredBox(
       color: Colors.transparent,
       child: ListView(
@@ -1276,14 +1279,44 @@ class ModuleDetails extends StatelessWidget {
                   'Submission',
                   module.submitted ? 'Answer on file' : 'Not yet submitted',
                 ),
-                if (module.submitted)
+                if (module.submitted) ...[
+                  fact(
+                    'Method',
+                    switch (module.submissionKind) {
+                      'link' => 'Link',
+                      'file' => 'File',
+                      'physical' => 'Passed in person',
+                      _ => null,
+                    },
+                  ),
                   fact(
                     'Submitted',
                     module.submittedAt == null
                         ? null
                         : formatPortalDate(module.submittedAt),
                   ),
-                if (module.remarks != null && module.remarks!.trim().isNotEmpty)
+                  if (module.submissionKind == 'link' &&
+                      (module.submissionUrl?.trim().isNotEmpty ?? false))
+                    _submissionLink(
+                      context,
+                      'Submitted link',
+                      module.submissionUrl!,
+                    ),
+                  if (module.submissionKind == 'file' &&
+                      (module.fileUrl?.trim().isNotEmpty ?? false))
+                    _submissionLink(
+                      context,
+                      module.fileName?.trim().isNotEmpty == true
+                          ? module.fileName!
+                          : 'Submitted file',
+                      module.fileUrl!,
+                    ),
+                  if (module.submissionKind == 'physical' &&
+                      (module.fileUrl?.trim().isNotEmpty ?? false))
+                    _submissionLink(context, 'View proof', module.fileUrl!),
+                ],
+                if (module.remarks != null &&
+                    module.remarks!.trim().isNotEmpty)
                   fact('Remarks', module.remarks),
               ],
             ),
@@ -1320,9 +1353,7 @@ class ModuleDetails extends StatelessWidget {
                   ),
                 ),
                 icon: const Icon(Icons.upload_outlined, size: 18),
-                label: Text(
-                  module.submitted ? 'Update answer' : 'Submit answer',
-                ),
+                label: const Text('Submit answer'),
               ),
             ],
           ],
@@ -1330,6 +1361,40 @@ class ModuleDetails extends StatelessWidget {
       ),
     );
   }
+
+  Widget _submissionLink(BuildContext context, String label, String url) =>
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: InkWell(
+          onTap: () => _open(url),
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.open_in_new,
+                  size: 14,
+                  color: zLift(context, const Color(0xFF2563EB)),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: zLift(context, const Color(0xFF2563EB)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 
   Future<void> _open(String url) async {
     final uri = Uri.tryParse(url);

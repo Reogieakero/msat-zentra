@@ -1453,7 +1453,7 @@ class _StudentModulesState extends ConsumerState<StudentModulesPage>
                 final m = modules[index];
                 return PortalModuleCard(
                   module: m,
-                  onSubmit: canSubmit
+                  onSubmit: canSubmit && !m.submitted
                       ? () => showModalBottomSheet(
                           context: context,
                           isScrollControlled: true,

@@ -38,9 +38,26 @@ vi.mock("../src/lib/storage.js", () => ({
 import {
   listStudentModules,
   submitStudentLink,
+  submitStudentPhysical,
   uploadStudentSubmission,
 } from "../src/services/student/modules.service.js";
 import { AppError } from "../src/lib/errors.js";
+
+const SUBMITTED = {
+  id: "sub-1",
+  moduleId: "mod-1",
+  studentId: "student-1",
+  submissionKind: "link" as const,
+  submissionUrl: "https://drive.example/answer",
+  fileUrl: null,
+  fileName: null,
+  fileMimeType: null,
+  fileSize: null,
+  submitted: true,
+  submittedAt: new Date("2026-10-02T00:00:00Z"),
+  remarks: null,
+  recordedBy: "student-1",
+};
 
 const STUDENT = {
   userId: "student-1",
@@ -158,6 +175,83 @@ describe("student submission", () => {
     expect(mocks.notify).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "adviser-1", action: "submit" }),
     );
+  });
+
+  it("rejects a second link submission once an answer is on file", async () => {
+    mocks.moduleFindFirst.mockResolvedValue(ADM_MODULE);
+    mocks.submissionFindFirst.mockResolvedValue(SUBMITTED);
+
+    await expect(
+      submitStudentLink({ userId: "student-1", termId: "term-1" }, "mod-1", {
+        submissionUrl: "https://drive.example/replacement",
+      }),
+    ).rejects.toMatchObject({ status: 409, code: "MODULE_ALREADY_SUBMITTED" });
+
+    expect(mocks.submissionUpdate).not.toHaveBeenCalled();
+    expect(mocks.submissionCreate).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+    expect(mocks.notify).not.toHaveBeenCalled();
+  });
+
+  it("rejects an in-person submission once an answer is on file", async () => {
+    mocks.moduleFindFirst.mockResolvedValue(ADM_MODULE);
+    mocks.submissionFindFirst.mockResolvedValue(SUBMITTED);
+
+    await expect(
+      submitStudentPhysical({ userId: "student-1", termId: "term-1" }, "mod-1", {
+        remarks: null,
+      }),
+    ).rejects.toMatchObject({ status: 409, code: "MODULE_ALREADY_SUBMITTED" });
+
+    expect(mocks.submissionUpdate).not.toHaveBeenCalled();
+    expect(mocks.submissionCreate).not.toHaveBeenCalled();
+  });
+
+  it("rejects an upload before storing the file once an answer is on file", async () => {
+    mocks.moduleFindFirst.mockResolvedValue(ADM_MODULE);
+    mocks.submissionFindFirst.mockResolvedValue(SUBMITTED);
+
+    await expect(
+      uploadStudentSubmission(
+        { userId: "student-1", termId: "term-1" },
+        "mod-1",
+        { kind: "physical", remarks: null },
+        {
+          buffer: Buffer.from("proof"),
+          originalname: "proof.jpg",
+          mimetype: "image/jpeg",
+          size: 5,
+        },
+      ),
+    ).rejects.toMatchObject({ status: 409, code: "MODULE_ALREADY_SUBMITTED" });
+
+    expect(mocks.upload).not.toHaveBeenCalled();
+    expect(mocks.submissionUpdate).not.toHaveBeenCalled();
+    expect(mocks.submissionCreate).not.toHaveBeenCalled();
+  });
+
+  it("still allows submitting when the existing row is not submitted", async () => {
+    mocks.moduleFindFirst.mockResolvedValue(ADM_MODULE);
+    mocks.submissionFindFirst.mockResolvedValue({
+      ...SUBMITTED,
+      submitted: false,
+      submittedAt: null,
+      submissionUrl: null,
+    });
+    mocks.submissionUpdate.mockImplementation(async ({ data }) => ({
+      id: "sub-1",
+      ...data,
+    }));
+
+    const id = await submitStudentLink(
+      { userId: "student-1", termId: "term-1" },
+      "mod-1",
+      { submissionUrl: "https://drive.example/answer" },
+    );
+
+    expect(id).toBe("sub-1");
+    expect(mocks.submissionUpdate).toHaveBeenCalled();
+    expect(mocks.submissionCreate).not.toHaveBeenCalled();
   });
 
   it("stores an uploaded proof for a physical hand-in", async () => {

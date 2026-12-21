@@ -181,6 +181,37 @@ async function loadStudentModule(ctx: StudentCtx, moduleId: string) {
   return { profile, module, sectionId, section };
 }
 
+/**
+ * Load the module and confirm the learner may still submit it: the module must
+ * be released to their term section, belong to the running term, and not
+ * already have an answer on file. Once submitted, a learner cannot rewrite it
+ * (the adviser desk remains the only way to clear a submission).
+ */
+async function loadSubmittableModule(ctx: StudentCtx, moduleId: string) {
+  const loaded = await loadStudentModule(ctx, moduleId);
+  const { module } = loaded;
+  // Answers only belong to the term that is currently running; browsing an old
+  // term stays read-only instead of rewriting a closed record.
+  if (ctx.activeTermId && module.termId !== ctx.activeTermId) {
+    throw new AppError(
+      409,
+      "MODULE_TERM_CLOSED",
+      "This module belongs to an earlier term — submissions are only accepted for the current term",
+    );
+  }
+  const existing = await prisma.advisoryModuleSubmission.findFirst({
+    where: { moduleId: module.id, studentId: ctx.userId },
+  });
+  if (existing?.submitted) {
+    throw new AppError(
+      409,
+      "MODULE_ALREADY_SUBMITTED",
+      "You already submitted this module — your answer is on file.",
+    );
+  }
+  return { ...loaded, existing };
+}
+
 async function saveStudentSubmission(
   ctx: StudentCtx,
   moduleId: string,
@@ -194,19 +225,10 @@ async function saveStudentSubmission(
     remarks?: string | null;
   },
 ) {
-  const { profile, module, section } = await loadStudentModule(ctx, moduleId);
-  // Answers only belong to the term that is currently running; browsing an old
-  // term stays read-only instead of rewriting a closed record.
-  if (ctx.activeTermId && module.termId !== ctx.activeTermId) {
-    throw new AppError(
-      409,
-      "MODULE_TERM_CLOSED",
-      "This module belongs to an earlier term — submissions are only accepted for the current term",
-    );
-  }
-  const existing = await prisma.advisoryModuleSubmission.findFirst({
-    where: { moduleId: module.id, studentId: ctx.userId },
-  });
+  const { profile, module, section, existing } = await loadSubmittableModule(
+    ctx,
+    moduleId,
+  );
 
   const kind = input.submissionKind;
   const now = new Date();
@@ -333,6 +355,10 @@ export async function uploadStudentSubmission(
   if (!allowed.includes(file.mimetype) && !["pdf", "doc", "docx", "jpg", "jpeg", "png", "webp"].includes(ext)) {
     throw new AppError(400, "INVALID_FILE", "Only PDF, Word, or image files are accepted");
   }
+
+  // Check access, term and any existing submission before storing the file so a
+  // rejected resubmission never leaves an orphaned upload in storage.
+  await loadSubmittableModule(ctx, moduleId);
 
   const path = advisorySubmissionObjectPath(moduleId, file.originalname);
   const fileUrl = await uploadFile(file.buffer, path, file.mimetype);

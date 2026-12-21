@@ -30,6 +30,20 @@ PortalModules admFixture() => PortalModules.fromJson({
   }],
 });
 
+PortalModules submittedAdmFixture() => PortalModules.fromJson({
+  'counts': {'all': 1, 'submitted': 1, 'pending': 0, 'overdue': 0},
+  'data': [{
+    'id': 'module', 'kind': 'adm',
+    'moduleName': 'Week 1 · English — Context Clues',
+    'moduleUrl': 'https://example.com/module',
+    'status': 'submitted',
+    'submitted': true,
+    'submissionKind': 'link',
+    'submissionUrl': 'https://example.com/answer',
+    'submittedAt': '2026-10-02T00:00:00.000Z',
+  }],
+});
+
 void main() {
   testWidgets('ADM modules desk opens the module record with its actions', (tester) async {
     tester.view.physicalSize = const Size(320, 900);
@@ -85,6 +99,47 @@ void main() {
     expect(find.byType(ModuleSubmissionSheet), findsOneWidget);
     // The record stays underneath the submission sheet, so the bar stays hidden.
     expect(container.read(portalNavigationHiddenProvider), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('submitted ADM module shows its answer read-only without resubmit', (tester) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        portalTermIdProvider.overrideWith((ref) => null),
+        portalTermsResultProvider.overrideWith(
+          (ref) async => const PortalTermsResult(terms: []),
+        ),
+        studentModulesProvider.overrideWith((ref, kind) async => submittedAdmFixture()),
+      ],
+      child: const MaterialApp(home: StudentModulesPage(kind: 'adm')),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Answer on file'), findsOneWidget);
+    await tester.tap(find.byType(PortalModuleCard));
+    await tester.pumpAndSettle();
+    final scrollable = find.descendant(
+      of: find.byType(ModuleDetails),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Submitted link'),
+      120,
+      scrollable: scrollable,
+    );
+    expect(find.text('Submitted link'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Open module'),
+      200,
+      scrollable: scrollable,
+    );
+    expect(find.text('Open module'), findsOneWidget);
+    expect(find.text('Submit answer'), findsNothing);
+    expect(find.text('Update answer'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

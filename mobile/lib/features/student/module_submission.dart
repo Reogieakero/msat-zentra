@@ -46,6 +46,13 @@ class _ModuleSubmissionSheetState extends ConsumerState<ModuleSubmissionSheet> {
   }
 
   Future<void> _submit() async {
+    if (widget.module.submitted) {
+      setState(
+        () => _error =
+            'This module is already submitted and your answer is on file.',
+      );
+      return;
+    }
     final url = Uri.tryParse(_link.text.trim());
     if (_kind == 'link' &&
         (url == null ||
@@ -324,9 +331,7 @@ class _ModuleSubmissionSheetState extends ConsumerState<ModuleSubmissionSheet> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          module.submitted
-                              ? 'Update your answer using a link, a photo, or an in-person hand-in.'
-                              : 'Hand in your answer using a link, a photo, or an in-person hand-in.',
+                          'Hand in your answer using a link, a photo, or an in-person hand-in.',
                           style: TextStyle(
                             fontSize: 12,
                             height: 1.45,
@@ -549,11 +554,7 @@ class _ModuleSubmissionSheetState extends ConsumerState<ModuleSubmissionSheet> {
                     )
                   : const Icon(Icons.upload_outlined, size: 18),
               label: Text(
-                _busy
-                    ? 'Submitting…'
-                    : module.submitted
-                    ? 'Update answer'
-                    : 'Submit answer',
+                _busy ? 'Submitting…' : 'Submit answer',
               ),
             ),
           ],
