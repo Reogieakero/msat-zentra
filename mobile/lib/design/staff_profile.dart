@@ -17,6 +17,7 @@ import '../shared/user_messages.dart';
 import '../shared/widgets.dart';
 import 'brand.dart';
 import 'desk_backdrop.dart';
+import 'desk_theme.dart';
 import 'theme_mode.dart' show themeSettingsProvider;
 import 'theme_picker.dart';
 
@@ -159,103 +160,15 @@ class StaffProfileScreen extends ConsumerWidget {
     WidgetRef ref,
     ThemeData panelTheme,
   ) async {
-    final dark = panelTheme.brightness == Brightness.dark;
-    final ink = panelTheme.colorScheme.onSurface;
-    final muted = panelTheme.colorScheme.onSurfaceVariant;
-    final border = panelTheme.colorScheme.outlineVariant;
-    final danger = panelTheme.colorScheme.error;
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: panelTheme.colorScheme.surface,
-      barrierColor: Colors.black.withValues(alpha: 0.68),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-      ),
+      showDragHandle: false,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
       builder: (ctx) => Theme(
         data: panelTheme,
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: danger.withValues(alpha: dark ? 0.18 : 0.10),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(LucideIcons.logOut, size: 21, color: danger),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        'Log out?',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: ink,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'You’ll need to sign in again to access your account on this '
-                  'device.',
-                  style: TextStyle(fontSize: 14, height: 1.45, color: muted),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        key: const ValueKey('logout-cancel'),
-                        onPressed: () => Navigator.pop(ctx, false),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
-                          foregroundColor: ink,
-                          side: BorderSide(color: border),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: const Text('Cancel'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton(
-                        key: const ValueKey('logout-confirm'),
-                        onPressed: () => Navigator.pop(ctx, true),
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
-                          backgroundColor: danger,
-                          foregroundColor: dark
-                              ? const Color(0xFF1F0506)
-                              : Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: const Text('Logout'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
+        child: const _LogoutConfirmSheet(),
       ),
     );
     if (confirmed != true || !context.mounted) return;
@@ -842,6 +755,158 @@ class _StaffProfileNotificationTile extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Logout confirmation bottom sheet, matching the module submission sheet's
+/// branded draggable surface: the desk backdrop wash, rounded top corners,
+/// gradient handle and header rule, with a header, explanation and
+/// full-width actions.
+class _LogoutConfirmSheet extends StatelessWidget {
+  const _LogoutConfirmSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final danger = theme.colorScheme.error;
+    final content = SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 34, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: danger,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(
+                    LucideIcons.logOut,
+                    size: 21,
+                    color: zCard(context),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Log out?',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: zInk(context),
+                    ),
+                  ),
+                ),
+                ZCloseButton(
+                  tooltip: 'Close logout confirmation',
+                  onPressed: () => Navigator.of(context).pop(false),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Divider(height: 1, color: zSoft(context)),
+            ),
+            Text(
+              'You’ll need to sign in again to access your account on this device.',
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.45,
+                color: zMutedInk(context),
+              ),
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              key: const ValueKey('logout-cancel'),
+              onPressed: () => Navigator.of(context).pop(false),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(46),
+                foregroundColor: zInk(context),
+                side: BorderSide(color: zLine(context)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: const Icon(LucideIcons.x, size: 18),
+              label: const Text('Cancel'),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              key: const ValueKey('logout-confirm'),
+              onPressed: () => Navigator.of(context).pop(true),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(46),
+                backgroundColor: danger,
+                foregroundColor: dark
+                    ? const Color(0xFF1F0506)
+                    : Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: const Icon(LucideIcons.logOut, size: 18),
+              label: const Text('Logout'),
+            ),
+          ],
+        ),
+      ),
+    );
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ZDeskBackdrop(child: SizedBox.expand()),
+            ),
+          ),
+          content,
+          Positioned(
+            top: 8,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Center(
+                child: Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(99),
+                    gradient: LinearGradient(
+                      colors: [
+                        ZBrand.amber.withValues(alpha: dark ? 0.80 : 0.92),
+                        ZBrand.azure.withValues(alpha: 0.92),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 18,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: ZHeaderRule(
+                dark: dark,
+                outline: theme.colorScheme.outline,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
