@@ -86,7 +86,8 @@ type CellJob = {
   key: string;
   assessmentId: string;
   studentId: string;
-  raw: number;
+  /** `null` clears a previously encoded score. */
+  raw: number | null;
   text: string;
 };
 
@@ -113,10 +114,16 @@ function collectJobs(
     const assessment = byId.get(assessmentId);
     if (!assessment) continue;
     const trimmed = text.trim();
-    if (trimmed === "") continue;
+    const saved = assessment.scores[studentId];
+    if (trimmed === "") {
+      // Clearing a cell clears the saved score — only when something was encoded.
+      if (saved !== undefined && saved !== null) {
+        jobs.push({ key, assessmentId, studentId, raw: null, text: "" });
+      }
+      continue;
+    }
     const value = Number(trimmed);
     if (!Number.isFinite(value) || value < 0 || value > assessment.maxScore) continue;
-    const saved = assessment.scores[studentId];
     if (saved !== undefined && saved !== null && value === saved) continue;
     jobs.push({ key, assessmentId, studentId, raw: value, text });
   }
@@ -285,7 +292,10 @@ function ClassRecordPageInner() {
             const group = byAssessment.get(a.id);
             if (!group) return a;
             const scores = { ...a.scores };
-            for (const j of group) scores[j.studentId] = j.raw;
+            for (const j of group) {
+              if (j.raw === null) delete scores[j.studentId];
+              else scores[j.studentId] = j.raw;
+            }
             return { ...a, scores };
           }),
         })),

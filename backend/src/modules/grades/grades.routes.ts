@@ -22,7 +22,8 @@ const router = Router();
 
 const scoreSchema = z.object({
   studentId: z.string().min(1),
-  rawScore: z.number().min(0),
+  // `null` clears the encoded score (removes the row) instead of storing zero.
+  rawScore: z.number().min(0).nullable(),
 });
 router.post(
   "/assessments/:id/score",
@@ -95,8 +96,20 @@ router.post(
         }
       }
 
-      const percentage = (req.body.rawScore / assessment.maxScore) * 100;
-      if (isRoster) {
+      const percentage = req.body.rawScore === null ? 0 : (req.body.rawScore / assessment.maxScore) * 100;
+      if (req.body.rawScore === null) {
+        // Clearing a score removes the row, so the class record reads it as
+        // unencoded again and the computed average excludes it.
+        if (isRoster) {
+          await prisma.studentGrade.deleteMany({
+            where: { assessmentId: assessment.id, rosterId: rosterId as string },
+          });
+        } else {
+          await prisma.studentGrade.deleteMany({
+            where: { assessmentId: assessment.id, studentId: rawStudentId },
+          });
+        }
+      } else if (isRoster) {
         await prisma.studentGrade.upsert({
           where: { assessmentId_rosterId: { assessmentId: assessment.id, rosterId: rosterId as string } },
           create: { assessmentId: assessment.id, studentId: null, rosterId: rosterId as string, rawScore: req.body.rawScore, percentageScore: percentage },
@@ -174,11 +187,11 @@ router.post(
       const gc = assessment.gradeComponent;
 
       // Dedupe: last write wins per studentId.
-      const seen = new Map<string, number>();
-      for (const s of req.body.scores as { studentId: string; rawScore: number }[]) {
+      const seen = new Map<string, number | null>();
+      for (const s of req.body.scores as { studentId: string; rawScore: number | null }[]) {
         seen.set(String(s.studentId), s.rawScore);
       }
-      type Item = { studentId: string; rawScore: number; rosterId: string | null; ok: boolean; error?: string };
+      type Item = { studentId: string; rawScore: number | null; rosterId: string | null; ok: boolean; error?: string };
       const items: Item[] = [...seen].map(([studentId, rawScore]) => ({
         studentId,
         rawScore,
@@ -187,7 +200,7 @@ router.post(
       }));
       // Range validation becomes per-item errors, not a whole-batch 400.
       for (const it of items) {
-        if (!Number.isFinite(it.rawScore) || it.rawScore < 0 || it.rawScore > assessment.maxScore) {
+        if (it.rawScore !== null && (!Number.isFinite(it.rawScore) || it.rawScore < 0 || it.rawScore > assessment.maxScore)) {
           it.ok = false;
           it.error = `Score must be a number from 0 to ${assessment.maxScore}`;
         }
@@ -289,7 +302,7 @@ router.post(
           existing.map((g) => [g.rosterId ? `roster:${g.rosterId}` : (g.studentId as string), g.rawScore]),
         );
         for (const it of valid) {
-          if (existingByKey.get(it.studentId) === it.rawScore) unchangedKeys.add(it.studentId);
+          if ((existingByKey.get(it.studentId) ?? null) === it.rawScore) unchangedKeys.add(it.studentId);
         }
       }
       const changed = valid.filter((i) => !unchangedKeys.has(i.studentId));
@@ -297,6 +310,16 @@ router.post(
         // Single transaction for all grade upserts.
         await prisma.$transaction(
           changed.map((it) => {
+            if (it.rawScore === null) {
+              // Clearing a score removes its row (unencoded, not zero).
+              return it.rosterId
+                ? prisma.studentGrade.deleteMany({
+                    where: { assessmentId: assessment.id, rosterId: it.rosterId },
+                  })
+                : prisma.studentGrade.deleteMany({
+                    where: { assessmentId: assessment.id, studentId: it.studentId },
+                  });
+            }
             const percentage = (it.rawScore / assessment.maxScore) * 100;
             return it.rosterId
               ? prisma.studentGrade.upsert({
@@ -402,7 +425,7 @@ router.post(
         studentId: it.studentId,
         ok: it.ok,
         ...(it.error ? { error: it.error } : {}),
-        ...(it.ok ? { rawScore: it.rawScore, percentageScore: (it.rawScore / assessment.maxScore) * 100 } : {}),
+        ...(it.ok ? { rawScore: it.rawScore, percentageScore: it.rawScore === null ? null : (it.rawScore / assessment.maxScore) * 100 } : {}),
         ...(unchangedKeys.has(it.studentId) ? { unchanged: true } : {}),
       }));
       const savedCount = valid.length;

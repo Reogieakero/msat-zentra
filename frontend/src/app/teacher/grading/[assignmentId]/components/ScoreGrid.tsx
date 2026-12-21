@@ -137,7 +137,7 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
   // they pause, without leaving edit mode or touching the max-score field.
   const autoSaveScores = async (
     target: NonNullable<typeof selected>,
-    jobs: { studentId: string; raw: number; text: string }[],
+    jobs: { studentId: string; raw: number | null; text: string }[],
   ) => {
     if (saving) return;
     const effectiveMax = target.maxScore;
@@ -147,7 +147,7 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
       name: formatSurnameFirst(
         students.find((s) => s.id === j.studentId)?.name ?? j.studentId,
       ),
-      meta: `${j.raw} / ${effectiveMax}`,
+      meta: j.raw === null ? "Clear" : `${j.raw} / ${effectiveMax}`,
       state: "saving" as const,
     }));
     const failedSignature = jobs.map((j) => `${j.studentId}:${j.text}`).join("|");
@@ -161,6 +161,14 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
     const termKey = `${activeTerm?.schoolYearId ?? ""}:${activeTerm?.termId ?? ""}`;
     const detailKey = classDetailKey(teacherId, queryKeyId, termKey);
     const scoreByStudent = new Map(jobs.map((j) => [j.studentId, j.raw]));
+    const patchScores = (scores: Record<string, number>) => {
+      const next = { ...scores };
+      for (const [studentId, raw] of scoreByStudent) {
+        if (raw === null) delete next[studentId];
+        else next[studentId] = raw;
+      }
+      return next;
+    };
     const previous = queryClient.getQueryData<ClassDetail>(detailKey);
     queryClient.setQueryData<ClassDetail>(detailKey, (old) => {
       if (!old) return old;
@@ -170,7 +178,7 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
           ...c,
           assessments: c.assessments.map((a) =>
             a.id === target.id
-              ? { ...a, scores: { ...a.scores, ...Object.fromEntries(scoreByStudent) } }
+              ? { ...a, scores: patchScores(a.scores) }
               : a,
           ),
         })),
@@ -195,9 +203,9 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
           jobs.map((j) => submitScore(target.id, { studentId: j.studentId, rawScore: j.raw })),
         );
         const rejected = results
-          .map((r, i) => ({ result: r, job: jobs[i] as { studentId: string; raw: number; text: string } }))
+          .map((r, i) => ({ result: r, job: jobs[i] as { studentId: string; raw: number | null; text: string } }))
           .filter(
-            (x): x is { result: PromiseRejectedResult; job: { studentId: string; raw: number; text: string } } =>
+            (x): x is { result: PromiseRejectedResult; job: { studentId: string; raw: number | null; text: string } } =>
               x.result.status === "rejected",
           );
         for (const { job } of rejected) failedIds.add(job.studentId);
@@ -272,15 +280,21 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
   });
   React.useEffect(() => {
     if (!editing || !selected || saving) return;
-    const jobs: { studentId: string; raw: number; text: string }[] = [];
+    const jobs: { studentId: string; raw: number | null; text: string }[] = [];
     for (const s of pool) {
       const text = scores[s.id];
       if (text === undefined) continue;
       const trimmed = text.trim();
-      if (trimmed === "") continue;
+      const saved = selected.scores[s.id];
+      if (trimmed === "") {
+        // A cleared cell clears the encoded score (only if one is stored).
+        if (saved !== undefined && saved !== null) {
+          jobs.push({ studentId: s.id, raw: null, text: "" });
+        }
+        continue;
+      }
       const value = Number(trimmed);
       if (!Number.isFinite(value) || value < 0 || value > selected.maxScore) continue;
-      const saved = selected.scores[s.id];
       if (saved !== undefined && saved !== null && value === saved) continue;
       jobs.push({ studentId: s.id, raw: value, text });
     }
@@ -313,10 +327,17 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
       }
       effectiveMax = parsed;
     }
-    const jobs: { studentId: string; raw: number }[] = [];
+    const jobs: { studentId: string; raw: number | null }[] = [];
     for (const s of pool) {
       const raw = (scores[s.id] ?? "").trim();
-      if (raw === "") continue;
+      const saved = selected.scores[s.id];
+      if (raw === "") {
+        // A cleared cell clears the encoded score (only if one is stored).
+        if (saved !== undefined && saved !== null) {
+          jobs.push({ studentId: s.id, raw: null });
+        }
+        continue;
+      }
       const value = Number(raw);
       if (!Number.isFinite(value) || value < 0 || value > effectiveMax) {
         setRangeError(`${s.name}: scores must be numbers from 0 to ${effectiveMax}.`);
@@ -330,7 +351,7 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
     }
     // Dirty-only: skip rows whose value already matches the saved score, so
     // re-saving or touching a cell without changing it sends nothing.
-    // Cleared cells keep existing skip semantics (never delete).
+    // Cleared cells send `raw: null` to delete the stored score.
     const maxChanged = effectiveMax !== selected.maxScore;
     const dirty = maxChanged
       ? jobs
@@ -350,7 +371,7 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
       name: formatSurnameFirst(
         students.find((s) => s.id === j.studentId)?.name ?? j.studentId,
       ),
-      meta: `${j.raw} / ${effectiveMax}`,
+      meta: j.raw === null ? "Clear" : `${j.raw} / ${effectiveMax}`,
       state: "saving" as const,
     }));
     const dockDetail = { title: selected.title, pills: dockPills, rows: dockRows };
@@ -366,6 +387,14 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
     const termKey = `${activeTerm?.schoolYearId ?? ""}:${activeTerm?.termId ?? ""}`;
     const detailKey = classDetailKey(teacherId, queryKeyId, termKey);
     const scoreByStudent = new Map(dirty.map((j) => [j.studentId, j.raw]));
+    const patchScores = (scores: Record<string, number>) => {
+      const next = { ...scores };
+      for (const [studentId, raw] of scoreByStudent) {
+        if (raw === null) delete next[studentId];
+        else next[studentId] = raw;
+      }
+      return next;
+    };
     const previous = queryClient.getQueryData<ClassDetail>(detailKey);
     const applyOptimistic = () => {
       queryClient.setQueryData<ClassDetail>(detailKey, (old) => {
@@ -376,7 +405,7 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
             ...c,
             assessments: c.assessments.map((a) =>
               a.id === selected.id
-                ? { ...a, maxScore: effectiveMax, scores: { ...a.scores, ...Object.fromEntries(scoreByStudent) } }
+                ? { ...a, maxScore: effectiveMax, scores: patchScores(a.scores) }
                 : a,
             ),
           })),
@@ -438,8 +467,8 @@ export function ScoreGrid({ queryKeyId, sectionName, students, components, categ
         // bad row can't sink the whole batch without a per-student reason.
         const results = await Promise.allSettled(dirty.map((j) => submitScore(selected.id, { studentId: j.studentId, rawScore: j.raw })));
         const rejected = results
-          .map((r, i) => ({ result: r, job: dirty[i] as { studentId: string; raw: number } }))
-          .filter((x): x is { result: PromiseRejectedResult; job: { studentId: string; raw: number } } => x.result.status === "rejected");
+          .map((r, i) => ({ result: r, job: dirty[i] as { studentId: string; raw: number | null } }))
+          .filter((x): x is { result: PromiseRejectedResult; job: { studentId: string; raw: number | null } } => x.result.status === "rejected");
         for (const { job } of rejected) failedIds.add(job.studentId);
         failures = rejected
           .map(({ result, job }) => {

@@ -105,7 +105,7 @@ export async function deleteAssessment(id: string): Promise<void> {
 
 export async function submitScore(
   assessmentId: string,
-  input: { studentId: string; rawScore: number }
+  input: { studentId: string; rawScore: number | null }
 ): Promise<ScoreResult> {
   const { data } = await apiClient.post<ScoreResult>(`/api/grades/assessments/${assessmentId}/score`, input);
   return data;
@@ -113,15 +113,16 @@ export async function submitScore(
 
 export interface BulkScoreItem {
   studentId: string;
-  rawScore: number;
+  /** `null` clears the encoded score. */
+  rawScore: number | null;
 }
 
 export interface BulkScoreResult {
   studentId: string;
   ok: boolean;
   error?: string;
-  rawScore?: number;
-  percentageScore?: number;
+  rawScore?: number | null;
+  percentageScore?: number | null;
   unchanged?: boolean;
 }
 
